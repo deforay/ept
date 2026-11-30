@@ -285,7 +285,10 @@ if ($resultArray['shipment'] != "") {
             ],
         ], $outputDir);
 
-        $pdf->Image($piechart, PDF_MARGIN_LEFT, ($pdf->getY() + 200), $chartW, 0, '', '', 'C', false, 200);
+        // The testkit chart is ~210mm tall (effectively a full page), so give it
+        // its own page and place it at the top rather than shoving it down +200mm.
+        $pdf->AddPage('P', 'A4');
+        $pdf->Image($piechart, PDF_MARGIN_LEFT, $pdf->getY(), $chartW, 0, '', '', 'C', false, 200);
         if (file_exists($piechart)) {
             unlink($piechart);
         }
