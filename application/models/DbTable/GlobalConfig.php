@@ -102,13 +102,10 @@ class Application_Model_DbTable_GlobalConfig extends Zend_Db_Table_Abstract
         if (!is_dir($logosDir)) {
             mkdir($logosDir, 0777, true);
         }
-        if (isset($params['delete_home_left_logo']) && !empty($params['delete_home_left_logo'])) {
-            unlink($logosDir . DIRECTORY_SEPARATOR . $params['delete_home_left_logo']);
-            $this->update(['value' => null], "name = 'home_left_logo'");
-        }
-        if (isset($params['delete_home_right_logo']) && !empty($params['delete_home_right_logo'])) {
-            unlink($logosDir . DIRECTORY_SEPARATOR . $params['delete_home_right_logo']);
-            $this->update(['value' => null], "name = 'home_right_logo'");
+        foreach (['home_left_logo', 'home_right_logo'] as $logoName) {
+            if (!empty($params['delete_' . $logoName])) {
+                $this->deleteStoredLogo($logoName);
+            }
         }
         foreach (['home_left_logo', 'home_right_logo'] as $field) {
             if (isset($_FILES[$field]) && !empty($_FILES[$field]['name'])) {
@@ -322,6 +319,29 @@ class Application_Model_DbTable_GlobalConfig extends Zend_Db_Table_Abstract
     public function getPTProgramShortName()
     {
         return $this->fetchRow('name = "pt_program_short_name"');
+    }
+
+    /**
+     * Removes a home logo. The file name comes from the stored config value,
+     * never from the request, so only a file inside the logos folder can go.
+     */
+    public function deleteStoredLogo(string $name): void
+    {
+        if (!in_array($name, ['home_left_logo', 'home_right_logo'], true)) {
+            return;
+        }
+        $stored = $this->getAdapter()->fetchOne(
+            $this->select()->from($this->_name, ['value'])->where('name = ?', $name)
+        );
+        $fileName = basename((string) $stored);
+        if ($fileName !== '' && $fileName !== '.' && $fileName !== '..') {
+            $path = UPLOAD_PATH . DIRECTORY_SEPARATOR . 'logos' . DIRECTORY_SEPARATOR . $fileName;
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+        self::clearCache();
+        $this->update(['value' => null], ['name = ?' => $name]);
     }
 
     public function saveConfigByName($value, $name)
