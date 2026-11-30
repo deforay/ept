@@ -414,7 +414,7 @@ if (!empty($this->shipment)) {
                 <label for="state"><?= $this->translate->_("Province"); ?></label>
                 <select class="form-control select2" id="state" name="state" title="<?= $this->translate->_("Please select the province to filter"); ?>" multiple>
                     <?php if (!empty($this->states)) { foreach ($this->states as $st) { ?>
-                        <option value="<?php echo $st['state'] ?>"><?php echo $st['state']; ?></option>
+                        <option value="<?php echo $this->escape($st['state']); ?>"><?php echo $this->escape($st['state']); ?></option>
                     <?php } } ?>
                 </select>
             </div>
@@ -423,7 +423,7 @@ if (!empty($this->shipment)) {
                 <select class="form-control select2" id="district" name="district"
                     title="<?= $this->translate->_("Please select the district to filter"); ?>" multiple>
                     <?php if (!empty($this->districts)) { foreach ($this->districts as $dt) { ?>
-                        <option value="<?php echo $dt['district'] ?>"><?php echo $dt['district']; ?></option>
+                        <option value="<?php echo $this->escape($dt['district']); ?>"><?php echo $this->escape($dt['district']); ?></option>
                     <?php } } ?>
                 </select>
             </div>

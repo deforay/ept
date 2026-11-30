@@ -71,7 +71,7 @@ $preSelected = isset($this->preSelectedParticipants) ? (array)$this->preSelected
                 <select class="pdl-select2" name="pdl_province" id="pdl_province" onchange="pdlLoad();pdlGetDistricts(this.value);">
                     <option value=""></option>
                     <?php if (isset($this->province)) { foreach ($this->province as $p) { ?>
-                        <option value="<?php echo $p['state']; ?>"><?php echo $p['state']; ?></option>
+                        <option value="<?php echo $this->escape($p['state']); ?>"><?php echo $this->escape($p['state']); ?></option>
                     <?php }
                     } ?>
                 </select>
@@ -81,7 +81,7 @@ $preSelected = isset($this->preSelectedParticipants) ? (array)$this->preSelected
                 <select class="pdl-select2" name="pdl_district" id="pdl_district" onchange="pdlLoad();pdlGetInstitutes();">
                     <option value=""></option>
                     <?php if (isset($this->district)) { foreach ($this->district as $d) { ?>
-                        <option value="<?php echo $d['district']; ?>"><?php echo $d['district']; ?></option>
+                        <option value="<?php echo $this->escape($d['district']); ?>"><?php echo $this->escape($d['district']); ?></option>
                     <?php }
                     } ?>
                 </select>

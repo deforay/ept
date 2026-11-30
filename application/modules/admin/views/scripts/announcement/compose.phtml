@@ -73,7 +73,7 @@
 					<td>
 						<select style="width:100%" name="state[]" id="state" multiple="multiple" title="<?= $this->htmlTranslate("Select one or more State") ?>" data-selected-text-format="count>3">
 							<?php foreach ($this->participantState as $partState) { ?>
-								<option value="<?php echo $partState['state']; ?>"><?php echo $partState['state']; ?> </option>
+								<option value="<?php echo $this->escape($partState['state']); ?>"><?php echo $this->escape($partState['state']); ?> </option>
 							<?php } ?>
 						</select>
 					</td>
