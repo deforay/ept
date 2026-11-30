@@ -45,19 +45,11 @@ class Admin_HomeConfigController extends Zend_Controller_Action
                 if (!is_dir($logosDir)) {
                     mkdir($logosDir, 0777, true);
                 }
-                if (isset($params['delete_home_left_logo']) && !empty($params['delete_home_left_logo'])) {
-                    $logoPath = $logosDir . DIRECTORY_SEPARATOR . $params['delete_home_left_logo'];
-                    if (file_exists($logoPath)) {
-                        unlink($logoPath);
+                // The posted value is only a flag; the file name comes from the database.
+                foreach (['home_left_logo', 'home_right_logo'] as $logoName) {
+                    if (!empty($params['delete_' . $logoName])) {
+                        $globalConfigDb->deleteStoredLogo($logoName);
                     }
-                    $globalConfigDb->update(['value' => null], "name = 'home_left_logo'");
-                }
-                if (isset($params['delete_home_right_logo']) && !empty($params['delete_home_right_logo'])) {
-                    $logoPath = $logosDir . DIRECTORY_SEPARATOR . $params['delete_home_right_logo'];
-                    if (file_exists($logoPath)) {
-                        unlink($logoPath);
-                    }
-                    $globalConfigDb->update(['value' => null], "name = 'home_right_logo'");
                 }
 
                 // Handle logo uploads

@@ -10,11 +10,19 @@ class Application_Model_DbTable_HomeBanner extends Zend_Db_Table_Abstract
         $result = 0;
         if (isset($_FILES['home_banner']['name']) && trim($_FILES['home_banner']['name']) != '') {
             $uploadDirectory = realpath(UPLOAD_PATH);
-            //Remove exist img.
+            // Remove the existing image. The posted value is only a flag; the
+            // file name comes from the database.
             if (isset($params['existImage']) && trim($params['existImage']) != '') {
-                if (file_exists($uploadDirectory . DIRECTORY_SEPARATOR . 'home-banner' . DIRECTORY_SEPARATOR . $params['existImage'])) {
-                    unlink($uploadDirectory . DIRECTORY_SEPARATOR . 'home-banner' . DIRECTORY_SEPARATOR . $params['existImage']);
-                    $this->update(['image' => ''], 'banner_id = 1');
+                $stored = $this->getAdapter()->fetchOne(
+                    $this->select()->from($this->_name, ['image'])->where('banner_id = ?', 1)
+                );
+                $storedName = basename((string) $stored);
+                if ($storedName !== '' && $storedName !== '.' && $storedName !== '..') {
+                    $existingPath = $uploadDirectory . DIRECTORY_SEPARATOR . 'home-banner' . DIRECTORY_SEPARATOR . $storedName;
+                    if (is_file($existingPath)) {
+                        unlink($existingPath);
+                        $this->update(['image' => ''], 'banner_id = 1');
+                    }
                 }
             }
             $fileName = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['home_banner']['name']);
