@@ -1917,7 +1917,7 @@ class Application_Service_Reports
                     ->from(['rvc' => 'reference_vl_calculation'], ['vl_assay'])
                     ->where('rvc.shipment_id = ?', $shipmentId)
                     ->group('rvc.vl_assay')
-                    ->order('SUM(rvc.no_of_responses) DESC')
+                    ->order(new Zend_Db_Expr('SUM(rvc.no_of_responses) DESC'))
                     ->limit(1)
             );
 

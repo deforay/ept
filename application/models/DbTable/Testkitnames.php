@@ -221,6 +221,9 @@ class Application_Model_DbTable_Testkitnames extends Zend_Db_Table_Abstract
          */
 
         $aColumns = ['TestKit_Name', 'scheme_name', 'TestKit_Manufacturer', 'moh_approved', 'pt_provider_validated', 'Approval', 'DATE_FORMAT(Created_On,"%d-%b-%Y %T")'];
+        // Sort dates on the stored value, not the formatted text.
+        $orderColumns = $aColumns;
+        $orderColumns[array_key_last($orderColumns)] = 'Created_On';
 
         /* Indexed column (used for fast and accurate table cardinality) */
         $sIndexColumn = $this->_primary;
@@ -240,7 +243,7 @@ class Application_Model_DbTable_Testkitnames extends Zend_Db_Table_Abstract
                     if (!isset($aColumns[$colIdx])) {
                         continue;
                     }
-                    $sOrder .= $aColumns[$colIdx] . '
+                    $sOrder .= $orderColumns[$colIdx] . '
 				 	' . Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]) . ', ';
                 }
             }
