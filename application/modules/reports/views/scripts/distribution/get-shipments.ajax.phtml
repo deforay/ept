@@ -46,7 +46,6 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 						$finalizeEnabled = $btnStates['finalizeEnabled'];
 						$hasReportsGenerated = $btnStates['hasReportsGenerated'];
 
-						$generateReportsClass = $generateReportsEnabled ? '' : 'disabled';
 						$encodedShipmentId = base64_encode($shipment['shipment_id']);
 						?>
 						<tr>
@@ -63,53 +62,54 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 							</td>
 							<td style="text-align: center;"><?= Application_Service_Shipments::statusCellHtml($shipment, ucfirst((string) $shipment['status'])); ?></td>
 							<td style="text-align: center;">
+								<?php
+								$generateOnClick = "generateReports('" . $encodedShipmentId . "', " . (int) $generateReportsEnabled . ", '" . $this->dateFormat($shipment['distribution_date']) . "', 'generateReport')";
+								?>
 								<?php if ($reported > 0 && !$isFinalized): ?>
-									<!-- Producing the reports on one line, finalizing on the next:
-									     finalizing is the step you cannot walk back. -->
-									<div class="row-action-lines">
-										<div class="row-action-line">
+									<!-- The main path on the first line: open the reports, then finalize.
+									     Regenerating is a redo, so it sits below as a quiet link. -->
+									<div class="report-flow">
+										<div class="report-flow-main">
 											<?php if ($hasReportsGenerated): ?>
-												<a class="btn btn-info btn-xs" href="/reports/distribution/shipment/sid/<?= $encodedShipmentId; ?>">
-													<i class="icon-eye-open"></i> <?= $this->translate->_("View Reports"); ?>
-												</a>
-												<a href="javascript:void(0)" class="btn btn-xs btn-warning <?= $generateReportsClass; ?>"
-													onclick="generateReports('<?= $encodedShipmentId; ?>', <?= (int) $generateReportsEnabled; ?>, '<?= $this->dateFormat($shipment['distribution_date']); ?>', 'generateReport')">
-													<i class="icon-refresh"></i> <?= $this->translate->_("Regenerate Reports"); ?>
+												<a class="rf-btn" href="/reports/distribution/shipment/sid/<?= $encodedShipmentId; ?>">
+													<i class="icon-eye-open" aria-hidden="true"></i> <?= $this->translate->_("View Reports"); ?>
 												</a>
 											<?php else: ?>
-												<a class="btn btn-primary btn-xs <?= $generateReportsClass; ?>" href="javascript:void(0)"
-													<?php if ($generateReportsEnabled): ?>
-													onclick="generateReports('<?= $encodedShipmentId; ?>', <?= (int) $generateReportsEnabled; ?>, '<?= $this->dateFormat($shipment['distribution_date']); ?>', 'generateReport')"
-													<?php endif; ?>>
-													<i class="icon-edit"></i> <?= $this->translate->_("Generate Reports"); ?>
+												<a class="rf-btn is-primary <?= $generateReportsEnabled ? '' : 'is-disabled'; ?>" href="javascript:void(0)"
+													<?php if ($generateReportsEnabled): ?>onclick="<?= $this->escape($generateOnClick); ?>"<?php endif; ?>>
+													<i class="icon-cogs" aria-hidden="true"></i> <?= $this->translate->_("Generate Reports"); ?>
 												</a>
 											<?php endif; ?>
-										</div>
-										<div class="row-action-line">
 											<!-- Finalizing records who approved the results and when, and those two fields
 											     live only on the finalize page. Going there rather than finalizing in place
 											     stops the approval date silently defaulting to the moment of the click. -->
 											<?php if ($finalizeEnabled): ?>
-												<a class="btn btn-primary btn-xs" href="/reports/distribution/finalize/sid/<?= $encodedShipmentId; ?>">
-													<i class="icon-check"></i> <?= $this->translate->_("Finalize"); ?>
+												<a class="rf-btn is-finalize" href="/reports/distribution/finalize/sid/<?= $encodedShipmentId; ?>">
+													<i class="icon-check" aria-hidden="true"></i> <?= $this->translate->_("Finalize"); ?>
 												</a>
 											<?php else: ?>
-												<a class="btn btn-primary btn-xs disabled" href="javascript:void(0)"
+												<a class="rf-btn is-finalize is-disabled" href="javascript:void(0)" aria-disabled="true"
 													<?php if (!empty($btnStates['finalizeBlockedReason'])): ?>
 													title="<?= $this->escape($btnStates['finalizeBlockedReason']); ?>"
 													<?php endif; ?>>
-													<i class="icon-check"></i> <?= $this->translate->_("Finalize"); ?>
+													<i class="icon-check" aria-hidden="true"></i> <?= $this->translate->_("Finalize"); ?>
 												</a>
 											<?php endif; ?>
 										</div>
+										<?php if ($hasReportsGenerated): ?>
+											<a class="rf-redo <?= $generateReportsEnabled ? '' : 'is-disabled'; ?>" href="javascript:void(0)"
+												onclick="<?= $this->escape($generateOnClick); ?>">
+												<i class="icon-refresh" aria-hidden="true"></i> <?= $this->translate->_("Regenerate Reports"); ?>
+											</a>
+										<?php endif; ?>
 									</div>
 								<?php elseif ($isFinalized): ?>
-									<a class="btn btn-info btn-xs" href="/reports/distribution/finalize/sid/<?= $encodedShipmentId; ?>">
-										<i class="icon-eye-open"></i> <?= $this->translate->_("View"); ?>
+									<a class="rf-btn" href="/reports/distribution/finalize/sid/<?= $encodedShipmentId; ?>">
+										<i class="icon-eye-open" aria-hidden="true"></i> <?= $this->translate->_("View"); ?>
 									</a>
 								<?php else: ?>
-									<a class="btn btn-primary btn-xs disabled" href="javascript:void(0)">
-										<i class="icon-edit"></i> <?= $this->translate->_("Generate Reports"); ?>
+									<a class="rf-btn is-primary is-disabled" href="javascript:void(0)" aria-disabled="true">
+										<i class="icon-cogs" aria-hidden="true"></i> <?= $this->translate->_("Generate Reports"); ?>
 									</a>
 								<?php endif; ?>
 							</td>

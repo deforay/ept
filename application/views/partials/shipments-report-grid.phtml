@@ -267,6 +267,19 @@ include APPLICATION_PATH . '/views/partials/report-zero-state.phtml';
 		white-space: nowrap;
 	}
 
+	/* The theme paints a hovered row dark navy. Use the card's light blue
+	   instead, so the label stays readable. */
+	#shipmentTable .dl-more .dropdown-menu > li > a:hover,
+	#shipmentTable .dl-more .dropdown-menu > li > a:focus {
+		background: #eef3f9;
+		color: #1f3a5f;
+	}
+
+	#shipmentTable .dl-more .dropdown-menu > li > a:hover i,
+	#shipmentTable .dl-more .dropdown-menu > li > a:focus i {
+		color: #2f4f7a;
+	}
+
 	#shipmentTable .dl-more .dropdown-menu > li > a i {
 		width: 16px;
 		margin-right: 4px;
