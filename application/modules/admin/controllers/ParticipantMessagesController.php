@@ -37,15 +37,4 @@ class Admin_ParticipantMessagesController extends Zend_Controller_Action
             $this->view->searchData = $this->_getParam('searchString');
         }
     }
-
-    public function viewAction()
-    {
-        $distributionService = new Application_Service_ParticipantMessages();
-        if ($this->hasParam('d8s5_8d')) {
-            $id = (int)base64_decode($this->_getParam('d8s5_8d'));
-            $this->view->result = $distributionService->getParticipantMessageById($id);
-        } else {
-            $this->redirect('admin/participant-message/index');
-        }
-    }
 }

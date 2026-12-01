@@ -7,6 +7,7 @@ backup/*
 !backup/index.php
 public/uploads/*
 !public/uploads/index.php
+!public/uploads/.htaccess
 public/docs/*
 !public/docs/index.php
 public/temporary/*

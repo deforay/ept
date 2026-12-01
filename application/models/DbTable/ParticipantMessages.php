@@ -5,6 +5,50 @@ class Application_Model_DbTable_ParticipantMessages extends Zend_Db_Table_Abstra
     protected $_name = 'participant_messages';
     protected $_primary = 'id';
 
+    /** File types a participant may attach to a message: documents and images. */
+    public const ATTACHMENT_EXTENSIONS = [
+        'pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp',
+        'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'odt', 'ods', 'ppt', 'pptx',
+    ];
+
+    /** Where message attachments are stored: outside the web root. */
+    public static function attachmentFolder(): string
+    {
+        return DOWNLOADS_FOLDER . DIRECTORY_SEPARATOR . 'mail-attachments';
+    }
+
+    /**
+     * Download links for a message's attachments. attached_file holds a JSON
+     * list of stored names. Older messages kept theirs under public/uploads,
+     * newer ones under downloads/, so both are looked up. Only allowed types
+     * are linked, and only through signed /dl/ links.
+     */
+    public static function attachmentLinks(?string $attachedFile): string
+    {
+        $names = json_decode((string) $attachedFile, true);
+        if (!is_array($names)) {
+            $names = trim((string) $attachedFile) !== '' ? [(string) $attachedFile] : [];
+        }
+        $folders = [self::attachmentFolder(), UPLOAD_PATH . DIRECTORY_SEPARATOR . 'mail-attachments'];
+        $links = [];
+        foreach ($names as $i => $name) {
+            $name = basename((string) $name);
+            if (!in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), self::ATTACHMENT_EXTENSIONS, true)) {
+                continue;
+            }
+            foreach ($folders as $folder) {
+                $path = $folder . DIRECTORY_SEPARATOR . $name;
+                if (is_file($path)) {
+                    $label = Pt_Commons_TranslateUtility::htmlTranslate('File') . ' ' . ($i + 1) . ' (' . strtoupper(pathinfo($name, PATHINFO_EXTENSION)) . ')';
+                    $links[] = '<a href="' . htmlspecialchars(Pt_Commons_SignedDownload::url($path), ENT_QUOTES, 'UTF-8') . '" target="_blank">'
+                        . '<i class="icon-paper-clip" aria-hidden="true"></i> ' . $label . '</a>';
+                    break;
+                }
+            }
+        }
+        return $links ? implode('<br>', $links) : '<span style="color:#b3bcc7;">&ndash;</span>';
+    }
+
     public function addParticipantMessage($params)
     {
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
@@ -41,21 +85,36 @@ class Application_Model_DbTable_ParticipantMessages extends Zend_Db_Table_Abstra
                 ], $db->quoteInto('dm_id = ?', $partcipant_id));
             }
 
+            // Attachments are kept outside the web root and served only through
+            // signed /dl/ links. Only document and image types are accepted, so a
+            // participant can never place a script the server would run.
             if (isset($_FILES['attachment']['name']) && !empty($_FILES['attachment']['name'][0])) {
-                $pathPrefix = UPLOAD_PATH . DIRECTORY_SEPARATOR . 'mail-attachments';
-                if (!is_dir($pathPrefix)) {
-                    mkdir($pathPrefix, 0777, true);
+                $uploads = [];
+                foreach ($_FILES['attachment']['name'] as $key => $fileName) {
+                    if (($_FILES['attachment']['error'][$key] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                        continue;
+                    }
+                    $extension = strtolower(pathinfo((string) $fileName, PATHINFO_EXTENSION));
+                    $tmpName = $_FILES['attachment']['tmp_name'][$key] ?? '';
+                    if (
+                        ($_FILES['attachment']['error'][$key] ?? null) !== UPLOAD_ERR_OK
+                        || !in_array($extension, self::ATTACHMENT_EXTENSIONS, true)
+                        || !is_uploaded_file($tmpName)
+                    ) {
+                        return ['status' => 'invalid-attachment'];
+                    }
+                    $uploads[] = [$tmpName, $extension];
                 }
 
-                foreach ($_FILES['attachment']['name'] as $key => $fileName) {
-                    $fileNameSanitized = preg_replace('/[^A-Za-z0-9.]/', '-', $fileName);
-                    $fileNameSanitized = str_replace(' ', '-', $fileNameSanitized);
-                    $extension = strtolower(pathinfo($fileNameSanitized, PATHINFO_EXTENSION));
-                    $uniqueFileName = Pt_Commons_MiscUtility::generateRandomString(4) . '.' . $extension;
-
-                    if (move_uploaded_file($_FILES['attachment']['tmp_name'][$key], $pathPrefix . DIRECTORY_SEPARATOR . $uniqueFileName)) {
-                        $files[] = $uniqueFileName; // Add file path to array
-                        $attachedFiles[] = $pathPrefix . DIRECTORY_SEPARATOR . $uniqueFileName; // Add file path to array
+                $pathPrefix = self::attachmentFolder();
+                if ($uploads && !is_dir($pathPrefix)) {
+                    mkdir($pathPrefix, 0755, true);
+                }
+                foreach ($uploads as [$tmpName, $extension]) {
+                    $uniqueFileName = bin2hex(random_bytes(8)) . '.' . $extension;
+                    if (move_uploaded_file($tmpName, $pathPrefix . DIRECTORY_SEPARATOR . $uniqueFileName)) {
+                        $files[] = $uniqueFileName;
+                        $attachedFiles[] = $pathPrefix . DIRECTORY_SEPARATOR . $uniqueFileName;
                     }
                 }
             }
@@ -172,12 +231,9 @@ class Application_Model_DbTable_ParticipantMessages extends Zend_Db_Table_Abstra
 
         $sQuery = $this->getAdapter()->select()
             ->from(['pm' => $this->_name]) // Main table
-            ->join(
-                ['dm' => 'data_manager'], // Alias for the data_manager table
-                'pm.id = dm.dm_id',          // ON condition for the LEFT JOIN
-                ['first_name', 'last_name']            // Columns to select from the joined table
-            );
-        // ->joinLeft(array('sl' => 'scheme_list'), 's.scheme_type=sl.scheme_id', array('scheme_name'))
+            // participant_id holds the sending data manager's dm_id. A left join keeps
+            // messages whose sender has since been removed.
+            ->joinLeft(['dm' => 'data_manager'], 'pm.participant_id = dm.dm_id', ['first_name', 'last_name']);
 
         if (isset($sWhere) && $sWhere != '') {
             $sQuery = $sQuery->where($sWhere);
@@ -227,7 +283,7 @@ class Application_Model_DbTable_ParticipantMessages extends Zend_Db_Table_Abstra
             $row[] = self::escapeCell(ucwords($aRow['subject']));
             $row[] = self::escapeCell(ucwords($aRow['message']));
             $row[] = Pt_Commons_DateUtility::humanReadableDateFormat($aRow['created_at']);
-            $row[] = '<a class="btn btn-primary btn-xs" href="/admin/participant-messages/view/d8s5_8d/' . base64_encode($aRow['id']) . '"><span><i class="fa fa-eye"></i> view</span></a>';
+            $row[] = self::attachmentLinks($aRow['attached_file'] ?? null);
             $output['aaData'][] = $row;
         }
 

@@ -27604,3 +27604,9 @@ msgstr ""
 
 msgid "View & Downloads"
 msgstr ""
+
+msgid "Attachments"
+msgstr ""
+
+msgid "Attachments must be PDF, image, Word, Excel, PowerPoint, CSV or text files. Your message was not sent."
+msgstr ""

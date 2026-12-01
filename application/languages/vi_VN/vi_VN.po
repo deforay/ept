@@ -30512,3 +30512,9 @@ msgstr "Mở báo cáo nháp của vòng ngoại kiểm này"
 
 msgid "View & Downloads"
 msgstr "Xem và tải xuống"
+
+msgid "Attachments"
+msgstr "Tệp đính kèm"
+
+msgid "Attachments must be PDF, image, Word, Excel, PowerPoint, CSV or text files. Your message was not sent."
+msgstr "Tệp đính kèm phải là tệp PDF, hình ảnh, Word, Excel, PowerPoint, CSV hoặc văn bản. Tin nhắn của bạn chưa được gửi."

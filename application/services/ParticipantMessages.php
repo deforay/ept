@@ -70,12 +70,4 @@ class Application_Service_ParticipantMessages
         return $userDb->getParticipantMessage($params);
     }
 
-    public function getParticipantMessageById($pmId)
-    {
-        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-        $sql = $db->select()->from(['pm' => 'participant_messages'])
-            ->where('id = ?', $pmId);
-        $res = $db->fetchAll($sql);
-        return $res[0];
-    }
 }
