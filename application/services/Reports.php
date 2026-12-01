@@ -240,20 +240,14 @@ class Application_Service_Reports
         if ($stage === 'shipped' && Pt_Commons_DateUtility::deadlinePassed($aRow['response_deadline'] ?? null)) {
             $status .= '<span class="cell-sub is-warning">' . $esc($t->_('Past due date')) . '</span>';
         }
-        // Once reports exist, the status links to the shipment's reports page,
-        // which holds the summary, the ZIP of all reports and download tracking.
-        if (!$forParticipant && in_array($stage, ['reports', 'finalized'], true)) {
-            $status .= $stage === 'finalized'
-                ? '<a class="status-link" href="/reports/finalize/view-finalized-shipment/sid/' . $sid . '">' . $esc($t->_('Reports')) . ' &rarr;</a>'
-                : '<a class="status-link is-draft" href="/reports/distribution/shipment/sid/' . $sid . '">' . $esc($t->_('Draft reports')) . ' &rarr;</a>';
-        }
-
         return [$shipment, $esc($aRow['scheme_name']), $due, $responses, $pass, $status, $this->shipmentReportDownloads($aRow, $forParticipant)];
     }
 
-    // Downloads for one shipment row, on one line: Overview as the button, then
-    // whichever working files apply as small links. The generated reports are
-    // reached from the Status cell instead (see shipmentReportRow()).
+    // Downloads for one shipment row, on one line. Once reports exist, a solid
+    // Reports button comes first and opens the shipment's reports page, which
+    // holds the summary, the ZIP of all reports and download tracking. Overview
+    // follows as an outlined button, then whichever working files apply as
+    // small links.
     //
     // The participant copy of the page has no reports page to link to, so it
     // lists the summary and the ZIP of all reports here when they exist.
@@ -287,7 +281,12 @@ class Application_Service_Reports
                 }
             }
         } elseif ($isShipped) {
-            $primary = $link($t->_('Overview'), $t->_('Participant list, reported results and scores (Excel workbook)'), 'icon-table', 'href="javascript:void(0);" onclick="generateShipmentParticipantList(\'' . $sid . '\', \'' . $esc($aRow['scheme_type']) . '\')"', 'dl-btn');
+            if ($stage === 'finalized') {
+                $primary .= $link($t->_('Reports'), $t->_('Open the finalized reports for this shipment'), 'icon-download-alt', 'href="/reports/finalize/view-finalized-shipment/sid/' . $sid . '"', 'dl-btn dl-reports');
+            } elseif ($stage === 'reports') {
+                $primary .= $link($t->_('Draft reports'), $t->_('Open the draft reports for this shipment'), 'icon-download-alt', 'href="/reports/distribution/shipment/sid/' . $sid . '"', 'dl-btn dl-reports is-draft');
+            }
+            $primary .= $link($t->_('Overview'), $t->_('Participant list, reported results and scores (Excel workbook)'), 'icon-table', 'href="javascript:void(0);" onclick="generateShipmentParticipantList(\'' . $sid . '\', \'' . $esc($aRow['scheme_type']) . '\')"', 'dl-btn');
             if ($stage !== 'finalized') {
                 $extras[] = $link($t->_('Non-responders'), $t->_('Participants who have not responded yet (Excel)'), 'icon-warning-sign', 'href="javascript:void(0);" onclick="exportNotRespondedShipment(\'' . $sid . '\', \''
                     . base64_encode((string) $aRow['shipment_code']) . '\', \''

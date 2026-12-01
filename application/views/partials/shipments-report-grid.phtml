@@ -167,8 +167,8 @@ include APPLICATION_PATH . '/views/partials/report-zero-state.phtml';
 		color: #a33a3a;
 	}
 
-	/* Downloads: Overview is the one button, the other files follow as small
-	   links on the same line. */
+	/* Downloads: Reports (once generated) and Overview are buttons, the other
+	   files follow as small links on the same line. */
 	#shipmentTable .download-links {
 		display: flex;
 		flex-wrap: wrap;
@@ -208,17 +208,30 @@ include APPLICATION_PATH . '/views/partials/report-zero-state.phtml';
 		color: #c3cad4;
 	}
 
-	/* Link from the status to the shipment's reports page. */
-	#shipmentTable a.status-link {
-		display: block;
-		margin-top: 5px;
-		font-size: 12px;
-		color: #2f6b45;
-		white-space: nowrap;
+	/* Reports: a solid button, so a row with reports ready stands out. Green
+	   when finalized, amber while the reports are still drafts. */
+	#shipmentTable a.dl-btn.dl-reports {
+		border-color: #2e7d4f;
+		background: #2e7d4f;
+		color: #fff;
+		font-weight: 600;
 	}
 
-	#shipmentTable a.status-link.is-draft {
-		color: #8a4b00;
+	#shipmentTable a.dl-btn.dl-reports:hover,
+	#shipmentTable a.dl-btn.dl-reports:focus {
+		border-color: #22693f;
+		background: #22693f;
+	}
+
+	#shipmentTable a.dl-btn.dl-reports.is-draft {
+		border-color: #b8650a;
+		background: #b8650a;
+	}
+
+	#shipmentTable a.dl-btn.dl-reports.is-draft:hover,
+	#shipmentTable a.dl-btn.dl-reports.is-draft:focus {
+		border-color: #8a4b00;
+		background: #8a4b00;
 	}
 
 	#shipmentTable a.dl-btn i,

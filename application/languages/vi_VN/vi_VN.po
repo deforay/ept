@@ -29752,7 +29752,7 @@ msgstr "Không có đơn vị tham gia"
 #~ msgstr "Vui lòng chọn một vòng ngoại kiểm"
 
 #~ msgid "Open the reports page for this shipment"
-#~ msgstr "Mở trang báo cáo của đợt gửi mẫu này"
+#~ msgstr "Mở trang báo cáo của vòng ngoại kiểm này"
 
 #~ msgid "Summary (draft)"
 #~ msgstr "Tổng hợp (bản nháp)"
@@ -30503,3 +30503,9 @@ msgstr "Khi thẩm định, nhập giá trị trung bình của từng đầu d�
 
 msgid "Reports for this shipment are being generated right now. Wait until they finish, then generate again if you changed anything."
 msgstr "Báo cáo của vòng ngoại kiểm này đang được tạo. Hãy đợi đến khi hoàn tất, rồi tạo lại nếu bạn đã thay đổi điều gì."
+
+msgid "Open the finalized reports for this shipment"
+msgstr "Mở báo cáo đã hoàn tất của vòng ngoại kiểm này"
+
+msgid "Open the draft reports for this shipment"
+msgstr "Mở báo cáo nháp của vòng ngoại kiểm này"
