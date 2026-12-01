@@ -1,13 +1,54 @@
 <?php
 
+// Streams a file for the /d/ and /dl/ routes.
+//
+// The Content-Type comes from the file's extension, never from its content,
+// and only PDFs and images open in the browser. Everything else is saved as a
+// file. Many of these files come from users, so HTML hidden inside an allowed
+// type (a .txt or .csv holding a <script>) must never be rendered on this site.
+//
+// Nothing may follow the file: any output after readfile() would be appended
+// to the download.
+
 $file = $this->filePath;
+$extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
 
-$mime = mime_content_type($file);
+$inlineTypes = [
+    'pdf' => 'application/pdf',
+    'png' => 'image/png',
+    'jpg' => 'image/jpeg',
+    'jpeg' => 'image/jpeg',
+    'gif' => 'image/gif',
+    'webp' => 'image/webp',
+];
+$attachmentTypes = [
+    'csv' => 'text/csv',
+    'txt' => 'text/plain',
+    'zip' => 'application/zip',
+    'doc' => 'application/msword',
+    'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'xls' => 'application/vnd.ms-excel',
+    'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'ppt' => 'application/vnd.ms-powerpoint',
+    'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'odt' => 'application/vnd.oasis.opendocument.text',
+    'ods' => 'application/vnd.oasis.opendocument.spreadsheet',
+];
 
-header('Content-Description: File Transfer');
-header('Content-Type: ' . (($mime !== false) ? $mime : 'application/octet-stream'));
-header('Content-Disposition: inline; filename=' . basename($file));
-header('Content-Transfer-Encoding: binary');
+$inline = isset($inlineTypes[$extension]);
+$type = $inlineTypes[$extension] ?? $attachmentTypes[$extension] ?? 'application/octet-stream';
+$name = basename($file);
+$asciiName = str_replace(['"', '\\', "\r", "\n"], '', $name);
+
+header('Content-Type: ' . $type);
+header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment')
+    . '; filename="' . $asciiName . '"; filename*=UTF-8\'\'' . rawurlencode($name));
+header('X-Content-Type-Options: nosniff');
+// Chrome refuses to show a PDF under a sandbox policy, so PDFs rely on the
+// fixed type and nosniff above. Every other response is sandboxed as well.
+if ($extension !== 'pdf') {
+    header('Content-Security-Policy: sandbox');
+}
 header('Expires: 0');
 header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
 header('Pragma: public');
@@ -15,11 +56,3 @@ header('Content-Length: ' . filesize($file));
 ob_clean();
 flush();
 readfile($file);
-
-?>
-
-<script type="text/javascript">
-     window.onload = function() {
-          window.close();
-     }
-</script>

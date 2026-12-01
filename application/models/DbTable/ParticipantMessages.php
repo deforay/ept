@@ -11,6 +11,24 @@ class Application_Model_DbTable_ParticipantMessages extends Zend_Db_Table_Abstra
         'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'odt', 'ods', 'ppt', 'pptx',
     ];
 
+    /**
+     * True when a file's content is HTML, SVG, XML or a script, whatever its
+     * extension says. Such content could run in a browser if it were ever
+     * shown inline, so it is never accepted as an attachment.
+     */
+    private static function looksLikeMarkupOrScript(string $path): bool
+    {
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
+        if ($mime === false) {
+            return true;
+        }
+        return in_array($mime, [
+            'text/html', 'application/xhtml+xml', 'image/svg+xml', 'text/xml', 'application/xml',
+            'text/javascript', 'application/javascript', 'text/x-php', 'application/x-php',
+            'application/x-httpd-php', 'text/x-shellscript', 'text/x-python', 'text/x-perl',
+        ], true);
+    }
+
     /** Where message attachments are stored: outside the web root. */
     public static function attachmentFolder(): string
     {
@@ -100,6 +118,7 @@ class Application_Model_DbTable_ParticipantMessages extends Zend_Db_Table_Abstra
                         ($_FILES['attachment']['error'][$key] ?? null) !== UPLOAD_ERR_OK
                         || !in_array($extension, self::ATTACHMENT_EXTENSIONS, true)
                         || !is_uploaded_file($tmpName)
+                        || self::looksLikeMarkupOrScript($tmpName)
                     ) {
                         return ['status' => 'invalid-attachment'];
                     }
