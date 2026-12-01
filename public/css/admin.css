@@ -7751,11 +7751,6 @@ input[type="color"]:focus,
 	text-align: center;
 }
 
-.highliter {
-	border-color: #f3f791 !important;
-	background: #f3f791 !important;
-}
-
 
 .evenResult td,
 .evenResult th {
