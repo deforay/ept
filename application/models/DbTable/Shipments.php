@@ -2410,8 +2410,10 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                 $formData[$key]['updatedOn'] = (isset($row['updated_on_user']) && $row['updated_on_user'] != '' && $row['RESPONSEDATE'] != '' && $row['RESPONSEDATE'] != '0000-00-00') ? $row['updated_on_user'] : '';
                 $formData[$key]['mapId'] = $row['map_id'];
 
+                // The form's ownership check needs the requesting data manager.
+                $row['dm_id'] = $aResult['dm_id'] ?? null;
                 $formData[$key][$row['scheme_type'] . 'Data'] = $this->fetchShipmentFormDetails($row, $aResult);
-                if (isset($formData[$key][$row['scheme_type'] . 'Data']) && count($formData[$key][$row['scheme_type'] . 'Data']) > 0) {
+                if (!empty($formData[$key][$row['scheme_type'] . 'Data']) && is_array($formData[$key][$row['scheme_type'] . 'Data'])) {
                     $checkFormSatatus = true;
                     $getParticipantDetails[$key]['schemeType'] = $row['scheme_type'];
                     $getParticipantDetails[$key]['shipmentId'] = $row['shipment_id'];
