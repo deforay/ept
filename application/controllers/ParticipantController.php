@@ -14,7 +14,6 @@ class ParticipantController extends Zend_Controller_Action
             ->addActionContext('report-bulk-download', 'html')
             ->addActionContext('corrective', 'html')
             ->addActionContext('summary-report', 'html')
-            ->addActionContext('shipment-report', 'html')
             ->addActionContext('add-qc', 'html')
             ->addActionContext('scheme', 'html')
             ->addActionContext('profile-update-redirect', 'html')
@@ -538,19 +537,6 @@ class ParticipantController extends Zend_Controller_Action
             $params = $this->getAllParams();
             $dmService = new Application_Service_DataManagers();
             $this->view->result = $dmService->resentDMVerifyMail($params);
-        }
-    }
-
-    public function shipmentReportAction()
-    {
-
-        /** @var Zend_Controller_Request_Http $request */
-        $request = $this->getRequest();
-        if ($request->isPost()) {
-            //SHIPMENT_ALL
-            $params = $this->getAllParams();
-            $shipmentService = new Application_Service_Shipments();
-            $shipmentService->getShipmentReport($params);
         }
     }
 

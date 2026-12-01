@@ -26,9 +26,8 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 					<th scope="col" style="text-align: center;">
 						<?= $this->translate->_("Shipment Status"); ?>
 					</th>
-					<th scope="col" style="text-align: center;">
-						<?= $this->translate->_("Action"); ?>
-					</th>
+					<th scope="col" style="text-align: center;"><?= $this->translate->_("View & Downloads"); ?></th>
+					<th scope="col" style="text-align: center;"><?= $this->translate->_("Actions"); ?></th>
 				</tr>
 				</thead>
 				<tbody>
@@ -42,7 +41,6 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 						$displayStatus = $this->translate->_($btnStates['displayStatus']);
 						$isFinalized = $btnStates['isFinalized'];
 						$finalizeEnabled = $btnStates['finalizeEnabled'];
-						$finalizeClass = $finalizeEnabled ? '' : 'disabled';
 						$encodedShipmentId = base64_encode($shipment['shipment_id']);
 						?>
 						<tr>
@@ -58,68 +56,59 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 								<?php echo (isset($shipment['number_passed']) && $shipment['number_passed'] >= 0) ? $shipment['number_passed'] : 0; ?>
 							</td>
 							<td style="text-align: center;"><?= Application_Service_Shipments::statusCellHtml($shipment, ucfirst((string) $shipment['status'])); ?></td>
+							<?php
+							// Two cells, as on Evaluate and Generate Reports: what there is to
+							// look at or download, then what to do. See .report-flow in admin.css.
+							$t = $this->translate;
+							$flowButton = function (string $label, string $icon, string $variant, bool $enabled, string $href, string $title = '', string $extra = '') {
+								$attrs = $enabled ? ' href="' . $href . '"' . $extra : ' href="javascript:void(0)" aria-disabled="true"';
+								return '<a class="rf-btn' . ($variant !== '' ? ' ' . $variant : '') . ($enabled ? '' : ' is-disabled') . '"' . $attrs
+									. ($title !== '' ? ' title="' . $this->escape($title) . '"' : '') . '>'
+									. '<i class="' . $icon . '" aria-hidden="true"></i> ' . $this->escape($label) . '</a>';
+							};
+
+							// View & Downloads. Every participant's report is on the Reports
+							// page, in one ZIP, so the row does not list them.
+							$views = [];
+							if ($reported > 0 && $btnStates['viewEnabled']) {
+								$views[] = $flowButton($t->_('Results'), 'icon-eye-open', '', true, '/admin/evaluate/shipment/sid/' . $encodedShipmentId);
+							}
+							if ($isFinalized) {
+								$views[] = $flowButton($t->_('Reports'), 'icon-file-text', '', true, '/reports/finalize/view-finalized-shipment/sid/' . $encodedShipmentId);
+								$summaryPath = DOWNLOADS_FOLDER . DIRECTORY_SEPARATOR . 'reports' . DIRECTORY_SEPARATOR . $shipment['shipment_code'] . DIRECTORY_SEPARATOR . $shipment['shipment_code'] . '-summary.pdf';
+								if (file_exists($summaryPath)) {
+									$views[] = $flowButton($t->_('Summary'), 'icon-download-alt', '', true, $this->escape(Pt_Commons_SignedDownload::url($summaryPath)), $t->_('Summary report (PDF)'), ' target="_blank"');
+								}
+							} elseif ($btnStates['hasReportsGenerated'] && empty($btnStates['isEphemeral'])) {
+								$views[] = $flowButton($t->_('Reports'), 'icon-file-text', '', true, '/reports/generate-reports/shipment/sid/' . $encodedShipmentId);
+							}
+
+							// Actions.
+							$actions = [];
+							if (!$isFinalized) {
+								if (!empty($btnStates['awaitingFeedbackForm']) && Application_Service_FeedBack::currentAdminCanBuildForms()) {
+									// The missing form is what blocks Finalize, so building it is the next step.
+									$actions[] = '<a class="rf-btn is-warning" target="_blank" href="/admin/feedback-responses/feedback-form/id/' . $encodedShipmentId . '">'
+										. '<i class="icon-plus" aria-hidden="true"></i> ' . $this->escape($t->_('Create Feedback Form')) . '</a>';
+								}
+								// Finalizing records who approved the results and when, and those two fields
+								// live only on the finalize page. Going there rather than finalizing in place
+								// stops the approval date silently defaulting to the moment of the click.
+								$actions[] = $flowButton(
+									$t->_('Finalize'),
+									'icon-check',
+									'is-finalize',
+									$finalizeEnabled,
+									'/reports/generate-reports/finalize/sid/' . $encodedShipmentId,
+									(!$finalizeEnabled && !empty($btnStates['finalizeBlockedReason'])) ? $btnStates['finalizeBlockedReason'] : ''
+								);
+							}
+							?>
 							<td style="text-align: center;">
-								<?php if ($finalizeEnabled): ?>
-									<a class="btn btn-success btn-xs"
-										href="/reports/generate-reports/finalize/sid/<?= $encodedShipmentId; ?>">
-										<i class="icon-check"></i> <?= $this->translate->_("Finalize"); ?>
-									</a>
-								<?php elseif ($isFinalized): ?>
-									<div class="row-action-lines">
-									<div class="row-action-line">
-										<a class="btn btn-danger btn-xs disabled" href="javascript:void(0)">
-											<i class="icon-check"></i> <?= $this->translate->_("Finalized"); ?>
-										</a>
-									</div>
-									<div class="row-action-line is-wrapping">
-									<?php if ($shipment['report_generated'] == 'yes'):
-										if (file_exists(UPLOAD_PATH . DIRECTORY_SEPARATOR . "reports" . DIRECTORY_SEPARATOR . $shipment['shipment_code'] . DIRECTORY_SEPARATOR . $shipment['shipment_code'] . "-summary.pdf")):
-											$summaryAbsPath = DOWNLOADS_FOLDER . DIRECTORY_SEPARATOR . "reports" . DIRECTORY_SEPARATOR . $shipment['shipment_code'] . DIRECTORY_SEPARATOR . $shipment['shipment_code'] . "-summary.pdf";
-											?>
-											<a class="btn btn-success btn-xs" href="<?= Pt_Commons_SignedDownload::url($summaryAbsPath); ?>" target="_blank">
-												<i class="icon-check"></i> <?= $this->translate->_("Download Summary Report"); ?>
-											</a>
-										<?php endif;
-										$buttonCount = (int) ceil($reported / 50);
-										$start = 1;
-										$lastEnd = ($reported >= 50) ? 50 : $reported;
-										for ($i = 1; $i <= $buttonCount; $i++):
-											$end = ($reported >= 50) ? $i * 50 : $reported;
-											if ($end > $reported):
-												$sub = $reported - $lastEnd;
-												$start = $lastEnd + 1;
-												$end = $lastEnd + $sub;
-											elseif ($i != 1):
-												$start = $lastEnd + 1;
-												$lastEnd = $end;
-											endif;
-											$participantReportPath = DOWNLOADS_FOLDER . DIRECTORY_SEPARATOR . "reports" . DIRECTORY_SEPARATOR . $shipment['shipment_code'] . DIRECTORY_SEPARATOR . $shipment['shipment_code'] . "-" . $start . "-" . $end . "-bulk-participant-report.pdf";
-											if (file_exists($participantReportPath)):
-												?>
-												<a class="btn btn-info btn-xs" href="<?= Pt_Commons_SignedDownload::url($participantReportPath); ?>" target="_blank">
-													<i class="icon-check"></i> <?= $this->translate->_("Download"); ?> <?= $start; ?> - <?= $end; ?> <?= $this->translate->_("Participants Report"); ?>
-												</a>
-											<?php endif;
-										endfor;
-									endif; ?>
-									</div><!-- /.row-action-line -->
-									</div><!-- /.row-action-lines -->
-								<?php else: ?>
-									<a class="btn btn-primary btn-xs disabled" href="javascript:void(0)"
-										<?php if (!empty($btnStates['finalizeBlockedReason'])): ?>
-										title="<?= $this->escape($btnStates['finalizeBlockedReason']); ?>"
-										<?php endif; ?>>
-										<i class="icon-check"></i> <?= $this->translate->_("Finalize"); ?>
-									</a>
-									<?php if (!empty($btnStates['awaitingFeedbackForm']) && Application_Service_FeedBack::currentAdminCanBuildForms()): ?>
-										<div class="row-action-line">
-											<a class="btn btn-xs btn-warning" target="_blank"
-												href="/admin/feedback-responses/feedback-form/id/<?= $encodedShipmentId; ?>">
-												<i class="icon-plus"></i> <?= $this->translate->_("Create Feedback Form"); ?>
-											</a>
-										</div>
-									<?php endif; ?>
-								<?php endif; ?>
+								<?= $views ? '<div class="report-flow-main">' . implode('', $views) . '</div>' : '<span class="rf-none">&ndash;</span>'; ?>
+							</td>
+							<td style="text-align: center;">
+								<?= $actions ? '<div class="report-flow-main rf-actions">' . implode('', $actions) . '</div>' : '<span class="rf-none">&ndash;</span>'; ?>
 							</td>
 						</tr>
 						<?php
@@ -127,7 +116,7 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 				} else {
 					?>
 					<tr>
-						<td colspan="5" align="center" style="text-align:center">
+						<td colspan="10" align="center" style="text-align:center">
 							<?= $this->translate->_("No shipments for this distribution yet"); ?>
 						</td>
 					</tr>
