@@ -168,7 +168,8 @@ include APPLICATION_PATH . '/views/partials/report-zero-state.phtml';
 	}
 
 	/* Downloads: Reports (once generated) and Overview are buttons, the other
-	   files follow as small links on the same line. */
+	   files follow as small links on the same line. Past three items, the
+	   rest go in a More menu. */
 	#shipmentTable .download-links {
 		display: flex;
 		flex-wrap: wrap;
@@ -232,6 +233,44 @@ include APPLICATION_PATH . '/views/partials/report-zero-state.phtml';
 	#shipmentTable a.dl-btn.dl-reports.is-draft:focus {
 		border-color: #8a4b00;
 		background: #8a4b00;
+	}
+
+	/* More: holds the downloads past the third, so a row stays on one line.
+	   The cell is at the card's right edge, so the menu opens to the left. */
+	#shipmentTable .dl-more {
+		display: inline-block;
+		position: relative;
+	}
+
+	#shipmentTable .dl-more > a.dl-btn {
+		margin-right: 0;
+	}
+
+	#shipmentTable .dl-more > a.dl-btn .caret {
+		border-top-color: currentColor;
+	}
+
+	#shipmentTable .dl-more.dropup > a.dl-btn .caret {
+		border-bottom-color: currentColor;
+	}
+
+	#shipmentTable .dl-more .dropdown-menu {
+		left: auto;
+		right: 0;
+		min-width: 170px;
+	}
+
+	#shipmentTable .dl-more .dropdown-menu > li > a {
+		padding: 6px 14px;
+		font-size: 12.5px;
+		color: #2f4f7a;
+		white-space: nowrap;
+	}
+
+	#shipmentTable .dl-more .dropdown-menu > li > a i {
+		width: 16px;
+		margin-right: 4px;
+		color: #6b7d95;
 	}
 
 	#shipmentTable a.dl-btn i,
@@ -441,6 +480,18 @@ include APPLICATION_PATH . '/views/partials/report-zero-state.phtml';
 			redraw = setTimeout(function () {
 				oTable.fnDraw();
 			}, 50);
+		});
+
+		// The More menu opens upward when the card would clip it below.
+		$('#shipmentTable').on('show.bs.dropdown', '.dl-more', function () {
+			var $more = $(this).removeClass('dropup');
+			var $card = $more.closest('.data-list');
+			if (!$card.length) {
+				return;
+			}
+			var menuHeight = $more.find('.dropdown-menu').outerHeight() || 120;
+			var spaceBelow = $card.offset().top + $card.outerHeight() - ($more.offset().top + $more.outerHeight());
+			$more.toggleClass('dropup', spaceBelow < menuHeight + 8);
 		});
 
 		<?php if ($gridStatsUrl) { ?>
