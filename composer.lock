@@ -2405,16 +2405,16 @@
         },
         {
             "name": "shardj/zf1-future",
-            "version": "1.26.0",
+            "version": "1.27.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Shardj/zf1-future.git",
-                "reference": "e7484aa059da904490cd2a97d9ac15876cb8e9e0"
+                "reference": "ae00cdf2c841ed0ed06b1731f53ea8580b7c4a30"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Shardj/zf1-future/zipball/e7484aa059da904490cd2a97d9ac15876cb8e9e0",
-                "reference": "e7484aa059da904490cd2a97d9ac15876cb8e9e0",
+                "url": "https://api.github.com/repos/Shardj/zf1-future/zipball/ae00cdf2c841ed0ed06b1731f53ea8580b7c4a30",
+                "reference": "ae00cdf2c841ed0ed06b1731f53ea8580b7c4a30",
                 "shasum": ""
             },
             "require": {
@@ -2467,9 +2467,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Shardj/zf1-future/issues",
-                "source": "https://github.com/Shardj/zf1-future/tree/release-1.26.0"
+                "source": "https://github.com/Shardj/zf1-future/tree/release-1.27.2"
             },
-            "time": "2026-11-04T01:32:40+00:00"
+            "time": "2026-11-28T10:10:02+00:00"
         },
         {
             "name": "symfony/config",
