@@ -58,7 +58,8 @@ $subjectOptions = [
 
                         <tr align="left" class="light">
                             <td><?= $this->translate->_("Attachment"); ?></td>
-                            <td><input type="file" id="file-input" multiple name="attachment[]" size="50" class="form-control" /></td>
+                            <td><input type="file" id="file-input" multiple name="attachment[]" size="50" class="form-control"
+                                    accept="<?= $this->escape('.' . implode(',.', Application_Model_DbTable_ParticipantMessages::ATTACHMENT_EXTENSIONS)); ?>" /></td>
                         </tr>
                     </table>
 

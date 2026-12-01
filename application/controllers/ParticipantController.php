@@ -369,6 +369,10 @@ class ParticipantController extends Zend_Controller_Action
                 $sessionAlert->status = 'failure';
                 // Redisplay what they wrote so fixing the address doesn't cost the message
                 $this->view->submitted = $params;
+            } elseif (($response['status'] ?? '') === 'invalid-attachment') {
+                $sessionAlert->message = $translator->_('Attachments must be PDF, image, Word, Excel, PowerPoint, CSV or text files. Your message was not sent.');
+                $sessionAlert->status = 'failure';
+                $this->view->submitted = $params;
             } else {
                 $sessionAlert->message = $translator->_('Sorry, we could not process this message. Please try again');
                 $sessionAlert->status = 'failure';

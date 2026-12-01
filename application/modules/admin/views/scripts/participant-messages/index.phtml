@@ -11,12 +11,12 @@
             <th scope="col"><?= $this->translate->_("Subject"); ?></th>
             <th scope="col"><?= $this->translate->_("Message"); ?></th>
             <th scope="col"><?= $this->translate->_("Created At"); ?></th>
-            <th scope="col"><?= $this->translate->_("Action"); ?></th>
+            <th scope="col"><?= $this->translate->_("Attachments"); ?></th>
         </tr>
     </thead>
     <tbody>
         <tr>
-            <td colspan="4" class="dataTables_empty"><?= $this->translate->_("Loading data from server"); ?></td>
+            <td colspan="5" class="dataTables_empty"><?= $this->translate->_("Loading data from server"); ?></td>
         </tr>
     </tbody>
 </table>
@@ -56,7 +56,8 @@
                 "sClass": "center"
             },
             {
-                "sClass": "center"
+                "sClass": "center",
+                "bSortable": false
             }
             ],
             "aaSorting": [

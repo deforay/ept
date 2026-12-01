@@ -31590,3 +31590,9 @@ msgstr "Ouvrir les rapports provisoires de cette expédition"
 
 msgid "View & Downloads"
 msgstr "Consulter et télécharger"
+
+msgid "Attachments"
+msgstr "Pièces jointes"
+
+msgid "Attachments must be PDF, image, Word, Excel, PowerPoint, CSV or text files. Your message was not sent."
+msgstr "Les pièces jointes doivent être des fichiers PDF, image, Word, Excel, PowerPoint, CSV ou texte. Votre message n’a pas été envoyé."
