@@ -30509,3 +30509,6 @@ msgstr "Mở báo cáo đã hoàn tất của vòng ngoại kiểm này"
 
 msgid "Open the draft reports for this shipment"
 msgstr "Mở báo cáo nháp của vòng ngoại kiểm này"
+
+msgid "View & Downloads"
+msgstr "Xem và tải xuống"

@@ -121,7 +121,7 @@ if (!empty($this->shipment)) {
                                 <td style="text-align: center;">
                                     <?php if (isset($shipment['status']) && $shipment['status'] == 'evaluated') { ?>
                                         <a class="btn btn-success btn-xs"
-                                            href="/reports/distribution/finalize/sid/<?php echo base64_encode($shipment['shipment_id']); ?>"><span><i
+                                            href="/reports/generate-reports/finalize/sid/<?php echo base64_encode($shipment['shipment_id']); ?>"><span><i
                                                     class="icon-check"></i> <?= $this->translate->_("Finalize"); ?></span></a>
                                     <?php } elseif (isset($shipment['status']) && $shipment['status'] == 'finalized') { ?>
                                         <a class="btn btn-danger btn-xs disabled" href="javascript:void(0)"><span><i class="icon-check"></i>
@@ -968,7 +968,7 @@ if (!empty($this->shipment)) {
             var $modal = $('#saveApprovalConfirmModal');
             $modal.modal('hide');
             $.blockUI();
-            $.post("<?php echo $this->url(array('module' => 'reports', 'controller' => 'distribution', 'action' => 'save-results-approval'), 'default', true); ?>", {
+            $.post("<?php echo $this->url(array('module' => 'reports', 'controller' => 'generate-reports', 'action' => 'save-results-approval'), 'default', true); ?>", {
                 sid: $('#shipmentId').val(),
                 resultsApprovedOn: $('#resultsApprovedOn').val() || '',
                 resultsApprovedBy: String($('#resultsApprovedBy').val() || '').trim()

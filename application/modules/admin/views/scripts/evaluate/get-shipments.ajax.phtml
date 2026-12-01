@@ -67,7 +67,8 @@ if (isset($this->shipmentStatus['finalized']['status'])) {
 					<th scope="col" style="text-align: center;"><?= $this->translate->_("Response%"); ?></th>
 					<th scope="col" style="text-align: center;"><?= $this->translate->_("Number Passed"); ?></th>
 					<th scope="col" style="text-align: center;"><?= $this->translate->_("Shipment Status"); ?></th>
-					<th scope="col" style="text-align: center;"><?= $this->translate->_("Action"); ?></th>
+					<th scope="col" style="text-align: center;"><?= $this->translate->_("View & Downloads"); ?></th>
+					<th scope="col" style="text-align: center;"><?= $this->translate->_("Actions"); ?></th>
 				</tr>
 			</thead>
 			<tbody>
@@ -127,87 +128,86 @@ if (isset($this->shipmentStatus['finalized']['status'])) {
 								</span>
 							<?php endif; ?>
 						</td>
+						<?php
+						// Two cells: what there is to look at (results, reports), then what
+						// to do. The next step is the one solid button. Redos and side
+						// actions follow as outlined buttons. See .report-flow in admin.css.
+						$t = $this->translate;
+						// A disabled button keeps its title for the hover reason but drops
+						// its href and onclick, so a click does nothing.
+						$flowButton = function (string $label, string $icon, string $variant, bool $enabled, string $href, string $onclick = '', string $title = '') {
+							$attrs = $enabled ? ' href="' . $href . '"' . ($onclick !== '' ? ' onclick="' . $this->escape($onclick) . '"' : '')
+								: ' href="javascript:void(0)" aria-disabled="true"';
+							return '<a class="rf-btn' . ($variant !== '' ? ' ' . $variant : '') . ($enabled ? '' : ' is-disabled') . '"' . $attrs
+								. ($title !== '' ? ' title="' . $this->escape($title) . '"' : '') . '>'
+								. '<i class="' . $icon . '" aria-hidden="true"></i> ' . $this->escape($label) . '</a>';
+						};
+						// A redo or side action: an outlined button after the next step.
+						$othersItem = fn (string $label, string $icon, bool $enabled, string $href, string $onclick = '', string $title = '') => $flowButton($label, $icon, '', $enabled, $href, $onclick, $title);
+
+						$viewHref = '/admin/evaluate/shipment/sid/' . $encodedShipmentId;
+						$evaluateHref = "javascript:scheduleShipmentEvaluation('" . $encodedShipmentId . "');";
+						$evaluateEnabled = $evaluateButtonClass === '';
+						$generateOnClick = "generateReports('" . $encodedShipmentId . "', " . (int) $generateReportsEnabled
+							. ", '" . $this->dateFormat($shipment['distribution_date']) . "', 'generateReport')";
+						$finalizeOn = $finalizeEnabled && $finalizeClass === '';
+						$finalizeReason = (!$finalizeEnabled && !empty($btnStates['finalizeBlockedReason'])) ? $btnStates['finalizeBlockedReason'] : '';
+						// Finalizing records who approved the results and when, and those two fields
+						// live only on the finalize page. Going there rather than finalizing in place
+						// stops the approval date silently defaulting to the moment of the click.
+						$finalizeHref = '/reports/generate-reports/finalize/sid/' . $encodedShipmentId;
+						$canBuildFeedbackForm = !$isFinalized && !empty($btnStates['awaitingFeedbackForm']) && Application_Service_FeedBack::currentAdminCanBuildForms();
+
+						// View & Downloads.
+						$views = [];
+						if ($reported > 0) {
+							$views[] = $flowButton($t->_('Results'), 'icon-eye-open', '', $viewEnabled, $viewHref);
+							if ($isFinalized) {
+								$views[] = $flowButton($t->_('Reports'), 'icon-file-text', '', true, '/reports/finalize/view-finalized-shipment/sid/' . $encodedShipmentId);
+							} elseif ($hasReportsGenerated && !$isEphemeral) {
+								$views[] = $flowButton($t->_('Reports'), 'icon-file-text', '', true, '/reports/generate-reports/shipment/sid/' . $encodedShipmentId);
+							}
+						}
+
+						// Actions: the next step, then the redos and side actions.
+						$next = '';
+						$others = [];
+						if ($reported > 0 && !$isFinalized) {
+							if (!$isEvaluated) {
+								$next = $flowButton($buttonText, 'icon-play', 'is-primary', $evaluateEnabled, $evaluateHref);
+							} elseif (!$hasReportsGenerated) {
+								$next = $flowButton($t->_('Generate Reports'), 'icon-cogs', 'is-primary', $generateReportsEnabled, 'javascript:void(0)', $generateOnClick);
+								$others[] = $othersItem($buttonText, 'icon-refresh', $evaluateEnabled, $evaluateHref);
+							} elseif ($canBuildFeedbackForm) {
+								// The missing form is what blocks Finalize, so building it is the next step.
+								$next = '<a class="rf-btn is-warning" target="_blank" href="/admin/feedback-responses/feedback-form/id/' . $encodedShipmentId . '"'
+									. ($finalizeReason !== '' ? ' title="' . $this->escape($finalizeReason) . '"' : '') . '>'
+									. '<i class="icon-plus" aria-hidden="true"></i> ' . $this->escape($t->_('Create Feedback Form')) . '</a>';
+								$others[] = $othersItem($finalReportTitle, 'icon-check', false, '', '', $finalizeReason);
+								$others[] = $othersItem($buttonText, 'icon-refresh', $evaluateEnabled, $evaluateHref);
+								$others[] = $othersItem($t->_('Regenerate Reports'), 'icon-refresh', true, 'javascript:void(0)', $generateOnClick);
+							} else {
+								$next = $flowButton($finalReportTitle, 'icon-check', 'is-finalize', $finalizeOn, $finalizeHref, '', $finalizeReason);
+								$others[] = $othersItem($buttonText, 'icon-refresh', $evaluateEnabled, $evaluateHref);
+								// Regenerating keeps its onclick when off, so a click still explains why.
+								$others[] = $othersItem($t->_('Regenerate Reports'), 'icon-refresh', true, 'javascript:void(0)', $generateOnClick);
+							}
+							if ($shipment['scheme_type'] === 'vl') {
+								$others[] = $othersItem($t->_('VL Range'), 'icon-resize-horizontal', $evaluateEnabled, 'javascript:void(0)', "getVLReferenceScores('" . $encodedShipmentId . "')");
+							}
+						}
+						if ($showMailNonResponders) {
+							$others[] = $othersItem($t->_('Remind') . ' ' . (int) $nonResponse, 'icon-envelope', $evaluateEnabled, 'javascript:void(0)', "mailNonParticipants('" . $encodedShipmentId . "');", $t->_('Email the participants who have not responded'));
+						}
+						?>
 						<td style="text-align: center;">
-							<?php if ($reported > 0): ?>
-								<?php
-								// Grouped by what the action does rather than run together on one
-								// line: looking at the shipment, then producing reports from it,
-								// then the one that sends mail. See .row-action-lines in admin.css.
-								$evaluationLine = [];
-								$reportLine = [];
-								$mailLine = [];
-
-								if ($viewEnabled) {
-									$evaluationLine[] = '<a class="btn btn-success btn-xs" href="/admin/evaluate/shipment/sid/' . $encodedShipmentId . '">'
-										. '<i class="icon-eye-open"></i> ' . $this->translate->_("View") . '</a>';
-								}
-								if (!$isFinalized) {
-									$evaluationLine[] = '<a class="btn btn-success btn-xs ' . $evaluateButtonClass . '"'
-										. ' href="javascript:scheduleShipmentEvaluation(\'' . $encodedShipmentId . '\');">'
-										. '<i class="icon-edit"></i> ' . $buttonText . '</a>';
-								}
-								if ($shipment['scheme_type'] === 'vl' && !$isFinalized) {
-									$evaluationLine[] = '<a class="btn btn-success btn-xs ' . $evaluateButtonClass . '" href="javascript:void(0);"'
-										. ' onclick="getVLReferenceScores(\'' . $encodedShipmentId . '\')">'
-										. '<i class="icon-edit"></i> ' . $this->translate->_("VL Range") . '</a>';
-								}
-
-								if (!$isFinalized) {
-									$generateOnClick = 'generateReports(\'' . $encodedShipmentId . '\', ' . (int) $generateReportsEnabled
-										. ', \'' . $this->dateFormat($shipment['distribution_date']) . '\', \'generateReport\')';
-									if ($hasReportsGenerated) {
-										if (!$isEphemeral) {
-											$reportLine[] = '<a class="btn btn-info btn-xs" href="/reports/distribution/shipment/sid/' . $encodedShipmentId . '">'
-												. '<i class="icon-eye-open"></i> ' . $this->translate->_("View Reports") . '</a>';
-										}
-										$reportLine[] = '<a href="javascript:void(0)" class="btn btn-xs btn-warning ' . $generateReportsClass . '"'
-											. ' onclick="' . $generateOnClick . '">'
-											. '<i class="icon-refresh"></i> ' . $this->translate->_("Regenerate Reports") . '</a>';
-									} else {
-										$reportLine[] = '<a href="javascript:void(0)" class="btn btn-xs btn-primary ' . $generateReportsClass . '"'
-											. ' onclick="' . $generateOnClick . '">'
-											. '<i class="icon-ok"></i> ' . $this->translate->_("Generate Reports") . '</a>';
-									}
-									// Say why finalizing is off when it is a missing feedback form, and
-									// offer the one-click way to fix it.
-									$finalizeTitle = (!$finalizeEnabled && !empty($btnStates['finalizeBlockedReason']))
-										? ' title="' . $this->escape($btnStates['finalizeBlockedReason']) . '"'
-										: '';
-									// Finalizing records who approved the results and when, and those two fields
-									// live only on the finalize page. Going there rather than finalizing in place
-									// stops the approval date silently defaulting to the moment of the click.
-									$finalizeHref = $finalizeEnabled
-										? '/reports/distribution/finalize/sid/' . $encodedShipmentId
-										: 'javascript:void(0)';
-									$reportLine[] = '<a href="' . $finalizeHref . '" class="btn btn-xs btn-primary ' . $finalizeClass . '"' . $finalizeTitle . '>'
-										. '<i class="icon-ok"></i> ' . $finalReportTitle . '</a>';
-									if (!empty($btnStates['awaitingFeedbackForm']) && Application_Service_FeedBack::currentAdminCanBuildForms()) {
-										$reportLine[] = '<a class="btn btn-xs btn-warning" target="_blank"'
-											. ' href="/admin/feedback-responses/feedback-form/id/' . $encodedShipmentId . '">'
-											. '<i class="icon-plus"></i> ' . $this->translate->_("Create Feedback Form") . '</a>';
-									}
-								}
-
-								if ($showMailNonResponders) {
-									$mailLine[] = '<a class="btn btn-warning btn-xs ' . $evaluateButtonClass . '" href="javascript:void(0);"'
-										. ' title="' . $this->translate->_("Email the participants who have not responded") . '"'
-										. ' onclick="mailNonParticipants(\'' . $encodedShipmentId . '\');">'
-										. '<i class="icon-envelope"></i> ' . $this->translate->_("Remind") . ' ' . (int) $nonResponse . '</a>';
-								}
-
-								$actionHtml = '';
-								foreach ([$evaluationLine, $reportLine, $mailLine] as $line) {
-									if (empty($line)) {
-										continue;
-									}
-									$actionHtml .= '<div class="row-action-line">' . implode('', $line) . '</div>';
-								}
-								echo '<div class="row-action-lines">' . $actionHtml . '</div>';
-								?>
+							<?= $views ? '<div class="report-flow-main">' . implode('', $views) . '</div>' : '<span class="rf-none">&ndash;</span>'; ?>
+						</td>
+						<td style="text-align: center;">
+							<?php if ($next !== '' || $others): ?>
+								<div class="report-flow-main rf-actions"><?= $next . implode('', $others); ?></div>
 							<?php else: ?>
-								<a class="btn btn-primary btn-xs disabled" href="javascript:void(0)">
-									<i class="icon-eye-open"></i> <?= $this->translate->_("View"); ?>
-								</a>
+								<span class="rf-none">&ndash;</span>
 							<?php endif; ?>
 						</td>
 					</tr>

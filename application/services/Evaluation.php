@@ -1792,7 +1792,7 @@ class Application_Service_Evaluation
                     'updatedByName' => new Zend_Db_Expr("TRIM(CONCAT(COALESCE(dmu.first_name,''), ' ', COALESCE(dmu.last_name,'')))"),
                     'updatedByEmail' => 'dmu.primary_email',
                     // Vietnam-only flag exposed for client-side row filtering on the
-                    // /reports/distribution/finalize page. 'yes' = at least one sample's
+                    // /reports/generate-reports/finalize page. 'yes' = at least one sample's
                     // primary kit isn't in the country-approved test_no=1 set.
                     'has_non_ref_kit' => new Zend_Db_Expr(
                         "(CASE WHEN EXISTS (
