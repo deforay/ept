@@ -27595,3 +27595,9 @@ msgstr ""
 
 #~ msgid "ASSAYNAME"
 #~ msgstr "ASSAYNAME"
+
+msgid "Open the finalized reports for this shipment"
+msgstr ""
+
+msgid "Open the draft reports for this shipment"
+msgstr ""

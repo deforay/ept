@@ -31581,3 +31581,9 @@ msgstr "Pour la validation, saisissez la moyenne de chaque sonde rpoB ou seuleme
 
 msgid "Reports for this shipment are being generated right now. Wait until they finish, then generate again if you changed anything."
 msgstr "Les rapports de cette expédition sont en cours de génération. Attendez la fin, puis relancez la génération si vous avez modifié quelque chose."
+
+msgid "Open the finalized reports for this shipment"
+msgstr "Ouvrir les rapports finalisés de cette expédition"
+
+msgid "Open the draft reports for this shipment"
+msgstr "Ouvrir les rapports provisoires de cette expédition"
