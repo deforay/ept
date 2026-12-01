@@ -11,7 +11,7 @@
 _('account');
 // admin/audit-log#tags
 _('activity');
-// admin/distributions-add#tags, admin/eid-assay-add#tags, admin/participants-add#tags, admin/shipment-add#tags, admin/testkit-add#tags, admin/vl-assay-add#tags
+// admin/eid-assay-add#tags, admin/participants-add#tags, admin/pt-surveys-add#tags, admin/shipment-add#tags, admin/testkit-add#tags, admin/vl-assay-add#tags
 _('add');
 // admin/participants#summary
 _('Add, view, edit, and manage your PT participants');
@@ -33,7 +33,7 @@ _('Add or edit a PT Country Coordinator and choose the countries, provinces or d
 _('Add or remove participants on one scheme\'s enrollment list using two lists with filters');
 // admin/participants-add#title
 _('Add Participant');
-// admin/distributions-add#title
+// admin/pt-surveys-add#title
 _('Add PT Survey');
 // admin/testkit-add#title
 _('Add Test Kit');
@@ -129,13 +129,13 @@ _('Corrective Actions Report');
 _('countries');
 // admin/covid19-settings#tags, admin/gene-types#tags, admin/test-platforms#tags
 _('covid19');
-// admin/distributions-add#tags, admin/participants-add#tags
+// admin/participants-add#tags, admin/pt-surveys-add#tags
 _('create');
 // admin/eid-assay-add#summary
 _('Create a new Early Infant Diagnosis Extraction or Detection assay');
 // admin/participants-add#summary
 _('Create a new participant record and map them to one or more Data Managers');
-// admin/distributions-add#summary
+// admin/pt-surveys-add#summary
 _('Create a new PT Survey on a specific date with a unique code');
 // admin/testkit-add#summary
 _('Create a new test kit, optionally enabling Additional Information capture for OD / Ct / custom values');
@@ -175,7 +175,7 @@ _('detection');
 _('distribute');
 // admin/reports-finalize#tags, admin/reports-generate-reports#tags, admin/reports-vl-sample-analysis#tags
 _('distribution');
-// admin/distributions-add#tags, admin/distributions-edit#tags, admin/distributions#tags
+// admin/pt-surveys-add#tags, admin/pt-surveys-edit#tags, admin/pt-surveys#tags
 _('distributions');
 // admin/reports-participant-response#tags
 _('districts');
@@ -199,13 +199,13 @@ _('due date');
 _('Each participant\'s results across shipments, with pass rate, failures and average score');
 // admin/eid-assay-add#tags, admin/eid-assay#tags
 _('early-infant-diagnosis');
-// admin/distributions-edit#tags, admin/participants-edit#tags, admin/testkit-edit#tags, admin/vl-assay-edit#tags
+// admin/participants-edit#tags, admin/pt-surveys-edit#tags, admin/testkit-edit#tags, admin/vl-assay-edit#tags
 _('edit');
 // admin/enrollments-add#title
 _('Edit an Enrollment List');
 // admin/participants-edit#title
 _('Edit Participant');
-// admin/distributions-edit#title
+// admin/pt-surveys-edit#title
 _('Edit PT Survey');
 // admin/testkit-edit#title
 _('Edit Test Kit');
@@ -467,7 +467,7 @@ _('preset');
 _('profile');
 // admin/data-managers-form#tags, admin/data-managers#tags, admin/participants-manager-map#tags
 _('pt-login');
-// admin/distributions-add#tags, admin/distributions-edit#tags, admin/distributions#tags
+// admin/pt-surveys-add#tags, admin/pt-surveys-edit#tags, admin/pt-surveys#tags
 _('pt-survey');
 // admin/email-participants#tags, admin/ptcc-form#tags, admin/ptcc#tags
 _('ptcc');
@@ -475,7 +475,7 @@ _('ptcc');
 _('PTCC Form');
 // admin/ptcc#title
 _('PT Country Coordinators (PTCC)');
-// admin/distributions#title
+// admin/pt-surveys#title
 _('PT Surveys');
 // admin/reports-finalize#tags
 _('publish');
@@ -585,7 +585,7 @@ _('Set the results that participants and admins can choose for each qualitative 
 _('settings');
 // admin/custom-tests#summary
 _('Set up a test type that ePT does not have built in, with its own results and scoring');
-// admin/distributions#tags
+// admin/pt-surveys#tags
 _('ship');
 // admin/shipment-enroll#tags
 _('ship-it');
@@ -593,7 +593,7 @@ _('ship-it');
 _('shipment');
 // admin/reports-shipment-response#title
 _('Shipment Response Report');
-// admin/distributions#tags, admin/reports-shipment-response#tags, admin/reports-shipments#tags, admin/shipment#tags
+// admin/pt-surveys#tags, admin/reports-shipment-response#tags, admin/reports-shipments#tags, admin/shipment#tags
 _('shipments');
 // admin/shipment#title
 _('Shipments');
@@ -675,11 +675,11 @@ _('troubleshooting');
 _('tuberculosis');
 // admin/reports-tb-results#tags
 _('unsatisfactory');
-// admin/distributions-edit#tags, admin/participants-edit#tags
+// admin/participants-edit#tags, admin/pt-surveys-edit#tags
 _('update');
 // admin/participants-edit#summary
 _('Update an existing participant\'s details, mapped Data Managers, and enrolled schemes');
-// admin/distributions-edit#summary
+// admin/pt-surveys-edit#summary
 _('Update an existing PT Survey\'s code or date before it has been shipped');
 // admin/testkit-edit#summary
 _('Update a test kit\'s details, approval status, scheme/test mapping, and Additional Information settings');
@@ -693,7 +693,7 @@ _('Upload an Excel or CSV file, review what will change, then import many partic
 _('users');
 // admin/evaluate-shipment#tags
 _('view');
-// admin/distributions#summary
+// admin/pt-surveys#summary
 _('View, add, edit, and ship PT Surveys (distributions) and their shipments');
 // admin/evaluate-shipment#title
 _('View / Re-Evaluate Shipment');

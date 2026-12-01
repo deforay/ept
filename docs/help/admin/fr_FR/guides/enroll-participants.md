@@ -16,7 +16,7 @@ steps:
     target_pages: [enrollments/index, enrollments/add, enrollments/bulk-enrollment]
   - id: 4
     title: Enroll the participant in a specific shipment
-    target_pages: [distributions/index, shipment/index, shipment/ship-it, shipment/manage-enroll]
+    target_pages: [pt-surveys/index, shipment/index, shipment/ship-it, shipment/manage-enroll]
 ---
 
 # Comment inscrire des participants

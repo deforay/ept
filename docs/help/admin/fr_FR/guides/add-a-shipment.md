@@ -7,10 +7,10 @@ tags: [guide, shipment, workflow, pt-survey]
 steps:
   - id: 1
     title: Make sure you have a PT Survey
-    target_pages: [distributions/index]
+    target_pages: [pt-surveys/index]
   - id: 2
     title: Click "Add Shipment" next to your survey
-    target_pages: [distributions/index, shipment/index]
+    target_pages: [pt-surveys/index, shipment/index]
   - id: 3
     title: Fill in the shipment details
     target_pages: [shipment/add]
@@ -20,7 +20,7 @@ steps:
     target_pages: [shipment/index, shipment/ship-it, shipment/manage-enroll]
   - id: 5
     title: Ship it
-    target_pages: [distributions/index]
+    target_pages: [pt-surveys/index]
 ---
 
 # Comment ajouter une expédition

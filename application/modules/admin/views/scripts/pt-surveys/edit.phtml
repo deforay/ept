@@ -14,7 +14,7 @@ $this->distributionDates = array_diff($this->distributionDates, array($ptEveDate
     }
 </style>
 <div class="well">
-    <form name="addDistributionForm" id="addDistributionForm" method="post" action="<?php echo $this->url(array("module" => "admin", "controller" => "distributions", "action" => "edit"), null, true) ?>" class="form-horizontal bs-example" role="form">
+    <form name="addDistributionForm" id="addDistributionForm" method="post" action="<?php echo $this->url(array("module" => "admin", "controller" => "pt-surveys", "action" => "edit"), null, true) ?>" class="form-horizontal bs-example" role="form">
         <fieldset>
             <legend><?= $this->translate->_("Edit PT Survey"); ?></legend>
 
@@ -55,7 +55,7 @@ $this->distributionDates = array_diff($this->distributionDates, array($ptEveDate
                 <input name="submitbtn" class="btn btn-primary" type="button" onclick="validateNow();return false;" tabindex="7" value="<?= $this->translate->_("Update"); ?>" />
                 <input class="btn btn-primary" type="button" onclick="validateNow('shipmentPage');return false;" tabindex="8" value="Add and continue to Shipment" />
                 <input type="hidden" id="shipmentPage" name="shipmentPage" value="false"/>
-                <input class="btn btn-danger" type="button" onclick="window.location.href='/admin/distributions';" tabindex="8" value="<?= $this->translate->_("Cancel"); ?>" />
+                <input class="btn btn-danger" type="button" onclick="window.location.href='/admin/pt-surveys';" tabindex="8" value="<?= $this->translate->_("Cancel"); ?>" />
             </div>
         </fieldset>
     </form>
@@ -133,7 +133,7 @@ $this->distributionDates = array_diff($this->distributionDates, array($ptEveDate
         if (!ptDate) {
             return;
         }
-        $.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'distributions', 'action' => 'date-conflict')); ?>", {
+        $.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'pt-surveys', 'action' => 'date-conflict')); ?>", {
                 distributionDate: ptDate,
                 distributionId: "<?php echo base64_encode($this->result['distribution_id']); ?>",
                 format: "html"

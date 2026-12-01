@@ -124,13 +124,15 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
             $shipNowStatus = $this->checkShipmentStatus($aRow['distribution_id']);
             $shipmentCounts = $this->getShipmentStateCounts($aRow['distribution_id']);
             $row = [];
-            $row[] = '<a class="btn btn-primary btn-xs" data-toggle="modal" data-target="#myModal" href="/admin/distributions/view-shipment/id/' . $aRow['distribution_id'] . '"><span><i class="icon-search"></i></span></a>';
+            // Opened by openSurveyShipments() in pt-surveys/index.phtml, not by Bootstrap's
+            // remote modal: that loads into a .modal-content the empty #myModal does not have.
+            $row[] = '<a class="btn btn-primary btn-xs js-survey-shipments" href="javascript:void(0);" data-url="/admin/pt-surveys/view-shipment/id/' . (int) $aRow['distribution_id'] . '" title="' . Pt_Commons_TranslateUtility::htmlTranslate('Shipments Under This PT Survey') . '"><span><i class="icon-search"></i></span></a>';
             $row[] = ($aRow['scheme_name'] ? self::escapeCell($aRow['scheme_name']) : '<span style="color:#ccc;">' . Pt_Commons_TranslateUtility::htmlTranslate('No Shipment/Panel Added') . '</span>');
             $row[] = Pt_Commons_DateUtility::humanReadableDateFormat($aRow['distribution_date']);
             $row[] = '<a href="/admin/shipment/index/searchString/' . self::escapeCell($aRow['distribution_code']) . '">' . self::escapeCell($aRow['distribution_code']) . '</a>';
             $row[] = $aRow['shipments'] ? self::escapeCell($aRow['shipments']) : '<span style="color:#ccc;">' . Pt_Commons_TranslateUtility::htmlTranslate('No Shipment/Panel Added') . '</span>';
             $row[] = self::escapeCell($this->getDisplayStatus($aRow['distribution_id'], $aRow['status'], $shipmentCounts));
-            $edit = '<a class="btn btn-primary btn-xs" href="/admin/distributions/edit/d8s5_8d/' . base64_encode($aRow['distribution_id']) . '"><span><i class="icon-pencil"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Edit') . '</span></a>';
+            $edit = '<a class="btn btn-primary btn-xs" href="/admin/pt-surveys/edit/d8s5_8d/' . base64_encode($aRow['distribution_id']) . '"><span><i class="icon-pencil"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Edit') . '</span></a>';
             // A survey is cancelled when its status says so, or every shipment under it is cancelled.
             $isSurveyCancelled = (isset($aRow['status']) && $aRow['status'] == 'cancelled')
                 || ($shipmentCounts['total'] > 0 && $shipmentCounts['cancelled'] === $shipmentCounts['total']);
@@ -150,7 +152,7 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
                     $primaryLine[] = '<a class="btn btn-primary btn-xs" href="/admin/shipment/index/did/' . base64_encode($aRow['distribution_id']) . '"><span><i class="icon-user"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Add Participants') . '</span></a>';
                 }
             } elseif (isset($aRow['status']) && $aRow['status'] == 'shipped') {
-                $primaryLine[] = '<a class="btn btn-primary btn-xs" href="/admin/distributions/edit/d8s5_8d/' . base64_encode($aRow['distribution_id']) . '/5h8pp3t/shipped"><span><i class="icon-pencil"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Edit') . '</span></a>';
+                $primaryLine[] = '<a class="btn btn-primary btn-xs" href="/admin/pt-surveys/edit/d8s5_8d/' . base64_encode($aRow['distribution_id']) . '/5h8pp3t/shipped"><span><i class="icon-pencil"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Edit') . '</span></a>';
                 $primaryLine[] = '<a class="btn btn-primary btn-xs disabled" href="javascript:void(0);"><span><i class="icon-ambulance"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Shipped') . '</span></a>';
                 // Shortened from "Send Email to Participants" — the full wording is the tooltip.
                 $mailLine[] = '<a class="btn btn-warning btn-xs" href="/admin/email-participants/index/id/' . base64_encode($aRow['distribution_id']) . '" title="' . Pt_Commons_TranslateUtility::htmlTranslate('Send Email to Participants') . '"><span><i class="icon-envelope"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Email') . '</span></a>';
