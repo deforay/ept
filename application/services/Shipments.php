@@ -4281,11 +4281,6 @@ class Application_Service_Shipments
         return $code;
     }
 
-    public function getShipmentReport($parameters)
-    {
-        $shipmentDb = new Application_Model_DbTable_Shipments();
-        return $shipmentDb->getShipmentReportDetails($parameters);
-    }
     public function sendShipmentMailAlertToParticipants($sid)
     {
         $commonServices = new Application_Service_Common();
