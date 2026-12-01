@@ -101,7 +101,7 @@ class Application_Model_DbTable_Enrollments extends Zend_Db_Table_Abstract
         }
 
         if (!empty($sOrder)) {
-            $sQuery = $sQuery->order($sOrder);
+            $sQuery = $sQuery->order(new Zend_Db_Expr($sOrder));
         }
 
         if (isset($sLimit) && isset($sOffset)) {

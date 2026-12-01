@@ -4810,7 +4810,7 @@ class Application_Service_Evaluation
                     'first_queued' => new Zend_Db_Expr('MIN(tm.queued_on)'),
                     'last_activity' => new Zend_Db_Expr('MAX(COALESCE(tm.sent_at, tm.updated_at, tm.queued_on))'),
                 ])
-                ->group('DATE(tm.queued_on)')
+                ->group(new Zend_Db_Expr('DATE(tm.queued_on)'))
                 ->order('queue_date DESC');
 
             // Apply date range filter

@@ -336,7 +336,7 @@ class Application_Model_DbTable_UserLoginHistory extends Zend_Db_Table_Abstract
                     'unique_users' => 'COUNT(DISTINCT dm_id)',
                 ])
                 ->where('DATE(login_attempted_datetime) >= ?', $fromDate)
-                ->group('DATE(login_attempted_datetime)')
+                ->group(new Zend_Db_Expr('DATE(login_attempted_datetime)'))
                 ->order('login_date DESC');
 
             return $this->getAdapter()->fetchAll($select);

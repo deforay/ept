@@ -114,6 +114,9 @@ class Application_Model_DbTable_TestTypenameCovid19 extends Zend_Db_Table_Abstra
          */
 
         $aColumns = ['test_type_name', 'scheme_name', 'test_type_manufacturer', 'test_type_approval_agency', 'approval', 'DATE_FORMAT(created_on,"%d-%b-%Y %T")'];
+        // Sort dates on the stored value, not the formatted text.
+        $orderColumns = $aColumns;
+        $orderColumns[array_key_last($orderColumns)] = 'created_on';
 
         /* Indexed column (used for fast and accurate table cardinality) */
         $sIndexColumn = $this->_primary;
@@ -133,7 +136,7 @@ class Application_Model_DbTable_TestTypenameCovid19 extends Zend_Db_Table_Abstra
                     if (!isset($aColumns[$colIdx])) {
                         continue;
                     }
-                    $sOrder .= $aColumns[$colIdx] . '
+                    $sOrder .= $orderColumns[$colIdx] . '
 				 	' . Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]) . ', ';
                 }
             }

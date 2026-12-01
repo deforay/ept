@@ -82,6 +82,9 @@ class Application_Model_DbTable_RCovid19GeneTypes extends Zend_Db_Table_Abstract
          */
 
         $aColumns = ['gene_name', 'scheme_name', 'gene_status', 'DATE_FORMAT(created_on,"%d-%b-%Y %T")'];
+        // Sort dates on the stored value, not the formatted text.
+        $orderColumns = $aColumns;
+        $orderColumns[array_key_last($orderColumns)] = 'created_on';
 
         /* Indexed column (used for fast and accurate table cardinality) */
         $sIndexColumn = $this->_primary;
@@ -101,7 +104,7 @@ class Application_Model_DbTable_RCovid19GeneTypes extends Zend_Db_Table_Abstract
                     if (!isset($aColumns[$colIdx])) {
                         continue;
                     }
-                    $sOrder .= $aColumns[$colIdx] . '
+                    $sOrder .= $orderColumns[$colIdx] . '
 				 	' . Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]) . ', ';
                 }
             }

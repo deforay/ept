@@ -104,7 +104,7 @@ class Application_Model_DbTable_ParticipantMessages extends Zend_Db_Table_Abstra
          */
 
         $aColumns = ['participant_id', 'subject', 'attached_file', 'message', 'status', "DATE_FORMAT(created_at,'%d-%b-%Y')"];
-        $orderColumns = ['participant_id', 'subject', 'attached_file', 'message', 'status', "DATE_FORMAT(created_at,'%d-%b-%Y')"];
+        $orderColumns = ['participant_id', 'subject', 'attached_file', 'message', 'status', 'created_at'];
 
         /* Indexed column (used for fast and accurate table cardinality) */
         $sIndexColumn = $this->_primary;
