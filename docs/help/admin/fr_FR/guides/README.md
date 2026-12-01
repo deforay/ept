@@ -23,13 +23,13 @@ steps:
     # target_pages: controller/action slugs where this step is "active".
     # The drawer matches these against the current page to show
     # "✓ You're here" vs the "Open this screen" button.
-    target_pages: [distributions/index, distributions/add]
+    target_pages: [pt-surveys/index, pt-surveys/add]
     # open_url: optional. Where "Open this screen" goes when the first
     # target page is outside the admin module or needs parameters.
     # Site-relative paths only, for example /reports/certificates.
   - id: 2
     title: Click "Add Shipment"
-    target_pages: [distributions/index]
+    target_pages: [pt-surveys/index]
   ...
 ---
 ```

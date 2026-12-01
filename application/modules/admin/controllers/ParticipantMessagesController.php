@@ -54,7 +54,7 @@ class Admin_ParticipantMessagesController extends Zend_Controller_Action
             if (isset($params['shipmentPage']) && $params['shipmentPage'] == 'true' && $distributionId > 0) {
                 $this->redirect('/admin/shipment/index/did/' . base64_encode($distributionId));
             } else {
-                $this->redirect('/admin/distributions');
+                $this->redirect('/admin/pt-surveys');
             }
         }
         // For accessing the common service methods

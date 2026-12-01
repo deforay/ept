@@ -16,7 +16,7 @@ $status = [
             <?= isset($this->searchData) ? $status[$this->searchData] : $this->translate->_("All PT Surveys"); ?>
         </h2>
         <div class="data-list-actions">
-            <a href="<?php echo $this->url(array('module' => 'admin', 'controller' => 'distributions', 'action' => 'add'), 'default', true); ?>"
+            <a href="<?php echo $this->url(array('module' => 'admin', 'controller' => 'pt-surveys', 'action' => 'add'), 'default', true); ?>"
                 class="btn btn-primary"><i
                     class="icon-plus"></i>&nbsp;&nbsp;<?= $this->translate->_("Add New PT Survey"); ?></a>
         </div>
@@ -140,6 +140,21 @@ $status = [
     $('#myModal').on('hidden.bs.modal', function () {
         $(this).removeData('bs.modal');
     });
+
+    // The magnifier on each survey lists its shipments. The response is a whole
+    // .modal-dialog, so it replaces the modal's contents before the modal opens.
+    $(document).on('click', '.js-survey-shipments', function (e) {
+        e.preventDefault();
+        var url = $(this).data('url');
+        $.blockUI();
+        $.get(url)
+            .done(function (html) {
+                $('#myModal').html(html).modal('show');
+            })
+            .always(function () {
+                $.unblockUI();
+            });
+    });
     /* Table initialisation */
     var oTable = null;
     $(document).ready(function () {
@@ -181,7 +196,7 @@ $status = [
             ],
             "bProcessing": true,
             "bServerSide": true,
-            "sAjaxSource": "<?php echo $this->url(array('module' => 'admin', 'controller' => 'distributions', 'action' => 'index', 'format' => 'html')); ?>",
+            "sAjaxSource": "<?php echo $this->url(array('module' => 'admin', 'controller' => 'pt-surveys', 'action' => 'index', 'format' => 'html')); ?>",
             "fnServerData": function (sSource, aoData, fnCallback) {
                 $.ajax({
                     "dataType": 'json',
@@ -204,7 +219,7 @@ $status = [
             return false;
         }
         $.blockUI();
-        $.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'distributions', 'action' => 'ship-distribution')); ?>", {
+        $.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'pt-surveys', 'action' => 'ship-distribution')); ?>", {
             did: did,
             format: "html"
         },
@@ -246,7 +261,7 @@ $status = [
             var did = $btn.data('did');
             $modal.modal('hide');
             $.blockUI();
-            $.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'distributions', 'action' => 'delete')); ?>", {
+            $.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'pt-surveys', 'action' => 'delete')); ?>", {
                 did: did,
                 format: "html"
             })
@@ -311,7 +326,7 @@ $status = [
             return;
         }
         $.blockUI();
-        $.post("<?php echo $this->url(['module' => 'admin', 'controller' => 'distributions', 'action' => 'cancel'], 'default', true); ?>", {
+        $.post("<?php echo $this->url(['module' => 'admin', 'controller' => 'pt-surveys', 'action' => 'cancel'], 'default', true); ?>", {
             did: cancelDistributionDid,
             reason: $('#cancelDistributionReason').val(),
             confirmToken: $('#cancelDistributionConfirm').val(),

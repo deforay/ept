@@ -289,7 +289,7 @@ application/modules/admin/
 │   ├── IndexController.php         # Dashboard
 │   ├── LoginController.php         # Authentication
 │   ├── ShipmentController.php      # Shipment management
-│   ├── DistributionsController.php # PT Survey management
+│   ├── PtSurveysController.php # PT Survey management
 │   ├── ParticipantsController.php  # Participant management
 │   ├── EvaluateController.php      # Evaluation & scoring
 │   └── ...
@@ -303,7 +303,7 @@ application/modules/admin/
     │   └── partials/
     │       ├── common/    # Shared form components
     │       └── schemes/   # Scheme-specific forms
-    ├── distributions/
+    ├── pt-surveys/
     ├── participants/
     ├── evaluate/
     └── ...
@@ -314,7 +314,7 @@ application/modules/admin/
 | Category | Controllers | Purpose |
 |----------|-------------|---------|
 | **Core** | IndexController, LoginController | Dashboard, auth |
-| **PT Management** | DistributionsController, ShipmentController | Surveys & shipments |
+| **PT Management** | PtSurveysController, ShipmentController | Surveys & shipments |
 | **Participants** | ParticipantsController, DataManagersController, EnrollmentsController | User management |
 | **Evaluation** | EvaluateController | Scoring & results |
 | **Configuration** | GlobalConfigController, TestkitController, various *SettingsController | System setup |
@@ -390,9 +390,9 @@ sequenceDiagram
     M-->>A: Evaluation complete
 ```
 
-### DistributionsController
+### PtSurveysController
 
-**Location:** `application/modules/admin/controllers/DistributionsController.php`
+**Location:** `application/modules/admin/controllers/PtSurveysController.php`
 
 **Required Privilege:** `manage-shipments`
 

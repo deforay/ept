@@ -380,7 +380,7 @@ $rtriEnabled = $dtsConfig['rtriEnabled'] ?? 'no';
 <?php if ($cloneMode): ?>
 	<script>
 		// "Add New PT Survey" modal on the clone screen. Same behaviour as the full
-		// /admin/distributions/add page, shown with the app's deforay modal
+		// /admin/pt-surveys/add page, shown with the app's deforay modal
 		// (showdefModal/hidedefModal). deforay CLONES #quickAddPtSurveyTpl into #mbd
 		// on every open, so all field lookups are scoped to #mbd and the datepicker
 		// is re-initialised on each open. The date-clash warning is shown INLINE in a
@@ -437,7 +437,7 @@ $rtriEnabled = $dtsConfig['rtriEnabled'] ?? 'no';
 					$field('conflict').hide().empty();
 					return;
 				}
-				$.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'distributions', 'action' => 'date-conflict')); ?>", {
+				$.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'pt-surveys', 'action' => 'date-conflict')); ?>", {
 					distributionDate: ptDate,
 					format: "html"
 				}, function (data) {
@@ -457,7 +457,7 @@ $rtriEnabled = $dtsConfig['rtriEnabled'] ?? 'no';
 				if (!autoGenerateCode || !ptDate) {
 					return;
 				}
-				$.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'distributions', 'action' => 'generate-survey-code')); ?>", {
+				$.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'pt-surveys', 'action' => 'generate-survey-code')); ?>", {
 					ptDate: ptDate,
 					format: "html"
 				}, function (data) {
@@ -512,7 +512,7 @@ $rtriEnabled = $dtsConfig['rtriEnabled'] ?? 'no';
 					return;
 				}
 				var $btn = $(this).prop('disabled', true);
-				$.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'distributions', 'action' => 'quick-add')); ?>", {
+				$.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'pt-surveys', 'action' => 'quick-add')); ?>", {
 					distributionDate: date,
 					distributionCode: code,
 					format: "html"

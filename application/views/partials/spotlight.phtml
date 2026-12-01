@@ -389,8 +389,16 @@ if (!$pstatus && in_array('manage-shipments', $privileges)) {
 		'title' => $this->translate->_('PT Survey'),
 		'category' => $this->translate->_('Manage'),
 		'icon' => 'icon-list-alt',
-		'url' => $this->url(['module' => 'admin', 'controller' => 'distributions'], 'default', true),
-		'keywords' => ['distribution', 'survey', 'round']
+		'url' => $this->url(['module' => 'admin', 'controller' => 'pt-surveys'], 'default', true),
+		'keywords' => ['pt', 'survey', 'surveys', 'round', 'distribution']
+	];
+	$spotlightItems[] = [
+		'id' => 'add-pt-survey',
+		'title' => $this->translate->_('Add PT Survey'),
+		'category' => $this->translate->_('Quick Actions'),
+		'icon' => 'icon-plus',
+		'url' => $this->url(['module' => 'admin', 'controller' => 'pt-surveys', 'action' => 'add'], 'default', true),
+		'keywords' => ['new', 'create', 'pt', 'survey', 'round', 'distribution']
 	];
 	$spotlightItems[] = [
 		'id' => 'shipments',
