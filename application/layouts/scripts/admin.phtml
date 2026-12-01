@@ -102,7 +102,7 @@ $helpSlugMap = [
 	'evaluate/shipment' => 'evaluate-shipment',
 
 	// Reports module (uses admin layout)
-	'distribution/index' => 'reports-distribution',
+	'generate-reports/index' => 'reports-generate-reports',
 	'finalize/index' => 'reports-finalize',
 	'shipments/index' => 'reports-shipments',
 	'participant-trends/index' => 'reports-participant-trends',
@@ -549,7 +549,7 @@ $helpPageKey = "$controllerName/$actionName";
 										href="<?php echo $this->url(array('module' => 'admin', 'controller' => 'evaluate'), 'default', true); ?>"><?= $this->translate->_("Evaluate Responses"); ?></a>
 								</li>
 								<li id="GenerateReports"><a
-										href="<?php echo $this->url(array('module' => 'reports', 'controller' => 'distribution'), 'default', true); ?>"><?= $this->translate->_("Generate Reports"); ?></a>
+										href="<?php echo $this->url(array('module' => 'reports', 'controller' => 'generate-reports'), 'default', true); ?>"><?= $this->translate->_("Generate Reports"); ?></a>
 								</li>
 								<li id="FinalizeReports"><a
 										href="<?php echo $this->url(array('module' => 'reports', 'controller' => 'finalize'), 'default', true); ?>"><?= $this->translate->_("Finalize Reports"); ?></a>
@@ -759,7 +759,7 @@ $helpPageKey = "$controllerName/$actionName";
 		'data-managers/index',
 		'evaluate/index',
 		'dts/response', // a response opened from evaluate; six result columns
-		'distribution/index',
+		'generate-reports/index',
 		'finalize/index',
 		'finalize/shipments',
 		'finalize/view-finalized-shipment', // thirteen columns, with Action
@@ -990,7 +990,7 @@ $helpPageKey = "$controllerName/$actionName";
 				$('#Shipments').addClass('active');
 			} else if (splitsUrl[2] == 'evaluate') {
 				$('#EvaluateResponses').addClass('active');
-			} else if (splitsUrl[2] == 'distribution') {
+			} else if (splitsUrl[2] == 'generate-reports') {
 				$('#GenerateReports').addClass('active');
 			} else if (splitsUrl[2] == 'finalize' && splitsUrl[3] == 'shipments') {
 				$('#ViewFinalizedShipments').addClass('active');

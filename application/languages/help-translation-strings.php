@@ -85,7 +85,7 @@ _('banner');
 _('batches');
 // admin/failed-emails#tags
 _('bounce');
-// admin/reports-distribution#summary
+// admin/reports-generate-reports#summary
 _('Build draft per-participant and summary reports for internal review (not yet visible to participants)');
 // admin/enrollments-bulk-enrollment#tags, admin/enrollments#tags, admin/participants-bulk-import#tags, admin/participants-manager-map#tags
 _('bulk-import');
@@ -173,7 +173,7 @@ _('designer');
 _('detection');
 // admin/files-for-participants#tags
 _('distribute');
-// admin/reports-distribution#tags, admin/reports-finalize#tags, admin/reports-vl-sample-analysis#tags
+// admin/reports-finalize#tags, admin/reports-generate-reports#tags, admin/reports-vl-sample-analysis#tags
 _('distribution');
 // admin/distributions-add#tags, admin/distributions-edit#tags, admin/distributions#tags
 _('distributions');
@@ -187,7 +187,7 @@ _('download');
 _('downloads');
 // participant/file-download#title
 _('Downloads');
-// admin/reports-distribution#tags
+// admin/reports-generate-reports#tags
 _('draft');
 // admin/dts-settings#tags, admin/reports-corrective-actions#tags, admin/reports-testkit#tags, admin/testkit-standard-kit#tags, admin/testkit#tags
 _('dts');
@@ -299,9 +299,9 @@ _('Follow background jobs such as evaluation and report generation, and cancel a
 _('form');
 // admin/feedback-forms#tags
 _('forms');
-// admin/reports-distribution#tags
+// admin/reports-generate-reports#tags
 _('generate');
-// admin/reports-distribution#title
+// admin/reports-generate-reports#title
 _('Generate Reports');
 // admin/testkit-standard-kit#tags
 _('generic-scheme');
@@ -481,7 +481,7 @@ _('PT Surveys');
 _('publish');
 // admin/feedback-forms#tags, admin/feedback-questions#tags
 _('questions');
-// admin/failed-emails#tags, admin/job-tracking#tags, admin/reports-distribution#tags, admin/reports-finalize#tags
+// admin/failed-emails#tags, admin/job-tracking#tags, admin/reports-finalize#tags, admin/reports-generate-reports#tags
 _('queue');
 // admin/reports-finalize#summary
 _('Re-build and lock the reports — only finalized reports are visible to participants');
@@ -503,7 +503,7 @@ _('regions');
 _('reminder');
 // admin/vl-assay-edit#summary
 _('Rename a Viral Load assay / platform');
-// admin/evaluate#tags, admin/job-tracking#tags, admin/report-config#tags, admin/reports-annual#tags, admin/reports-corrective-actions#tags, admin/reports-distribution#tags, admin/reports-finalize#tags, admin/reports-participant-performance#tags, admin/reports-participant-response#tags, admin/reports-participant-trends#tags, admin/reports-shipment-response#tags, admin/reports-shipments#tags, admin/reports-tb-all-sites-results#tags, admin/reports-tb-participants-per-country#tags, admin/reports-tb-results#tags, admin/reports-testkit#tags, admin/reports-vl-assay-distribution#tags, admin/reports-vl-sample-analysis#tags, admin/reports-xtpt-indicators#tags, participant/view-reports#tags
+// admin/evaluate#tags, admin/job-tracking#tags, admin/report-config#tags, admin/reports-annual#tags, admin/reports-corrective-actions#tags, admin/reports-finalize#tags, admin/reports-generate-reports#tags, admin/reports-participant-performance#tags, admin/reports-participant-response#tags, admin/reports-participant-trends#tags, admin/reports-shipment-response#tags, admin/reports-shipments#tags, admin/reports-tb-all-sites-results#tags, admin/reports-tb-participants-per-country#tags, admin/reports-tb-results#tags, admin/reports-testkit#tags, admin/reports-vl-assay-distribution#tags, admin/reports-vl-sample-analysis#tags, admin/reports-xtpt-indicators#tags, participant/view-reports#tags
 _('reports');
 // admin/resource-links#title
 _('Resource Links');

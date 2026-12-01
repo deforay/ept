@@ -417,8 +417,8 @@ if (!$pstatus && in_array('analyze-generate-reports', $privileges)) {
 		'title' => $this->translate->_('Generate Reports'),
 		'category' => $this->translate->_('Analyze'),
 		'icon' => 'icon-file-text',
-		'url' => $this->url(['module' => 'reports', 'controller' => 'distribution'], 'default', true),
-		'keywords' => ['pdf', 'report', 'create']
+		'url' => $this->url(['module' => 'reports', 'controller' => 'generate-reports'], 'default', true),
+		'keywords' => ['pdf', 'report', 'create', 'generate', 'regenerate', 'draft', 'distribution']
 	];
 	$spotlightItems[] = [
 		'id' => 'finalize-reports',

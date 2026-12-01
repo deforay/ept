@@ -75,12 +75,12 @@ class Admin_SpotlightController extends Zend_Controller_Action
                     ];
                     $actions[] = [
                         'label' => $this->view->translate->_('Generate Reports'),
-                        'url' => '/reports/distribution/shipment/sid/' . $sid,
+                        'url' => '/reports/generate-reports/shipment/sid/' . $sid,
                         'icon' => 'icon-file-text',
                     ];
                     $actions[] = [
                         'label' => $this->view->translate->_('Finalize'),
-                        'url' => '/reports/distribution/finalize/sid/' . $sid,
+                        'url' => '/reports/generate-reports/finalize/sid/' . $sid,
                         'icon' => 'icon-ok-sign',
                     ];
                 }

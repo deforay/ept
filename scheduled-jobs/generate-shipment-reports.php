@@ -1676,7 +1676,7 @@ class ReportGenerator
 
         if ($evalRow['report_type'] == 'generateReport') {
             $reportCompletedStatus = 'reports generated';
-            $link = '/reports/distribution/shipment/sid/' . base64_encode($evalRow['shipment_id']);
+            $link = '/reports/generate-reports/shipment/sid/' . base64_encode($evalRow['shipment_id']);
         } elseif ($evalRow['report_type'] == 'finalized') {
             $reportCompletedStatus = 'finalized';
             $link = '/reports/shipments';
@@ -1758,7 +1758,7 @@ class ReportGenerator
                 $subject = 'Shipment report for ' . $evalRow['shipment_code'] . ' has been generated';
                 $message = Application_Service_EmailLayout::notice($adminDetails['first_name'], [
                     'Reports for shipment <b>' . Application_Service_EmailLayout::e($evalRow['shipment_code']) . '</b> have been generated.',
-                ], '/reports/distribution/shipment/sid/' . base64_encode($evalRow['shipment_id']), 'Open reports');
+                ], '/reports/generate-reports/shipment/sid/' . base64_encode($evalRow['shipment_id']), 'Open reports');
 
                 $this->config->commonService->insertTempMail($adminDetails['primary_email'], null, null, $subject, $message, 'ePT System', 'ePT System Admin');
             }

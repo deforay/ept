@@ -18,7 +18,7 @@ function generateReports(sId, checkReportDate, surveyDate, _type) {
             payload.resultsApprovedBy = String($('#resultsApprovedBy').val() || '').trim();
         }
 
-        $.post("/reports/distribution/queue-reports-generation", payload)
+        $.post("/reports/generate-reports/queue-reports-generation", payload)
             .done(function (result) {
                 $.unblockUI();
 
@@ -76,7 +76,7 @@ var JobProgressTracker = (function () {
 
     function checkProgress(shipmentId) {
         $.ajax({
-            url: '/reports/distribution/get-job-progress',
+            url: '/reports/generate-reports/get-job-progress',
             type: 'POST',
             data: { sid: shipmentId },
             dataType: 'json',
@@ -255,7 +255,7 @@ function cancelReportJob(shipmentId) {
     }
 
     $.ajax({
-        url: '/reports/distribution/cancel-job',
+        url: '/reports/generate-reports/cancel-job',
         type: 'POST',
         data: { sid: shipmentId },
         dataType: 'json',

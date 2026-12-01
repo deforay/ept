@@ -1,7 +1,7 @@
 <?php
 if (!empty($this->shipment)) {
     if (isset($this->shipment[0]['status']) && $this->shipment[0]['status'] == 'finalized') {
-        header('Location: /reports/distribution');
+        header('Location: /reports/generate-reports');
     }
     ?>
     <style>
@@ -79,7 +79,7 @@ if (!empty($this->shipment)) {
                                 <td style="text-align: center;">
                                     <?php if (isset($shipment['reported_count']) && $shipment['reported_count'] > 0) { ?>
                                         <a class="btn btn-success btn-xs"
-                                            href="/reports/distribution/shipment/sid/<?php echo base64_encode($shipment['shipment_id']); ?>"><span><i
+                                            href="/reports/generate-reports/shipment/sid/<?php echo base64_encode($shipment['shipment_id']); ?>"><span><i
                                                     class="icon-edit"></i> <?= $this->htmlTranslate("Report"); ?></span></a>
                                     <?php } else { ?>
                                         <a class="btn btn-primary btn-xs disabled" href="javascript:void(0)"><span><i
@@ -110,7 +110,7 @@ if (!empty($this->shipment)) {
             </h2>
             <div class="data-list-actions">
                 <?php
-                $distributionUrl = $this->url(['module' => 'reports', 'controller' => 'distribution', 'action' => 'index'], 'default', true);
+                $distributionUrl = $this->url(['module' => 'reports', 'controller' => 'generate-reports', 'action' => 'index'], 'default', true);
                 $referer = $_SERVER['HTTP_REFERER'] ?? '';
                 $hostHeader = $_SERVER['HTTP_HOST'] ?? '';
                 $sameOriginReferer = '';
@@ -118,7 +118,7 @@ if (!empty($this->shipment)) {
                     $refererHost = parse_url($referer, PHP_URL_HOST);
                     if (
                         $refererHost && strcasecmp($refererHost, $hostHeader) === 0
-                        && stripos($referer, '/reports/distribution/shipment') === false
+                        && stripos($referer, '/reports/generate-reports/shipment') === false
                     ) {
                         $sameOriginReferer = $referer;
                     }
@@ -173,7 +173,7 @@ if (!empty($this->shipment)) {
         $checkReportDate = (int) Application_Service_Shipments::getShipmentButtonStates($this->shipment[0])['generateReportsEnabled']; ?>
         <!--
             ==========================================================================
-            Shipment panel. Same treatment as reports/distribution/finalize: the comment
+            Shipment panel. Same treatment as reports/generate-reports/finalize: the comment
             and the action that consumes it read as one panel rather than two islands
             floating in whitespace. The primary button saves the comment before running,
             so there is no separate Update Comment to forget.
@@ -564,7 +564,7 @@ if (!empty($this->shipment)) {
                     "bDestroy": true,
                     "bProcessing": true,
                     "bServerSide": true,
-                    "sAjaxSource": "<?php echo $this->url(['module' => 'reports', 'controller' => 'distribution', 'action' => 'shipment', 'sid' => base64_encode($this->shipmentId), 'format' => 'html']); ?>",
+                    "sAjaxSource": "<?php echo $this->url(['module' => 'reports', 'controller' => 'generate-reports', 'action' => 'shipment', 'sid' => base64_encode($this->shipmentId), 'format' => 'html']); ?>",
                     "fnServerParams": function (aoData) {
                         // Universal filters (all schemes / countries).
                         var rs = $('#filterResponseStatus').val() || '';

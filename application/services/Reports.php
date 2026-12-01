@@ -285,7 +285,7 @@ class Application_Service_Reports
             if ($stage === 'finalized') {
                 $buttons[] = $link($t->_('Reports'), $t->_('Open the finalized reports for this shipment'), 'icon-download-alt', 'href="/reports/finalize/view-finalized-shipment/sid/' . $sid . '"', 'dl-btn dl-reports');
             } elseif ($stage === 'reports') {
-                $buttons[] = $link($t->_('Draft reports'), $t->_('Open the draft reports for this shipment'), 'icon-download-alt', 'href="/reports/distribution/shipment/sid/' . $sid . '"', 'dl-btn dl-reports is-draft');
+                $buttons[] = $link($t->_('Draft reports'), $t->_('Open the draft reports for this shipment'), 'icon-download-alt', 'href="/reports/generate-reports/shipment/sid/' . $sid . '"', 'dl-btn dl-reports is-draft');
             }
             $buttons[] = $link($t->_('Overview'), $t->_('Participant list, reported results and scores (Excel workbook)'), 'icon-table', 'href="javascript:void(0);" onclick="generateShipmentParticipantList(\'' . $sid . '\', \'' . $esc($aRow['scheme_type']) . '\')"', 'dl-btn');
             if ($stage !== 'finalized') {

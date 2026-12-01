@@ -76,7 +76,7 @@
             var $cell = $(this);
             var sid = String($cell.data('runSid'));
             requests.push(
-                $.getJSON('/reports/distribution/get-job-progress', { sid: sid })
+                $.getJSON('/reports/generate-reports/get-job-progress', { sid: sid })
                     .done(function (data) {
                         // The panel may have been collapsed or redrawn while this request
                         // was in flight. Act only on a cell that is still on the page, or a

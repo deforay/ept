@@ -9434,3 +9434,100 @@ td.center {
 		grid-column: auto;
 	}
 }
+
+/* Shipment workflow buttons on the Evaluate and Generate Reports grids. The
+   View & Downloads cell holds outlined buttons. In the Actions cell the next
+   step (Evaluate, Generate Reports, Finalize) is the one solid button, and
+   redos and side actions follow it outlined. */
+.report-flow-main {
+	display: flex;
+	justify-content: center;
+	gap: 6px;
+	flex-wrap: nowrap;
+}
+
+a.rf-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 4px 11px;
+	border: 1px solid #cfdae8;
+	border-radius: 4px;
+	background: #f5f8fc;
+	color: #2f4f7a;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 18px;
+	white-space: nowrap;
+	text-decoration: none;
+}
+
+a.rf-btn:hover,
+a.rf-btn:focus {
+	border-color: #4a6fa5;
+	background: #4a6fa5;
+	color: #fff;
+	text-decoration: none;
+}
+
+a.rf-btn.is-primary {
+	border-color: #3b6fb6;
+	background: #3b6fb6;
+	color: #fff;
+}
+
+a.rf-btn.is-primary:hover,
+a.rf-btn.is-primary:focus {
+	border-color: #2d5a96;
+	background: #2d5a96;
+}
+
+a.rf-btn.is-finalize {
+	border-color: #2e7d4f;
+	background: #2e7d4f;
+	color: #fff;
+}
+
+a.rf-btn.is-finalize:hover,
+a.rf-btn.is-finalize:focus {
+	border-color: #22693f;
+	background: #22693f;
+}
+
+/* Not available yet. It still takes the pointer, so the reason in its
+   title shows on hover. */
+a.rf-btn.is-disabled,
+a.rf-btn.is-disabled:hover,
+a.rf-btn.is-disabled:focus {
+	border-color: #dde3ea;
+	background: #f1f3f6;
+	color: #9aa4b1;
+	cursor: not-allowed;
+}
+
+
+
+
+a.rf-btn.is-warning {
+	border-color: #b8650a;
+	background: #b8650a;
+	color: #fff;
+}
+
+a.rf-btn.is-warning:hover,
+a.rf-btn.is-warning:focus {
+	border-color: #8a4b00;
+	background: #8a4b00;
+}
+
+.rf-none {
+	color: #b3bcc7;
+}
+
+/* Evaluate's Actions cell can carry five buttons, so it wraps rather than
+   pushing the table wider. */
+.report-flow-main.rf-actions {
+	flex-wrap: wrap;
+	max-width: 480px;
+	margin: 0 auto;
+}

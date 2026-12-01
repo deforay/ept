@@ -61,7 +61,7 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 							<td style="text-align: center;">
 								<?php if ($finalizeEnabled): ?>
 									<a class="btn btn-success btn-xs"
-										href="/reports/distribution/finalize/sid/<?= $encodedShipmentId; ?>">
+										href="/reports/generate-reports/finalize/sid/<?= $encodedShipmentId; ?>">
 										<i class="icon-check"></i> <?= $this->translate->_("Finalize"); ?>
 									</a>
 								<?php elseif ($isFinalized): ?>

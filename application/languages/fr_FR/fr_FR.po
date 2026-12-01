@@ -31587,3 +31587,6 @@ msgstr "Ouvrir les rapports finalisés de cette expédition"
 
 msgid "Open the draft reports for this shipment"
 msgstr "Ouvrir les rapports provisoires de cette expédition"
+
+msgid "View & Downloads"
+msgstr "Consulter et télécharger"

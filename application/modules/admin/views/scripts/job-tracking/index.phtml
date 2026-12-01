@@ -440,7 +440,7 @@
     function formatReference(row) {
         if (row.shipment_code) {
             if (row.queue_type === 'report_generation') {
-                return '<a href="/reports/distribution/shipment/sid/' + btoa(row.shipment_id) + '">' +
+                return '<a href="/reports/generate-reports/shipment/sid/' + btoa(row.shipment_id) + '">' +
                     escapeHtml(row.shipment_code) + '</a>';
             }
             return escapeHtml(row.shipment_code);
