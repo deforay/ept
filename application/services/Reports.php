@@ -247,7 +247,8 @@ class Application_Service_Reports
     // Reports button comes first and opens the shipment's reports page, which
     // holds the summary, the ZIP of all reports and download tracking. Overview
     // follows as an outlined button, then whichever working files apply as
-    // small links.
+    // small links. A row shows three items at most. With four or more, the
+    // third slot becomes a More menu that holds the rest.
     //
     // The participant copy of the page has no reports page to link to, so it
     // lists the summary and the ZIP of all reports here when they exist.
@@ -266,7 +267,7 @@ class Application_Service_Reports
         }
         $isShipped = $stage !== 'notshipped';
 
-        $primary = '';
+        $buttons = [];
         $extras = [];
         if ($forParticipant) {
             if (in_array($stage, ['reports', 'finalized'], true)) {
@@ -282,11 +283,11 @@ class Application_Service_Reports
             }
         } elseif ($isShipped) {
             if ($stage === 'finalized') {
-                $primary .= $link($t->_('Reports'), $t->_('Open the finalized reports for this shipment'), 'icon-download-alt', 'href="/reports/finalize/view-finalized-shipment/sid/' . $sid . '"', 'dl-btn dl-reports');
+                $buttons[] = $link($t->_('Reports'), $t->_('Open the finalized reports for this shipment'), 'icon-download-alt', 'href="/reports/finalize/view-finalized-shipment/sid/' . $sid . '"', 'dl-btn dl-reports');
             } elseif ($stage === 'reports') {
-                $primary .= $link($t->_('Draft reports'), $t->_('Open the draft reports for this shipment'), 'icon-download-alt', 'href="/reports/distribution/shipment/sid/' . $sid . '"', 'dl-btn dl-reports is-draft');
+                $buttons[] = $link($t->_('Draft reports'), $t->_('Open the draft reports for this shipment'), 'icon-download-alt', 'href="/reports/distribution/shipment/sid/' . $sid . '"', 'dl-btn dl-reports is-draft');
             }
-            $primary .= $link($t->_('Overview'), $t->_('Participant list, reported results and scores (Excel workbook)'), 'icon-table', 'href="javascript:void(0);" onclick="generateShipmentParticipantList(\'' . $sid . '\', \'' . $esc($aRow['scheme_type']) . '\')"', 'dl-btn');
+            $buttons[] = $link($t->_('Overview'), $t->_('Participant list, reported results and scores (Excel workbook)'), 'icon-table', 'href="javascript:void(0);" onclick="generateShipmentParticipantList(\'' . $sid . '\', \'' . $esc($aRow['scheme_type']) . '\')"', 'dl-btn');
             if ($stage !== 'finalized') {
                 $extras[] = $link($t->_('Non-responders'), $t->_('Participants who have not responded yet (Excel)'), 'icon-warning-sign', 'href="javascript:void(0);" onclick="exportNotRespondedShipment(\'' . $sid . '\', \''
                     . base64_encode((string) $aRow['shipment_code']) . '\', \''
@@ -305,10 +306,24 @@ class Application_Service_Reports
             }
         }
 
-        if ($primary === '' && !$extras) {
+        if (!$buttons && !$extras) {
             return '<span class="cell-muted">&ndash;</span>';
         }
-        return '<div class="download-links">' . $primary . implode('<span class="dl-sep" aria-hidden="true">&middot;</span>', $extras) . '</div>';
+        $items = array_merge($buttons, $extras);
+        if (count($items) <= 3) {
+            return '<div class="download-links">' . implode('', $buttons) . implode('<span class="dl-sep" aria-hidden="true">&middot;</span>', $extras) . '</div>';
+        }
+        // Too many for one line: the first two stay, the rest go in a More menu.
+        // The menu entries reuse each link's markup, so the handlers still apply.
+        $menu = '';
+        foreach (array_slice($items, 2) as $item) {
+            $menu .= '<li>' . preg_replace('/^<a class="[^"]*"/', '<a', $item) . '</li>';
+        }
+        return '<div class="download-links">' . implode('', array_slice($items, 0, 2))
+            . '<div class="dropdown dl-more">'
+            . '<a href="javascript:void(0);" class="dl-btn dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">'
+            . '<i class="icon-ellipsis-horizontal" aria-hidden="true"></i> ' . $esc($t->_('More')) . ' <span class="caret"></span></a>'
+            . '<ul class="dropdown-menu">' . $menu . '</ul></div></div>';
     }
 
     public function updateReportConfigs($params)
