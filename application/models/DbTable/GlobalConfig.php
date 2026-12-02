@@ -98,27 +98,7 @@ class Application_Model_DbTable_GlobalConfig extends Zend_Db_Table_Abstract
     {
         $before = $this->auditSnapshot(self::CONTEXT_GLOBAL);
 
-        $logosDir = UPLOAD_PATH . DIRECTORY_SEPARATOR . 'logos';
-        if (!is_dir($logosDir)) {
-            mkdir($logosDir, 0777, true);
-        }
-        foreach (['home_left_logo', 'home_right_logo'] as $logoName) {
-            if (!empty($params['delete_' . $logoName])) {
-                $this->deleteStoredLogo($logoName);
-            }
-        }
-        foreach (['home_left_logo', 'home_right_logo'] as $field) {
-            if (isset($_FILES[$field]) && !empty($_FILES[$field]['name'])) {
-                $fileNameSanitized = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES[$field]['name']);
-                $fileNameSanitized = str_replace(' ', '-', $fileNameSanitized);
-                $pathPrefix = UPLOAD_PATH . DIRECTORY_SEPARATOR . 'logos';
-                $extension = strtolower(pathinfo($pathPrefix . DIRECTORY_SEPARATOR . $fileNameSanitized, PATHINFO_EXTENSION));
-                $fileName = Pt_Commons_MiscUtility::generateRandomString(4) . '.' . $extension;
-                if (move_uploaded_file($_FILES[$field]['tmp_name'], $pathPrefix . DIRECTORY_SEPARATOR . $fileName)) {
-                    $this->saveConfigByName($fileName, $field);
-                }
-            }
-        }
+        $this->saveHomeLogos($params);
 
         // Email settings are saved to application.ini (Common::updateMailSettings), never here.
         unset($params['emailConfig']);
@@ -238,25 +218,14 @@ class Application_Model_DbTable_GlobalConfig extends Zend_Db_Table_Abstract
         $data = ['value' => $params['content']];
         $before = $this->auditSnapshot(self::CONTEXT_REPORT);
 
-        if (isset($_FILES['logo_image']['tmp_name']) && file_exists($_FILES['logo_image']['tmp_name']) && is_uploaded_file($_FILES['logo_image']['tmp_name'])) {
-
-            $uploadDirectory = realpath(UPLOAD_PATH);
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif'];
-            $fileNameSanitized = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['logo_image']['name']);
-            $fileNameSanitized = str_replace(' ', '-', $fileNameSanitized);
-            $extension = strtolower(pathinfo($uploadDirectory . DIRECTORY_SEPARATOR . $fileNameSanitized, PATHINFO_EXTENSION));
-            $imageName = 'logo_example.' . $extension;
-            if (in_array($extension, $allowedExtensions)) {
-                if (!file_exists($uploadDirectory . DIRECTORY_SEPARATOR . 'logo') && !is_dir($uploadDirectory . DIRECTORY_SEPARATOR . 'logo')) {
-                    mkdir($uploadDirectory . DIRECTORY_SEPARATOR . 'logo');
-                }
-                if (move_uploaded_file($_FILES['logo_image']['tmp_name'], $uploadDirectory . DIRECTORY_SEPARATOR . 'logo' . DIRECTORY_SEPARATOR . $imageName)) {
-                    $resizeObj = new Pt_Commons_ImageResize($uploadDirectory . DIRECTORY_SEPARATOR . 'logo' . DIRECTORY_SEPARATOR . $imageName);
-                    $resizeObj->resizeImage(300, 300, 'auto');
-                    $resizeObj->saveImage($uploadDirectory . DIRECTORY_SEPARATOR . 'logo' . DIRECTORY_SEPARATOR . $imageName, 100);
-                }
-                $this->update(['value' => $imageName], $this->reportRow('logo'));
-            }
+        // The report logo is resized after upload; the resizer reads JPG, PNG and GIF.
+        $logoFolder = UPLOAD_PATH . DIRECTORY_SEPARATOR . 'logo';
+        $imageName = Pt_Commons_Upload::store(Pt_Commons_Upload::fromFiles('logo_image'), $logoFolder, ['jpg', 'jpeg', 'png', 'gif'], 'logo_example');
+        if ($imageName !== null) {
+            $resizeObj = new Pt_Commons_ImageResize($logoFolder . DIRECTORY_SEPARATOR . $imageName);
+            $resizeObj->resizeImage(300, 300, 'auto');
+            $resizeObj->saveImage($logoFolder . DIRECTORY_SEPARATOR . $imageName, 100);
+            $this->update(['value' => $imageName], $this->reportRow('logo'));
         }
         if (isset($params['reportLayout']) && !empty($params['reportLayout'])) {
             $this->update(['value' => $params['reportLayout']], $this->reportRow('report-layout'));
@@ -280,26 +249,17 @@ class Application_Model_DbTable_GlobalConfig extends Zend_Db_Table_Abstract
         //$imageName ="logo_example.jpg";
         $alertMsg = new Zend_Session_Namespace('alertSpace');
 
-        $pdfFormatAllowedExtensions = ['pdf'];
-        $fileName = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['reportTemplate']['name']);
-        $fileName = str_replace(' ', '-', $fileName);
-        $random = Pt_Commons_MiscUtility::generateRandomString(6);
-        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-        $fileName = $random . '-' . $fileName;
-        $uploadDirectory = realpath(UPLOAD_PATH);
-        mkdir($uploadDirectory . DIRECTORY_SEPARATOR . 'report-formats', 0777, true);
         if (isset($params['deleteTemplate']) && !empty($params['deleteTemplate']) && $params['deleteTemplate'] == 'yes') {
             $this->update(['value' => null], $this->reportRow('report-format'));
         }
-        if (isset($_FILES['reportTemplate']['name']) && !empty($_FILES['reportTemplate']['name'])) {
-            if (in_array($extension, $pdfFormatAllowedExtensions)) {
-                if (move_uploaded_file($_FILES['reportTemplate']['tmp_name'], $uploadDirectory . DIRECTORY_SEPARATOR . 'report-formats' . DIRECTORY_SEPARATOR . $fileName)) {
-                    $this->update(['value' => $fileName], $this->reportRow('report-format'));
-                }
-            } else {
-                $alertMsg->message = 'Unable to upload file. Please upload only PDF files';
+        $template = Pt_Commons_Upload::fromFiles('reportTemplate');
+        if ($template !== null) {
+            $fileName = Pt_Commons_Upload::store($template, UPLOAD_PATH . DIRECTORY_SEPARATOR . 'report-formats', Pt_Commons_Upload::PDF, null, $error);
+            if ($fileName === null) {
+                $alertMsg->message = 'Unable to upload file. ' . $error;
                 return false;
             }
+            $this->update(['value' => $fileName], $this->reportRow('report-format'));
         }
 
         $alertMsg->message = 'PDF Config Updated';
@@ -325,6 +285,27 @@ class Application_Model_DbTable_GlobalConfig extends Zend_Db_Table_Abstract
      * Removes a home logo. The file name comes from the stored config value,
      * never from the request, so only a file inside the logos folder can go.
      */
+    /**
+     * Delete or replace the two home-page logos from a settings form. Shared by
+     * Configure > General and the home page settings.
+     */
+    public function saveHomeLogos(array $params): void
+    {
+        foreach (['home_left_logo', 'home_right_logo'] as $field) {
+            if (!empty($params['delete_' . $field])) {
+                $this->deleteStoredLogo($field);
+            }
+            $stored = Pt_Commons_Upload::store(
+                Pt_Commons_Upload::fromFiles($field),
+                UPLOAD_PATH . DIRECTORY_SEPARATOR . 'logos',
+                Pt_Commons_Upload::IMAGES
+            );
+            if ($stored !== null) {
+                $this->saveConfigByName($stored, $field);
+            }
+        }
+    }
+
     public function deleteStoredLogo(string $name): void
     {
         if (!in_array($name, ['home_left_logo', 'home_right_logo'], true)) {

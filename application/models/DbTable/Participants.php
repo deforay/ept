@@ -1271,100 +1271,86 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
             if (isset($_FILES['bulkMap']['tmp_name']) && !empty($_FILES['bulkMap']['tmp_name'])) {
                 $common = new Application_Service_Common();
-                $allowedExtensions = ['xls', 'xlsx', 'csv'];
-                $fileName = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['bulkMap']['name']);
-                $fileName = str_replace(' ', '-', $fileName);
-                $random = MiscUtility::generateRandomString(6);
-                $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-                $fileName = "$random-$fileName";
-                if (in_array($extension, $allowedExtensions)) {
-                    $tempDirectory = realpath(TEMP_UPLOAD_PATH);
-                    if (!file_exists($tempDirectory . DIRECTORY_SEPARATOR . $fileName)) {
-                        if (move_uploaded_file($_FILES['bulkMap']['tmp_name'], $tempDirectory . DIRECTORY_SEPARATOR . $fileName)) {
-                            $objPHPExcel = IOFactory::load($tempDirectory . DIRECTORY_SEPARATOR . $fileName);
+                $importPath = Pt_Commons_Upload::storeImport('bulkMap', $uploadError);
+                if ($importPath !== null) {
+                    $objPHPExcel = IOFactory::load($importPath);
+                    // Read once, then gone: the sheet holds contact details.
+                    @unlink($importPath);
 
-                            $sheetData = $objPHPExcel->getActiveSheet()->toArray(null, true, true, true);
+                    $sheetData = $objPHPExcel->getActiveSheet()->toArray(null, true, true, true);
 
-                            unset($sheetData[1]);
+                    unset($sheetData[1]);
 
-                            $authNameSpace = new Zend_Session_Namespace('administrators');
-                            $mappedCount = 0;
-                            $newDmCount = 0;
-                            $auditRows = [];
+                    $authNameSpace = new Zend_Session_Namespace('administrators');
+                    $mappedCount = 0;
+                    $newDmCount = 0;
+                    $auditRows = [];
 
-                            foreach ($sheetData as $row) {
+                    foreach ($sheetData as $row) {
 
-                                // See MiscUtility::normalizeImportText — pasted cells
-                                // carry no-break/zero-width characters that survive trim().
-                                $row = MiscUtility::normalizeImportRow($row);
-                                $row['D'] = MiscUtility::sanitizeAndValidateEmail(trim($row['D']));
-                                $row['E'] = MiscUtility::sanitizeAndValidateEmail(trim($row['E']));
+                        // See MiscUtility::normalizeImportText — pasted cells
+                        // carry no-break/zero-width characters that survive trim().
+                        $row = MiscUtility::normalizeImportRow($row);
+                        $row['D'] = MiscUtility::sanitizeAndValidateEmail(trim($row['D']));
+                        $row['E'] = MiscUtility::sanitizeAndValidateEmail(trim($row['E']));
 
-                                if (empty($row['B']) || empty($row['D'])) {
-                                    continue;
-                                }
-
-                                // Duplications check
-                                $psql = $db->select()
-                                    ->from('participant')
-                                    ->where('unique_identifier LIKE ?', trim((string) $row['B']));
-                                $participantRow = $db->fetchRow($psql);
-
-                                if (empty($participantRow) || $participantRow === false) {
-                                    continue;
-                                }
-
-                                /* To check the duplication in data manager table */
-                                $dmsql = $db->select()->from('data_manager')
-                                    ->where('primary_email LIKE ?', $row['D']);
-                                $dmresult = $db->fetchRow($dmsql);
-                                if (empty($dmresult) || $dmresult === false) {
-
-                                    $dataManagerData = [
-                                        'first_name' => MiscUtility::cleanString($row['C']),
-                                        'primary_email' => $row['D'],
-                                        'secondary_email' => $row['E'],
-                                        'mobile' => MiscUtility::cleanString($row['F']),
-                                        'password' => Common::defaultPasswordHash(),
-                                        'force_password_reset' => 0,
-                                        'force_profile_check' => 0,
-                                        'data_manager_type' => 'manager',
-                                        'created_by' => $authNameSpace->admin_id,
-                                        'created_on' => new Zend_Db_Expr('now()'),
-                                        'status' => 'active',
-                                    ];
-
-                                    $db->insert('data_manager', $dataManagerData);
-                                    $dmId = $db->lastInsertId();
-                                    $newDmCount++;
-                                } else {
-                                    $dmId = $dmresult['dm_id'];
-                                }
-
-                                $participantId = $participantRow['participant_id'];
-
-                                if ($dmId > 0) {
-                                    $dmData = ['dm_id' => $dmId, 'participant_id' => $participantId];
-                                    $common->insertIgnore('participant_manager_map', $dmData);
-                                    $mappedCount++;
-                                    $auditRows[] = self::auditLabel($participantRow) . ' → ' . $row['D'];
-                                }
-                            }
-                            Application_Model_DbTable_AuditLog::record("Bulk imported {$mappedCount} participant–data manager mappings", 'data-managers', [
-                                'facts' => ['Mappings' => $mappedCount, 'New data managers' => $newDmCount],
-                                'list' => ['title' => 'Mappings', 'rows' => $auditRows],
-                            ]);
-                            $alertMsg->message = 'Mapping completed successfully';
-                        } else {
-                            $alertMsg->message = 'Mapping import failed';
-                            return false;
+                        if (empty($row['B']) || empty($row['D'])) {
+                            continue;
                         }
-                    } else {
-                        $alertMsg->message = 'File not uploaded. Please try again.';
-                        return false;
+
+                        // Duplications check
+                        $psql = $db->select()
+                            ->from('participant')
+                            ->where('unique_identifier LIKE ?', trim((string) $row['B']));
+                        $participantRow = $db->fetchRow($psql);
+
+                        if (empty($participantRow) || $participantRow === false) {
+                            continue;
+                        }
+
+                        /* To check the duplication in data manager table */
+                        $dmsql = $db->select()->from('data_manager')
+                            ->where('primary_email LIKE ?', $row['D']);
+                        $dmresult = $db->fetchRow($dmsql);
+                        if (empty($dmresult) || $dmresult === false) {
+
+                            $dataManagerData = [
+                                'first_name' => MiscUtility::cleanString($row['C']),
+                                'primary_email' => $row['D'],
+                                'secondary_email' => $row['E'],
+                                'mobile' => MiscUtility::cleanString($row['F']),
+                                'password' => Common::defaultPasswordHash(),
+                                'force_password_reset' => 0,
+                                'force_profile_check' => 0,
+                                'data_manager_type' => 'manager',
+                                'created_by' => $authNameSpace->admin_id,
+                                'created_on' => new Zend_Db_Expr('now()'),
+                                'status' => 'active',
+                            ];
+
+                            $db->insert('data_manager', $dataManagerData);
+                            $dmId = $db->lastInsertId();
+                            $newDmCount++;
+                        } else {
+                            $dmId = $dmresult['dm_id'];
+                        }
+
+                        $participantId = $participantRow['participant_id'];
+
+                        if ($dmId > 0) {
+                            $dmData = ['dm_id' => $dmId, 'participant_id' => $participantId];
+                            $common->insertIgnore('participant_manager_map', $dmData);
+                            $mappedCount++;
+                            $auditRows[] = self::auditLabel($participantRow) . ' → ' . $row['D'];
+                        }
                     }
+                    Application_Model_DbTable_AuditLog::record("Bulk imported {$mappedCount} participant–data manager mappings", 'data-managers', [
+                        'facts' => ['Mappings' => $mappedCount, 'New data managers' => $newDmCount],
+                        'list' => ['title' => 'Mappings', 'rows' => $auditRows],
+                    ]);
+                    $alertMsg->message = 'Mapping completed successfully';
                 } else {
-                    $alertMsg->message = 'File format not supported';
+                    $alertMsg->message = $uploadError;
                     return false;
                 }
             } else {

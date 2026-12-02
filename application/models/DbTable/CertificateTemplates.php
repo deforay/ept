@@ -59,32 +59,12 @@ class Application_Model_DbTable_CertificateTemplates extends Zend_Db_Table_Abstr
                             'updated_on' => new Zend_Db_Expr('now()'),
                         ]);
                     }
-                    $appDirectory = realpath(APPLICATION_PATH);
-                    if (!file_exists($appDirectory . '/../scheduled-jobs')) {
-                        mkdir($appDirectory . '/../scheduled-jobs', 0777, true);
-                    }
-                    if (!file_exists($appDirectory . '/../scheduled-jobs' . DIRECTORY_SEPARATOR . 'certificate-templates')) {
-                        mkdir($appDirectory . '/../scheduled-jobs' . DIRECTORY_SEPARATOR . 'certificate-templates', 0777, true);
-                    }
-
-                    if (!empty($_FILES['pCertificate']['name'][$key])) {
-                        $fileNameSanitized = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['pCertificate']['name'][$key]);
-                        $fileNameSanitized = str_replace(' ', '-', $fileNameSanitized);
-                        $pathPrefix = SCHEDULED_JOBS_FOLDER . DIRECTORY_SEPARATOR . 'certificate-templates';
-                        $extension = strtolower(pathinfo($pathPrefix . DIRECTORY_SEPARATOR . $fileNameSanitized, PATHINFO_EXTENSION));
-                        $fileName = $scheme . '-p.' . $extension;
-                        if (move_uploaded_file($_FILES['pCertificate']['tmp_name'][$key], $pathPrefix . DIRECTORY_SEPARATOR . $fileName)) {
-                            $this->update(['participation_certificate' => $fileName], ['ct_id = ?' => $id]);
-                        }
-                    }
-                    if (!empty($_FILES['eCertificate']['name'][$key])) {
-                        $fileNameSanitized = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['eCertificate']['name'][$key]);
-                        $fileNameSanitized = str_replace(' ', '-', $fileNameSanitized);
-                        $pathPrefix = SCHEDULED_JOBS_FOLDER . DIRECTORY_SEPARATOR . 'certificate-templates';
-                        $extension = strtolower(pathinfo($pathPrefix . DIRECTORY_SEPARATOR . $fileNameSanitized, PATHINFO_EXTENSION));
-                        $fileName = $scheme . '-e.' . $extension;
-                        if (move_uploaded_file($_FILES['eCertificate']['tmp_name'][$key], $pathPrefix . DIRECTORY_SEPARATOR . $fileName)) {
-                            $this->update(['excellence_certificate' => $fileName], ['ct_id = ?' => $id]);
+                    // The generator reads {scheme}-p and {scheme}-e as PDF or Word templates.
+                    $pathPrefix = SCHEDULED_JOBS_FOLDER . DIRECTORY_SEPARATOR . 'certificate-templates';
+                    foreach (['pCertificate' => ['-p', 'participation_certificate'], 'eCertificate' => ['-e', 'excellence_certificate']] as $field => [$suffix, $column]) {
+                        $fileName = Pt_Commons_Upload::store(Pt_Commons_Upload::fromFiles($field, $key), $pathPrefix, ['pdf', 'docx'], $scheme . $suffix);
+                        if ($fileName !== null) {
+                            $this->update([$column => $fileName], ['ct_id = ?' => $id]);
                         }
                     }
                 }

@@ -18,46 +18,28 @@ class Application_Model_DbTable_HomeSection extends Zend_Db_Table_Abstract
         if (isset($params['pre_section_image']) && $params['pre_section_image'] != '') {
             $sectionImage = $params['pre_section_image'];
         }
-        if (isset($_FILES['section_file']['tmp_name']) && file_exists($_FILES['section_file']['tmp_name']) && is_uploaded_file($_FILES['section_file']['tmp_name'])) {
-
-            $uploadDirectory = realpath(UPLOAD_PATH);
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'pdf', 'docx', 'doc', 'xlsx', 'xls'];
-            $fileNameSanitized = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['section_file']['name']);
-            $fileNameSanitized = str_replace(' ', '-', $fileNameSanitized);
-            $extension = strtolower(pathinfo($fileNameSanitized, PATHINFO_EXTENSION));
-            $imageName = Pt_Commons_MiscUtility::generateRandomString(4) . '.' . $extension;
-
-            if (!in_array($extension, $allowedExtensions)) {
+        $file = Pt_Commons_Upload::fromFiles('section_file');
+        if ($file !== null) {
+            $section = match ($params['section'] ?? '') {
+                'section1' => 1,
+                'section2' => 2,
+                default => 3,
+            };
+            $sectionFolder = 'home/section' . $section;
+            $storedName = Pt_Commons_Upload::store(
+                $file,
+                UPLOAD_PATH . DIRECTORY_SEPARATOR . 'home' . DIRECTORY_SEPARATOR . 'section' . $section,
+                ['jpg', 'jpeg', 'png', 'pdf', 'docx', 'doc', 'xlsx', 'xls'],
+                null,
+                $error
+            );
+            if ($storedName === null) {
                 // Refuse the save rather than storing the link without its file.
                 $alert = new Zend_Session_Namespace('alertSpace');
-                $alert->message = Zend_Registry::get('translate')->_('This file type is not allowed. Upload a JPG, PNG, PDF, Word or Excel file.');
+                $alert->message = $error;
                 return false;
             }
-            if (in_array($extension, $allowedExtensions)) {
-                // Determine the section folder based on $params['section']
-                if ($params['section'] == 'section1') {
-                    $section = 1;
-                } elseif ($params['section'] == 'section2') {
-                    $section = 2;
-                } else {
-                    $section = 3;
-                }
-                $sectionFolder = 'home' . DIRECTORY_SEPARATOR . 'section' . $section;
-                // Create the section directory if it doesn't exist
-                $targetDirectory = $uploadDirectory . DIRECTORY_SEPARATOR . $sectionFolder;
-                if (!file_exists($targetDirectory) && !is_dir($targetDirectory)) {
-                    mkdir($targetDirectory, 0777, true); // Recursive directory creation
-                }
-
-                // Move the uploaded file to the target directory
-                if (move_uploaded_file($_FILES['section_file']['tmp_name'], $targetDirectory . DIRECTORY_SEPARATOR . $imageName)) {
-                    $sectionImage = $sectionFolder . '/' . $imageName;
-                } else {
-                    $alert = new Zend_Session_Namespace('alertSpace');
-                    $alert->message = Zend_Registry::get('translate')->_('The file could not be saved on the server. Nothing was changed.');
-                    return false;
-                }
-            }
+            $sectionImage = $sectionFolder . '/' . $storedName;
         }
 
         $data = [

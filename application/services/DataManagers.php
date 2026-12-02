@@ -1181,19 +1181,9 @@ class Application_Service_DataManagers
     public function previewBulkDatamanager(array $params)
     {
         $alertMsg = new Zend_Session_Namespace('alertSpace');
-        if (empty($_FILES['fileName']['name']) || !is_uploaded_file($_FILES['fileName']['tmp_name'] ?? '')) {
-            $alertMsg->message = 'File not uploaded. Please try again.';
-            return false;
-        }
-        $fileName = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['fileName']['name']);
-        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-        if (!in_array($extension, ['xls', 'xlsx', 'csv'], true)) {
-            $alertMsg->message = 'File format not supported';
-            return false;
-        }
-        $path = realpath(TEMP_UPLOAD_PATH) . DIRECTORY_SEPARATOR . Pt_Commons_MiscUtility::generateRandomString(6) . '-' . $fileName;
-        if (file_exists($path) || !move_uploaded_file($_FILES['fileName']['tmp_name'], $path)) {
-            $alertMsg->message = 'Data import failed';
+        $path = Pt_Commons_Upload::storeImport('fileName', $error);
+        if ($path === null) {
+            $alertMsg->message = $error;
             return false;
         }
 
@@ -1202,6 +1192,9 @@ class Application_Service_DataManagers
         if (is_array($response) && empty($response['validation_error'])) {
             $response['review_token'] = Pt_Commons_ImportReview::stash('ptcc', $path, $options);
             $response['options'] = $options;
+        } else {
+            // Nothing to confirm, so the file is not needed again.
+            @unlink($path);
         }
         return $response;
     }
@@ -1215,7 +1208,11 @@ class Application_Service_DataManagers
             $alertMsg->message = 'This review has expired or was already imported. Please upload the file again.';
             return false;
         }
-        return $this->runBulkDatamanagerImport($pending['path'], $pending['params'], false);
+        try {
+            return $this->runBulkDatamanagerImport($pending['path'], $pending['params'], false);
+        } finally {
+            @unlink($pending['path']);
+        }
     }
 
     private function runBulkDatamanagerImport(string $path, array $params, bool $dryRun)

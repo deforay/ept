@@ -5349,32 +5349,15 @@ class Application_Service_Shipments
         try {
 
             $alertMsg = new Zend_Session_Namespace('alertSpace');
-            if (isset($_FILES['replaceSummaryReport']['tmp_name']) && file_exists($_FILES['replaceSummaryReport']['tmp_name']) && is_uploaded_file($_FILES['replaceSummaryReport']['tmp_name'])) {
-                $fileNameSanitized = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['replaceSummaryReport']['name']);
-                $fileNameSanitized = str_replace(' ', '-', $fileNameSanitized);
-                $tempUploadDirectory = realpath($this->tempUploadDirectory);
-                $allowedExtensions = ['pdf'];
-                $extension = strtolower(pathinfo($tempUploadDirectory . DIRECTORY_SEPARATOR . $fileNameSanitized, PATHINFO_EXTENSION));
-                $fileName = $params['shipmentCode'] . '-summary.' . $extension;
-                if (in_array($extension, $allowedExtensions)) {
-                    if (!file_exists($tempUploadDirectory . DIRECTORY_SEPARATOR . 'replace-report')) {
-                        if (!mkdir($tempUploadDirectory . DIRECTORY_SEPARATOR . 'replace-report', 0777, true)) {
-                            $alertMsg->message = 'File not uploaded. Directory permission required for replacing the file.';
-                            Pt_Commons_LoggerUtility::logError("Could not create directory: {$tempUploadDirectory}/replace-report");
-                            return false;
-                        }
-                    }
-                    if (move_uploaded_file($_FILES['replaceSummaryReport']['tmp_name'], $tempUploadDirectory . DIRECTORY_SEPARATOR . 'replace-report' . DIRECTORY_SEPARATOR . $fileName)) {
-                        return true;
-                    } else {
-                        Pt_Commons_LoggerUtility::logError("Could not move uploaded file to: {$tempUploadDirectory}/replace-report/{$fileName}");
-                        $alertMsg->message = 'File not uploaded. Please try again.';
-                        return false;
-                    }
-                } else {
-                    $alertMsg->message = 'File not uploaded. Incorrect format. Please use a valid PDF format.';
-                    return 'format-wrong';
+            $file = Pt_Commons_Upload::fromFiles('replaceSummaryReport');
+            if ($file !== null) {
+                $folder = realpath($this->tempUploadDirectory) . DIRECTORY_SEPARATOR . 'replace-report';
+                $stored = Pt_Commons_Upload::store($file, $folder, Pt_Commons_Upload::PDF, $params['shipmentCode'] . '-summary', $error);
+                if ($stored === null) {
+                    $alertMsg->message = 'File not uploaded. ' . $error;
+                    return Pt_Commons_Upload::check($file, Pt_Commons_Upload::PDF) !== null ? 'format-wrong' : false;
                 }
+                return true;
             }
         } catch (Exception $e) {
             // If any of the queries failed and threw an exception,

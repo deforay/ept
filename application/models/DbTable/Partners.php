@@ -46,21 +46,13 @@ class Application_Model_DbTable_Partners extends Zend_Db_Table_Abstract
 
     private function savePartnerLogo(int $partnerId): void
     {
-        $file = $_FILES['logoImage'] ?? null;
-        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
-            return;
-        }
-        $types = [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'];
-        $info = @getimagesize((string) $file['tmp_name']);
-        if ($info === false || !isset($types[$info[2]])) {
-            return;
-        }
-        $dir = UPLOAD_PATH . DIRECTORY_SEPARATOR . 'partners' . DIRECTORY_SEPARATOR . 'logos';
-        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-            return;
-        }
-        $name = 'partner-' . $partnerId . '-' . time() . '.' . $types[$info[2]];
-        if (move_uploaded_file((string) $file['tmp_name'], $dir . DIRECTORY_SEPARATOR . $name)) {
+        $name = Pt_Commons_Upload::store(
+            Pt_Commons_Upload::fromFiles('logoImage'),
+            UPLOAD_PATH . DIRECTORY_SEPARATOR . 'partners' . DIRECTORY_SEPARATOR . 'logos',
+            Pt_Commons_Upload::IMAGES,
+            'partner-' . $partnerId . '-' . time()
+        );
+        if ($name !== null) {
             $this->update(['logo_image' => $name], ['partner_id = ?' => $partnerId]);
         }
     }

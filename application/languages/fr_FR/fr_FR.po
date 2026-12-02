@@ -31596,3 +31596,15 @@ msgstr "Pièces jointes"
 
 msgid "Attachments must be PDF, image, Word, Excel, PowerPoint, CSV or text files. Your message was not sent."
 msgstr "Les pièces jointes doivent être des fichiers PDF, image, Word, Excel, PowerPoint, CSV ou texte. Votre message n’a pas été envoyé."
+
+msgid "The file did not upload completely. Please try again."
+msgstr "Le fichier n’a pas été téléversé entièrement. Veuillez réessayer."
+
+msgid "This file type is not allowed."
+msgstr "Ce type de fichier n’est pas autorisé."
+
+msgid "The file content does not match its type. Please upload the original file."
+msgstr "Le contenu du fichier ne correspond pas à son type. Veuillez téléverser le fichier d’origine."
+
+msgid "The file could not be saved on the server."
+msgstr "Le fichier n’a pas pu être enregistré sur le serveur."

@@ -673,6 +673,12 @@ class Application_Service_CertificateTemplates
             return $result;
         }
 
+        $problem = Pt_Commons_Upload::check($file, ['pdf', 'png', 'jpg', 'jpeg']);
+        if ($problem !== null) {
+            $result['message'] = $problem;
+            return $result;
+        }
+
         $certificateDb = new Application_Model_DbTable_CertificateTemplates();
         $result['unknown'] = [];
         $result['needsLayout'] = false;

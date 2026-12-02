@@ -1290,7 +1290,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
             }
             // }
             if (($aRow['final_result'] == '2') && (isset($aRow['corrective_action_file']) && $aRow['corrective_action_file'] != '')) {
-                $corrective = '<a href="/uploads/corrective-action-files/' . self::escapeCell($aRow['corrective_action_file']) . '"   class="btn btn-warning"   style="text-decoration : none;overflow:hidden;margin-top:4px; clear:both !important;display:block;" target="_BLANK" download><i class="fa fa-fw fa-download"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Corrective Actions') . '</a>';
+                $corrective = '<a href="/uploads/corrective-action-files/' . (int) $aRow['shipment_id'] . '/' . self::escapeCell(rawurlencode((string) $aRow['corrective_action_file'])) . '"   class="btn btn-warning"   style="text-decoration : none;overflow:hidden;margin-top:4px; clear:both !important;display:block;" target="_BLANK" download><i class="fa fa-fw fa-download"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Corrective Actions') . '</a>';
             }
             if ($aRow['shipmentStatus'] == 'finalized' && $aRow['collect_feedback'] == 'yes' && $aRow['response_status'] == 'responded' && $aRow['feedback_expiry_date'] >= date('Y-m-d') && isset($feedbackOption) && !empty($feedbackOption) && $feedbackOption == 'yes') {
                 $feedback = '<a href="/participant/feed-back/sid/' . $aRow['shipment_id'] . '/pid/' . $aRow['participant_id'] . '/mid/' . $aRow['map_id'] . '"   class="btn btn-default" style="text-decoration : none;overflow:hidden;margin-top:4px; clear:both !important;display:block;"><i class="icon-comments"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Feedback') . '</a>';
@@ -1441,7 +1441,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
             $row[] = self::escapeCell($aRow['first_name'] . ' ' . $aRow['last_name']);
             $row[] = Pt_Commons_DateUtility::humanReadableDateFormat($aRow['RESPONSEDATE']);
             if (isset($aRow['corrective_action_file']) && $aRow['corrective_action_file'] != '') {
-                $corrective = '<a href="/uploads/corrective-action-files/' . self::escapeCell($aRow['corrective_action_file']) . '" onclick="updateReportDownloadDateTime(' . $aRow['map_id'] . ', \'individual\');" style="text-decoration : underline;" target="_BLANK" download>Corrective Action</a>';
+                $corrective = '<a href="/uploads/corrective-action-files/' . (int) $aRow['shipment_id'] . '/' . self::escapeCell(rawurlencode((string) $aRow['corrective_action_file'])) . '" onclick="updateReportDownloadDateTime(' . $aRow['map_id'] . ', \'individual\');" style="text-decoration : underline;" target="_BLANK" download>Corrective Action</a>';
             }
             $row[] = $corrective;
 

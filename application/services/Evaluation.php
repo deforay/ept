@@ -1707,17 +1707,14 @@ class Application_Service_Evaluation
         $admin = $authNameSpace->admin_id;
         $before = $db->fetchRow($db->select()->from('shipment', ['shipment_code', 'shipment_comment', 'corrective_action_file'])->where('shipment_id = ?', $shipmentId));
         $noOfRows = $db->update('shipment', ['shipment_comment' => $params['comment'], 'updated_by_admin' => $admin, 'updated_on_admin' => new Zend_Db_Expr('now()')], ['shipment_id = ?' => $shipmentId]);
-        if (isset($_FILES['correctiveActionFile']['name']) && count($_FILES['correctiveActionFile']) > 0) {
-            $uploadDirectory = realpath(UPLOAD_PATH);
-            if (isset($_FILES['correctiveActionFile']['name']) && trim($_FILES['correctiveActionFile']['name']) != '') {
-                $pathComponents = ['corrective-action-files', $shipmentId];
-                $pathname = Application_Service_Common::buildSafePath($uploadDirectory, $pathComponents);
-                $fileName = Application_Service_Common::cleanFileName($_FILES['correctiveActionFile']['name']);
-                $pathname = $pathname . DIRECTORY_SEPARATOR . $fileName;
-
-                if (move_uploaded_file($_FILES['correctiveActionFile']['tmp_name'], $pathname)) {
-                    $db->update('shipment', ['corrective_action_file' => $fileName], ['shipment_id = ?' => $shipmentId]);
-                }
+        // Participants download this file, so it keeps a cleaned-up version of its name.
+        $file = Pt_Commons_Upload::fromFiles('correctiveActionFile');
+        if ($file !== null) {
+            $folder = Application_Service_Common::buildSafePath(realpath(UPLOAD_PATH), ['corrective-action-files', $shipmentId]);
+            $baseName = pathinfo(Application_Service_Common::cleanFileName((string) $file['name']), PATHINFO_FILENAME);
+            $fileName = $folder === false ? null : Pt_Commons_Upload::store($file, $folder, Pt_Commons_Upload::DOCUMENTS, $baseName !== '' ? $baseName : null);
+            if ($fileName !== null) {
+                $db->update('shipment', ['corrective_action_file' => $fileName], ['shipment_id = ?' => $shipmentId]);
             }
         }
         if ($noOfRows > 0 && $before) {

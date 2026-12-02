@@ -27610,3 +27610,15 @@ msgstr ""
 
 msgid "Attachments must be PDF, image, Word, Excel, PowerPoint, CSV or text files. Your message was not sent."
 msgstr ""
+
+msgid "The file did not upload completely. Please try again."
+msgstr ""
+
+msgid "This file type is not allowed."
+msgstr ""
+
+msgid "The file content does not match its type. Please upload the original file."
+msgstr ""
+
+msgid "The file could not be saved on the server."
+msgstr ""
