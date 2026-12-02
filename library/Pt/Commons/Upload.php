@@ -131,7 +131,7 @@ final class Pt_Commons_Upload
             $error = self::say('The file could not be saved on the server.');
             return null;
         }
-        $extension = self::extension((string) $file['name']);
+        $extension = self::knownExtension(self::extension((string) $file['name']));
         if (isset(self::IMAGE_TYPES[$extension])) {
             $extension = self::realImageExtension((string) $file['tmp_name']) ?? $extension;
         }
@@ -142,7 +142,6 @@ final class Pt_Commons_Upload
             $error = self::say('The file could not be saved on the server.');
             return null;
         }
-        @chmod($target, 0644);
         return $storedName;
     }
 
@@ -176,6 +175,21 @@ final class Pt_Commons_Upload
     public static function extension(string $fileName): string
     {
         return strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+    }
+
+    /**
+     * The extension as written in MIME_TYPES, so the stored name never carries
+     * text from the uploaded file's name. check() has already refused any
+     * extension that is not listed.
+     */
+    private static function knownExtension(string $extension): string
+    {
+        foreach (array_keys(self::MIME_TYPES) as $known) {
+            if ($known === $extension) {
+                return $known;
+            }
+        }
+        return 'bin';
     }
 
     private static function say(string $message): string
