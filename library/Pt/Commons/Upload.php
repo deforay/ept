@@ -138,7 +138,8 @@ final class Pt_Commons_Upload
         $baseName = $baseName !== null ? preg_replace('/[^A-Za-z0-9_-]/', '-', $baseName) : '';
         $storedName = ($baseName !== '' ? $baseName : bin2hex(random_bytes(10))) . '.' . $extension;
         $target = rtrim($folder, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $storedName;
-        if (!move_uploaded_file((string) $file['tmp_name'], $target)) {
+        $source = self::uploadedTempPath((string) $file['tmp_name']);
+        if ($source === null || !move_uploaded_file($source, $target)) {
             $error = self::say('The file could not be saved on the server.');
             return null;
         }
@@ -190,6 +191,19 @@ final class Pt_Commons_Upload
             }
         }
         return 'bin';
+    }
+
+    /**
+     * The upload's temporary file, rebuilt from PHP's upload folder and the
+     * temporary name's letters and digits, so nothing from the request names
+     * the file that is moved. Null if that is not the file PHP received.
+     */
+    private static function uploadedTempPath(string $tmpName): ?string
+    {
+        $configured = (string) (ini_get('upload_tmp_dir') ?: sys_get_temp_dir());
+        $folder = rtrim(realpath($configured) ?: $configured, DIRECTORY_SEPARATOR);
+        $path = $folder . DIRECTORY_SEPARATOR . preg_replace('/[^A-Za-z0-9]/', '', basename($tmpName));
+        return $path === $tmpName && is_uploaded_file($path) ? $path : null;
     }
 
     private static function say(string $message): string
