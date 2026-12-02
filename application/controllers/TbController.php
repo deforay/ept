@@ -89,6 +89,7 @@ class TbController extends Zend_Controller_Action
         if (isset($reqFrom) && !empty($reqFrom) && $reqFrom == 'admin') {
             $evalService = new Application_Service_Evaluation();
             $this->view->evaluateData = $evalService->editEvaluation($sID, $pID, 'tb');
+            $this->view->verdictsOutdated = (new Application_Model_Dts())->responseChangedSinceEvaluation($sID, $pID);
             $this->_helper->layout()->disableLayout();
         }
         $schemeService = new Application_Service_Schemes();

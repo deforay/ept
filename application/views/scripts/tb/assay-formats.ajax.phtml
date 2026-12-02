@@ -39,9 +39,11 @@ if ($isMicroscopy) {
 
 // Admin only, evaluated responses only: the points each sample earned out of its maximum.
 $evaluated = (int) ($this->shipment['final_result'] ?? 0) > 0;
-$tbSampleScore = function (array $sample) use ($isLoggedInAsAdmin, $evaluated): string {
+// Changed after the last evaluation: the stored points no longer match the answers, so show a note instead.
+$verdictsOutdated = $isLoggedInAsAdmin && $evaluated && !empty($this->verdictsOutdated);
+$tbSampleScore = function (array $sample) use ($isLoggedInAsAdmin, $evaluated, $verdictsOutdated): string {
     $earned = trim((string) ($sample['calculated_score'] ?? ''));
-    if (!$isLoggedInAsAdmin || !$evaluated || $earned === '' || $earned === 'N.A.' || !is_numeric($earned)) {
+    if (!$isLoggedInAsAdmin || !$evaluated || $verdictsOutdated || $earned === '' || $earned === 'N.A.' || !is_numeric($earned)) {
         return '';
     }
     $earned = (int) round((float) $earned);
@@ -65,6 +67,11 @@ if ($isLoggedInAsAdmin) {
 }
 ?>
 <hr>
+<?php if ($verdictsOutdated) { ?>
+    <div class="sample-verdict-summary outdated">
+        <?= $this->htmlTranslate('The response changed after the last evaluation. Evaluate the shipment again to update these verdicts.'); ?>
+    </div>
+<?php } ?>
 <?php if (isset($this->type) && $this->type == "xpert-mtb-rif") { ?>
     <div style="overflow-x:scroll;" class="table-responsive">
         <table class="table table-bordered table-striped" style="width:100%;margin:10px auto;">

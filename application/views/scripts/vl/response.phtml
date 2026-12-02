@@ -22,6 +22,8 @@ if ($this->reqFrom == "admin") {
 $viewOnly = !empty($adminAccess) && !empty($this->viewOnly);
 // An evaluated response has a final result; only then do the sample scores mean anything.
 $evaluated = (int) ($this->shipment['final_result'] ?? 0) > 0;
+// Changed after the last evaluation: the stored scores no longer match the answers, so show a note instead.
+$verdictsOutdated = $adminAccess && $evaluated && !empty($this->verdictsOutdated);
 $span = 4;
 if ($adminAccess) {
 	$shipmentAttributes = json_decode($this->evaluateData['shipment']['shipment_attributes'], true);
@@ -79,6 +81,16 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 		0% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.7); }
 		70% { box-shadow: 0 0 0 14px rgba(40, 167, 69, 0); }
 		100% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0); }
+	}
+
+	.sample-verdict-summary.outdated {
+		margin: 10px auto 0;
+		padding: 8px 12px;
+		border-radius: 4px;
+		font-size: 14px;
+		background-color: #fff8e1;
+		border: 1px solid #ffe082;
+		color: #6d4c00;
 	}
 </style>
 <section class="content-header">
@@ -567,7 +579,11 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 							id="isPtTestNotPerformed" value="yes" <?php echo (isset($this->shipment['is_pt_test_not_performed']) && $this->shipment['is_pt_test_not_performed'] == 'yes') ? 'checked="checked"' : ''; ?> />&nbsp;&nbsp;<label
 							style="font-size:16px;"><?= $this->translate->_("PT panel not tested"); ?><label></div>
 
-
+					<?php if ($verdictsOutdated) { ?>
+						<div class="sample-verdict-summary outdated">
+							<?= $this->htmlTranslate('The response changed after the last evaluation. Evaluate the shipment again to update these verdicts.'); ?>
+						</div>
+					<?php } ?>
 					<table class="table table-bordered table-striped table-hover"
 						style="width:<?php echo ($adminAccess) ? 100 : 80; ?>%;margin:10px auto;">
 						<thead class="vlResultSection"
@@ -668,7 +684,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 									<?php
 									// Admin only: the z-score this sample earned, coloured by its result.
 									$sampleScore = (string) ($sample['calculated_score'] ?? '');
-									if ($adminAccess && $evaluated && $sampleScore !== '') {
+									if ($adminAccess && $evaluated && !$verdictsOutdated && $sampleScore !== '') {
 										if ($sampleScore === 'excluded') { ?>
 											<br><span class="sample-score" style="color:#777;"><?= $this->htmlTranslate("Excluded"); ?></span>
 										<?php } elseif (($sample['z_score'] ?? '') !== '' && $sample['z_score'] !== null) {

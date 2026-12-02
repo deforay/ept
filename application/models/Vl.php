@@ -75,12 +75,13 @@ class Application_Model_Vl
 
                 $totalScore = 0;
                 $maxScore = 0;
-                $zScore = null;
                 $mandatoryResult = '';
                 $scoreResult = '';
                 $failureReason = [];
 
                 foreach ($results as $result) {
+                    // Per sample: a sample with no quant range must not keep the previous one's z-score
+                    $zScore = null;
                     if ($result['control'] == 1) {
                         continue;
                     }
@@ -129,7 +130,8 @@ class Application_Model_Vl
                                             $totalScore += $result['sample_score'];
                                             $calcResult = 'pass';
                                         } elseif ($result['reported_viral_load'] > 0) {
-                                            //failed
+                                            //failed. With SD 0 there is no z-score, so store none.
+                                            $zScore = null;
                                             if ($result['sample_score'] > 0) {
                                                 $failureReason[] = ['warning' => 'Sample <strong>' . Pt_Commons_MiscUtility::escapeHtml($result['sample_label']) . '</strong> was reported wrongly', 'correctiveAction' => $caReportedWrongly];
                                             }

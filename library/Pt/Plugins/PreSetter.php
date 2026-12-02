@@ -324,7 +324,7 @@ class Pt_Plugins_PreSetter extends Zend_Controller_Plugin_Abstract
      * appear; `pid`, `mid`, `psid` and `id` only on the pages where they are (elsewhere `pid` is a
      * typed Lab ID, for example). Ids may be plain or base64. A request without these
      * params is allowed; one with them and no data manager ($dmId 0) is not, and
-     * neither is the admin-only `from=admin` view.
+     * neither is the admin-only `from=admin` (or `requestFrom=admin`) view.
      */
     private static function participantScopeAllowed(Zend_Controller_Request_Abstract $request, int $dmId): bool
     {
@@ -335,10 +335,13 @@ class Pt_Plugins_PreSetter extends Zend_Controller_Plugin_Abstract
         $controller = $norm($request->getControllerName());
         $action = $norm($request->getActionName());
 
-        $from = [$request->getUserParam('from')];
+        // `requestFrom` is the same flag on the TB assay-formats page
+        $from = [$request->getUserParam('from'), $request->getUserParam('requestFrom')];
         if ($request instanceof Zend_Controller_Request_Http) {
             $from[] = $request->getQuery('from');
             $from[] = $request->getPost('from');
+            $from[] = $request->getQuery('requestFrom');
+            $from[] = $request->getPost('requestFrom');
         }
         if (in_array('admin', $from, true)) {
             return false;
