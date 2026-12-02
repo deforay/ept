@@ -85,6 +85,8 @@ class Application_Model_Tb
             }
             if ($shipment['response_status'] === 'responded') {
                 foreach ($results as $result) {
+                    // Per sample: a sample with no result must not keep the previous one's points
+                    $calculatedScore = 0;
 
                     //if Sample is not mandatory, we will skip the evaluation
                     if (0 == $result['mandatory']) {
