@@ -7,44 +7,28 @@ class Application_Model_DbTable_HomeBanner extends Zend_Db_Table_Abstract
 
     public function updateHomeBannerDetails($params)
     {
-        $result = 0;
-        if (isset($_FILES['home_banner']['name']) && trim($_FILES['home_banner']['name']) != '') {
-            $uploadDirectory = realpath(UPLOAD_PATH);
-            // Remove the existing image. The posted value is only a flag; the
-            // file name comes from the database.
-            if (isset($params['existImage']) && trim($params['existImage']) != '') {
-                $stored = $this->getAdapter()->fetchOne(
-                    $this->select()->from($this->_name, ['image'])->where('banner_id = ?', 1)
-                );
-                $storedName = basename((string) $stored);
-                if ($storedName !== '' && $storedName !== '.' && $storedName !== '..') {
-                    $existingPath = $uploadDirectory . DIRECTORY_SEPARATOR . 'home-banner' . DIRECTORY_SEPARATOR . $storedName;
-                    if (is_file($existingPath)) {
-                        unlink($existingPath);
-                        $this->update(['image' => ''], 'banner_id = 1');
-                    }
-                }
-            }
-            $fileName = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['home_banner']['name']);
-            $fileName = str_replace(' ', '-', $fileName);
-            $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif'];
-            $extension = strtolower(pathinfo($uploadDirectory . DIRECTORY_SEPARATOR . $fileName, PATHINFO_EXTENSION));
-            $imageName = 'home_banner.' . $extension;
-            if (in_array($extension, $allowedExtensions)) {
-                $result = 1;
-                if (!file_exists($uploadDirectory . DIRECTORY_SEPARATOR . 'home-banner') && !is_dir($uploadDirectory . DIRECTORY_SEPARATOR . 'home-banner')) {
-                    mkdir($uploadDirectory . DIRECTORY_SEPARATOR . 'home-banner');
-                }
-                if (move_uploaded_file($_FILES['home_banner']['tmp_name'], $uploadDirectory . DIRECTORY_SEPARATOR . 'home-banner' . DIRECTORY_SEPARATOR . $imageName)) {
-                    //$resizeObj = new Pt_Commons_ImageResize($uploadDirectory . DIRECTORY_SEPARATOR."home-banner". DIRECTORY_SEPARATOR . $imageName);
-                    //$resizeObj->resizeImage(1301, 531, 'auto');
-                    //$resizeObj->saveImage($uploadDirectory . DIRECTORY_SEPARATOR."home-banner". DIRECTORY_SEPARATOR . $imageName, 100);
-                    $this->update(['image' => $imageName], 'banner_id = 1');
-                }
+        $file = Pt_Commons_Upload::fromFiles('home_banner');
+        // Check the new image before touching the current one, so a refused
+        // upload leaves the banner as it was.
+        if ($file === null || Pt_Commons_Upload::check($file, Pt_Commons_Upload::IMAGES) !== null) {
+            return 0;
+        }
+        $bannerFolder = UPLOAD_PATH . DIRECTORY_SEPARATOR . 'home-banner';
+        // The posted value is only a flag; the file name comes from the database.
+        if (isset($params['existImage']) && trim($params['existImage']) != '') {
+            $storedName = basename((string) $this->getAdapter()->fetchOne(
+                $this->select()->from($this->_name, ['image'])->where('banner_id = ?', 1)
+            ));
+            if ($storedName !== '' && $storedName !== '.' && $storedName !== '..' && is_file($bannerFolder . DIRECTORY_SEPARATOR . $storedName)) {
+                unlink($bannerFolder . DIRECTORY_SEPARATOR . $storedName);
+                $this->update(['image' => ''], 'banner_id = 1');
             }
         }
-
-        return $result;
+        $imageName = Pt_Commons_Upload::store($file, $bannerFolder, Pt_Commons_Upload::IMAGES, 'home_banner');
+        if ($imageName !== null) {
+            $this->update(['image' => $imageName], 'banner_id = 1');
+        }
+        return 1;
     }
 
     public function fetchHomeBannerDetails()

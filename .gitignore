@@ -12,6 +12,7 @@ public/docs/*
 !public/docs/index.php
 public/temporary/*
 !public/temporary/index.php
+!public/temporary/.htaccess
 !public/temporary/cache/
 public/temporary/cache/*
 !public/temporary/cache/index.php

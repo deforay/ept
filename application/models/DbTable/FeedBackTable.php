@@ -336,7 +336,7 @@ class Application_Model_DbTable_FeedBackTable extends Zend_Db_Table_Abstract
             );
 
             $uploadDir = realpath(UPLOAD_PATH) . DIRECTORY_SEPARATOR . 'feedback-forms' . DIRECTORY_SEPARATOR . (int) $params['shipmentId'];
-            $allowedExtensions = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'csv', 'txt', 'jpg', 'jpeg', 'png', 'gif'];
+            $allowedExtensions = [...Pt_Commons_Upload::DOCUMENTS, 'jpg', 'jpeg', 'png', 'gif'];
 
             foreach ((array) ($params['formFiles']['name'] ?? []) as $key => $fileName) {
                 $storedFile = null;
@@ -347,23 +347,14 @@ class Application_Model_DbTable_FeedBackTable extends Zend_Db_Table_Abstract
                     $storedFile = $existing;
                 }
 
-                if (
-                    !empty($_FILES['formFiles']['name']['files'][$key])
-                    && $_FILES['formFiles']['error']['files'][$key] === UPLOAD_ERR_OK
-                ) {
-                    $originalFileName = $_FILES['formFiles']['name']['files'][$key];
-                    $extension = strtolower(pathinfo($originalFileName, PATHINFO_EXTENSION));
-                    if (in_array($extension, $allowedExtensions, true)) {
-                        if (!is_dir($uploadDir)) {
-                            Application_Service_Common::makeDirectory($uploadDir);
-                        }
-                        $newFileName = Application_Service_Common::generateRandomString(6) . '.' . $extension;
-                        if (move_uploaded_file($_FILES['formFiles']['tmp_name']['files'][$key], $uploadDir . DIRECTORY_SEPARATOR . $newFileName)) {
-                            $storedFile = $newFileName;
-                        }
+                $upload = Pt_Commons_Upload::fromFiles('formFiles', $key, 'files');
+                if ($upload !== null) {
+                    $newFileName = Pt_Commons_Upload::store($upload, $uploadDir, $allowedExtensions);
+                    if ($newFileName !== null) {
+                        $storedFile = $newFileName;
                     }
                     if (trim((string) $fileName) === '') {
-                        $fileName = pathinfo($originalFileName, PATHINFO_FILENAME);
+                        $fileName = pathinfo((string) $upload['name'], PATHINFO_FILENAME);
                     }
                 }
 

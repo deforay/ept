@@ -979,6 +979,9 @@ class Application_Service_Participants
         if (is_array($response) && empty($response['validation_error'])) {
             $response['review_token'] = Pt_Commons_ImportReview::stash('participants', $path, $options);
             $response['options'] = $options;
+        } else {
+            // Nothing to confirm, so the file is not needed again.
+            @unlink($path);
         }
         return $response;
     }
@@ -992,26 +995,19 @@ class Application_Service_Participants
             $alertMsg->message = 'This review has expired or was already imported. Please upload the file again.';
             return false;
         }
-        return $this->runBulkImport($pending['path'], $pending['params'], false);
+        try {
+            return $this->runBulkImport($pending['path'], $pending['params'], false);
+        } finally {
+            @unlink($pending['path']);
+        }
     }
 
     private function storeBulkImportUpload(): ?string
     {
-        $alertMsg = new Zend_Session_Namespace('alertSpace');
-        if (empty($_FILES['fileName']['name']) || !is_uploaded_file($_FILES['fileName']['tmp_name'] ?? '')) {
-            $alertMsg->message = 'File not uploaded. Please try again.';
-            return null;
-        }
-        $fileName = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['fileName']['name']);
-        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-        if (!in_array($extension, ['xls', 'xlsx', 'csv'], true)) {
-            $alertMsg->message = 'File format not supported';
-            return null;
-        }
-        $path = realpath(UPLOAD_PATH) . DIRECTORY_SEPARATOR . Pt_Commons_MiscUtility::generateRandomString(6) . '-' . $fileName;
-        if (file_exists($path) || !move_uploaded_file($_FILES['fileName']['tmp_name'], $path)) {
-            $alertMsg->message = 'Data import failed';
-            return null;
+        $path = Pt_Commons_Upload::storeImport('fileName', $error);
+        if ($path === null) {
+            $alertMsg = new Zend_Session_Namespace('alertSpace');
+            $alertMsg->message = $error;
         }
         return $path;
     }
@@ -2181,19 +2177,9 @@ class Application_Service_Participants
             $alertMsg->message = 'Please choose a scheme.';
             return false;
         }
-        if (empty($_FILES['fileName']['name']) || !is_uploaded_file($_FILES['fileName']['tmp_name'] ?? '')) {
-            $alertMsg->message = 'File not uploaded. Please try again.';
-            return false;
-        }
-        $fileName = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES['fileName']['name']);
-        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
-        if (!in_array($extension, ['xls', 'xlsx', 'csv'], true)) {
-            $alertMsg->message = 'File format not supported';
-            return false;
-        }
-        $path = realpath(TEMP_UPLOAD_PATH) . DIRECTORY_SEPARATOR . Pt_Commons_MiscUtility::generateRandomString(6) . '-' . $fileName;
-        if (file_exists($path) || !move_uploaded_file($_FILES['fileName']['tmp_name'], $path)) {
-            $alertMsg->message = 'Data import failed';
+        $path = Pt_Commons_Upload::storeImport('fileName', $error);
+        if ($path === null) {
+            $alertMsg->message = $error;
             return false;
         }
 
@@ -2326,16 +2312,17 @@ class Application_Service_Participants
 
         foreach ((array) $files['name'] as $index => $originalName) {
 
-            if ($files['error'][$index] !== UPLOAD_ERR_OK) {
+            $file = [
+                'name' => $originalName,
+                'tmp_name' => $files['tmp_name'][$index] ?? '',
+                'error' => $files['error'][$index] ?? UPLOAD_ERR_NO_FILE,
+                'size' => $files['size'][$index] ?? 0,
+            ];
+            if (Pt_Commons_Upload::check($file, self::PARTICIPANT_FILE_EXTENSIONS) !== null) {
                 $rejectedFiles[] = $originalName;
                 continue;
             }
-
-            $extension = Pt_Commons_MiscUtility::getFileExtension($originalName);
-            if (!in_array($extension, self::PARTICIPANT_FILE_EXTENSIONS, true)) {
-                $rejectedFiles[] = $originalName;
-                continue;
-            }
+            $extension = Pt_Commons_Upload::extension((string) $originalName);
 
             // Keep the original name (participants see it as-is), reduced to a
             // safe character set, deduplicated within the batch.
@@ -2354,8 +2341,7 @@ class Application_Service_Participants
                 $newFileName = $baseName . '-' . $counter++ . '.' . $extension;
             }
 
-            $destination = $tempDir . DIRECTORY_SEPARATOR . $newFileName;
-            if (!move_uploaded_file($files['tmp_name'][$index], $destination)) {
+            if (Pt_Commons_Upload::store($file, $tempDir, self::PARTICIPANT_FILE_EXTENSIONS, pathinfo($newFileName, PATHINFO_FILENAME)) === null) {
                 throw new Exception('Unable to save uploaded file: ' . $originalName);
             }
 

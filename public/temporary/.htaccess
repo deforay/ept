@@ -1,0 +1,23 @@
+# Files in temporary/ come from users or are generated from their data.
+# Never run them as code: refuse any request for a script, so even a file
+# that slipped past an upload check cannot execute.
+<FilesMatch "(?i)\.(php\d?|phtml|pht|phar|cgi|pl|py|sh|asp|aspx|jsp)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Allow,Deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# With mod_php, also switch the interpreter off for this folder.
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>

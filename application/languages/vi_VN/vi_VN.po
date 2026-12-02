@@ -30518,3 +30518,15 @@ msgstr "Tệp đính kèm"
 
 msgid "Attachments must be PDF, image, Word, Excel, PowerPoint, CSV or text files. Your message was not sent."
 msgstr "Tệp đính kèm phải là tệp PDF, hình ảnh, Word, Excel, PowerPoint, CSV hoặc văn bản. Tin nhắn của bạn chưa được gửi."
+
+msgid "The file did not upload completely. Please try again."
+msgstr "Tệp chưa được tải lên đầy đủ. Vui lòng thử lại."
+
+msgid "This file type is not allowed."
+msgstr "Loại tệp này không được phép."
+
+msgid "The file content does not match its type. Please upload the original file."
+msgstr "Nội dung tệp không khớp với loại tệp. Vui lòng tải lên tệp gốc."
+
+msgid "The file could not be saved on the server."
+msgstr "Không thể lưu tệp trên máy chủ."

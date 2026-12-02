@@ -40,30 +40,7 @@ class Admin_HomeConfigController extends Zend_Controller_Action
                 $params = $this->getAllParams();
                 $before = $this->homeAuditFields();
 
-                // Handle logo deletions
-                $logosDir = UPLOAD_PATH . DIRECTORY_SEPARATOR . 'logos';
-                if (!is_dir($logosDir)) {
-                    mkdir($logosDir, 0777, true);
-                }
-                // The posted value is only a flag; the file name comes from the database.
-                foreach (['home_left_logo', 'home_right_logo'] as $logoName) {
-                    if (!empty($params['delete_' . $logoName])) {
-                        $globalConfigDb->deleteStoredLogo($logoName);
-                    }
-                }
-
-                // Handle logo uploads
-                foreach (['home_left_logo', 'home_right_logo'] as $field) {
-                    if (isset($_FILES[$field]) && !empty($_FILES[$field]['name'])) {
-                        $fileNameSanitized = preg_replace('/[^A-Za-z0-9.]/', '-', $_FILES[$field]['name']);
-                        $fileNameSanitized = str_replace(' ', '-', $fileNameSanitized);
-                        $extension = strtolower(pathinfo($logosDir . DIRECTORY_SEPARATOR . $fileNameSanitized, PATHINFO_EXTENSION));
-                        $fileName = Pt_Commons_MiscUtility::generateRandomString(4) . '.' . $extension;
-                        if (move_uploaded_file($_FILES[$field]['tmp_name'], $logosDir . DIRECTORY_SEPARATOR . $fileName)) {
-                            $globalConfigDb->update(['value' => $fileName], ['name = ?' => $field]);
-                        }
-                    }
-                }
+                $globalConfigDb->saveHomeLogos($params);
 
                 // Handle home config
                 if (isset($params['home']) && !empty($params['home'])) {

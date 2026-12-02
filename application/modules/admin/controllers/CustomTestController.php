@@ -207,7 +207,7 @@ class Admin_CustomTestController extends Zend_Controller_Action
         if ($request->isPost()) {
             $overwrite = $request->getPost('overwrite') === 'yes';
 
-            if (empty($_FILES['importFile']['tmp_name']) || !is_uploaded_file($_FILES['importFile']['tmp_name'])) {
+            if (Pt_Commons_Upload::check(Pt_Commons_Upload::fromFiles('importFile'), ['json']) !== null) {
                 $this->view->error = 'Please choose a custom test export file (.json) to import.';
                 return;
             }
@@ -231,7 +231,7 @@ class Admin_CustomTestController extends Zend_Controller_Action
         /** @var Zend_Controller_Request_Http $request */
         $request = $this->getRequest();
         if ($request->isPost()) {
-            if (empty($_FILES['importFile']['tmp_name']) || !is_uploaded_file($_FILES['importFile']['tmp_name'])) {
+            if (Pt_Commons_Upload::check(Pt_Commons_Upload::fromFiles('importFile'), ['json']) !== null) {
                 $this->view->error = 'Please choose a custom test export file (.json) to import.';
                 return;
             }

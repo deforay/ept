@@ -2595,43 +2595,14 @@ class Application_Service_Common
     }
 
     /**
-     * Securely checks if the file can be uploaded based on allowed extensions and inferred MIME types.
+     * True when the file may be uploaded, otherwise the reason. Kept for older
+     * callers; the checks themselves live in Pt_Commons_Upload.
      *
-     * @param array $file The raw file array from $_FILES
-     * @param array $allowedExtensions Array of allowed file extensions
-     * @return bool|string Returns true if the file is valid, otherwise returns an error message.
+     * @return bool|string
      */
     public static function isFileAllowedToUpload($file, array $allowedExtensions)
     {
-        $error = null;
-
-        // Check if file was uploaded without errors
-        if (!isset($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
-            $error = 'No valid file uploaded.';
-        }
-
-        // Get the file extension
-        $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-
-        // Check if the extension is allowed
-        if (!$error && in_array($extension, $allowedExtensions)) {
-            // Infer allowed MIME types based on the allowed extensions
-            $mimeTypes = self::getMimeTypesForExtensions($allowedExtensions);
-
-            // Get the real MIME type of the uploaded file
-            $finfo = finfo_open(FILEINFO_MIME_TYPE);
-            $mimeType = finfo_file($finfo, $file['tmp_name']);
-            finfo_close($finfo);
-
-            // Check if the MIME type is allowed
-            if (!in_array($mimeType, $mimeTypes)) {
-                $error = 'File MIME type not allowed.';
-            }
-        } elseif (!$error) {
-            $error = 'File extension not allowed.';
-        }
-
-        return $error ?: true;
+        return Pt_Commons_Upload::check(is_array($file) ? $file : null, $allowedExtensions) ?? true;
     }
 
     /**
@@ -2661,12 +2632,10 @@ class Application_Service_Common
         }
 
         $allowedExtensions = ['pdf', 'csv', 'txt', 'xls', 'xlsx', 'doc', 'docx', 'jpg', 'jpeg', 'png', 'gif'];
-        $validationResult = self::isFileAllowedToUpload($file, $allowedExtensions);
-        if ($validationResult !== true) {
+        if (Pt_Commons_Upload::check($file, $allowedExtensions) !== null) {
             return '';
         }
 
-        $extension = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
         $relativeDirectory = $baseFolder . DIRECTORY_SEPARATOR . $schemeCode . DIRECTORY_SEPARATOR . $participantId;
         $targetDirectory = self::buildSafePath(UPLOAD_PATH, [$baseFolder, $schemeCode, $participantId]);
         if ($targetDirectory === false) {
@@ -2679,61 +2648,12 @@ class Application_Service_Common
             }
         }
 
-        $storedFilename = Pt_Commons_MiscUtility::generateRandomString(16) . '.' . $extension;
-        $targetPath = $targetDirectory . DIRECTORY_SEPARATOR . $storedFilename;
-        if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
+        $storedFilename = Pt_Commons_Upload::store($file, $targetDirectory, $allowedExtensions);
+        if ($storedFilename === null) {
             return '';
         }
 
         return $relativeDirectory . DIRECTORY_SEPARATOR . $storedFilename;
-    }
-
-    /**
-     * Helper function to map allowed file extensions to MIME types.
-     *
-     * @param array $allowedExtensions Array of allowed file extensions
-     * @return array Array of inferred MIME types
-     */
-    private static function getMimeTypesForExtensions(array $allowedExtensions)
-    {
-        // Map common file extensions to MIME types
-        $mimeTypesMap = [
-            'png' => 'image/png',
-            'jpg' => 'image/jpeg',
-            'jpeg' => 'image/jpeg',
-            'gif' => 'image/gif',
-            'txt' => 'text/plain',
-            'csv' => ['text/csv', 'application/csv', 'text/plain'],
-            'xls' => 'application/vnd.ms-excel',
-            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'pdf' => 'application/pdf',
-            'doc' => 'application/msword',
-            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'ppt' => 'application/vnd.ms-powerpoint',
-            'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-            'mp3' => 'audio/mpeg',
-            'mp4' => 'video/mp4',
-            'avi' => 'video/x-msvideo',
-            'zip' => 'application/zip',
-            'rar' => 'application/x-rar-compressed',
-            'html' => 'text/html',
-            'xml' => 'application/xml',
-            'json' => 'application/json',
-        ];
-
-        $mimeTypes = [];
-        foreach ($allowedExtensions as $extension) {
-            if (isset($mimeTypesMap[$extension])) {
-                $mimeType = $mimeTypesMap[$extension];
-                if (is_array($mimeType)) {
-                    $mimeTypes = [...$mimeTypes, ...$mimeType];  // Merge if multiple MIME types
-                } else {
-                    $mimeTypes[] = $mimeType;  // Single MIME type
-                }
-            }
-        }
-
-        return $mimeTypes;
     }
 
     /**

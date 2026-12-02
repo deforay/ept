@@ -6,28 +6,7 @@ class Application_Model_DbTable_ParticipantMessages extends Zend_Db_Table_Abstra
     protected $_primary = 'id';
 
     /** File types a participant may attach to a message: documents and images. */
-    public const ATTACHMENT_EXTENSIONS = [
-        'pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp',
-        'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'odt', 'ods', 'ppt', 'pptx',
-    ];
-
-    /**
-     * True when a file's content is HTML, SVG, XML or a script, whatever its
-     * extension says. Such content could run in a browser if it were ever
-     * shown inline, so it is never accepted as an attachment.
-     */
-    private static function looksLikeMarkupOrScript(string $path): bool
-    {
-        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
-        if ($mime === false) {
-            return true;
-        }
-        return in_array($mime, [
-            'text/html', 'application/xhtml+xml', 'image/svg+xml', 'text/xml', 'application/xml',
-            'text/javascript', 'application/javascript', 'text/x-php', 'application/x-php',
-            'application/x-httpd-php', 'text/x-shellscript', 'text/x-python', 'text/x-perl',
-        ], true);
-    }
+    public const ATTACHMENT_EXTENSIONS = [...Pt_Commons_Upload::DOCUMENTS, ...Pt_Commons_Upload::IMAGES];
 
     /** Where message attachments are stored: outside the web root. */
     public static function attachmentFolder(): string
@@ -104,37 +83,24 @@ class Application_Model_DbTable_ParticipantMessages extends Zend_Db_Table_Abstra
             }
 
             // Attachments are kept outside the web root and served only through
-            // signed /dl/ links. Only document and image types are accepted, so a
-            // participant can never place a script the server would run.
-            if (isset($_FILES['attachment']['name']) && !empty($_FILES['attachment']['name'][0])) {
-                $uploads = [];
-                foreach ($_FILES['attachment']['name'] as $key => $fileName) {
-                    if (($_FILES['attachment']['error'][$key] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-                        continue;
-                    }
-                    $extension = strtolower(pathinfo((string) $fileName, PATHINFO_EXTENSION));
-                    $tmpName = $_FILES['attachment']['tmp_name'][$key] ?? '';
-                    if (
-                        ($_FILES['attachment']['error'][$key] ?? null) !== UPLOAD_ERR_OK
-                        || !in_array($extension, self::ATTACHMENT_EXTENSIONS, true)
-                        || !is_uploaded_file($tmpName)
-                        || self::looksLikeMarkupOrScript($tmpName)
-                    ) {
-                        return ['status' => 'invalid-attachment'];
-                    }
-                    $uploads[] = [$tmpName, $extension];
+            // signed /dl/ links. Every file is checked before any is saved, so a
+            // refused file means nothing is stored and nothing is sent.
+            $uploads = [];
+            foreach (array_keys((array) ($_FILES['attachment']['name'] ?? [])) as $key) {
+                $file = Pt_Commons_Upload::fromFiles('attachment', $key);
+                if ($file === null) {
+                    continue;
                 }
-
-                $pathPrefix = self::attachmentFolder();
-                if ($uploads && !is_dir($pathPrefix)) {
-                    mkdir($pathPrefix, 0755, true);
+                if (Pt_Commons_Upload::check($file, self::ATTACHMENT_EXTENSIONS) !== null) {
+                    return ['status' => 'invalid-attachment'];
                 }
-                foreach ($uploads as [$tmpName, $extension]) {
-                    $uniqueFileName = bin2hex(random_bytes(8)) . '.' . $extension;
-                    if (move_uploaded_file($tmpName, $pathPrefix . DIRECTORY_SEPARATOR . $uniqueFileName)) {
-                        $files[] = $uniqueFileName;
-                        $attachedFiles[] = $pathPrefix . DIRECTORY_SEPARATOR . $uniqueFileName;
-                    }
+                $uploads[] = $file;
+            }
+            foreach ($uploads as $file) {
+                $stored = Pt_Commons_Upload::store($file, self::attachmentFolder(), self::ATTACHMENT_EXTENSIONS);
+                if ($stored !== null) {
+                    $files[] = $stored;
+                    $attachedFiles[] = self::attachmentFolder() . DIRECTORY_SEPARATOR . $stored;
                 }
             }
 
