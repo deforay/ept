@@ -4761,8 +4761,9 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
     /**
      * A date sent by the ePT app, in $format.
      * Returns null for a missing, empty or invalid date, and for any date on
-     * 1 January 1970: no PT date falls on that day, so such a value always
-     * comes from an earlier empty date that was saved as 1970-01-01.
+     * 1 January 1970 or 31 December 1969: no PT date falls on those days, so
+     * such a value always comes from an earlier empty date that was saved as
+     * the Unix epoch. A server west of UTC saved it as 1969-12-31.
      */
     public static function apiDate($value, string $format = 'Y-m-d'): ?string
     {
@@ -4770,7 +4771,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
             return null;
         }
         $date = Pt_Commons_DateUtility::getDateTime((string) $value, 'Y-m-d');
-        if ($date === null || $date === '1970-01-01') {
+        if ($date === null || $date === '1970-01-01' || $date === '1969-12-31') {
             return null;
         }
         return Pt_Commons_DateUtility::getDateTime((string) $value, $format);

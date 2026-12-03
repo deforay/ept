@@ -36,17 +36,9 @@ try {
     $db = Zend_Db_Table_Abstract::getDefaultAdapter();
 
     // --- Gate: Myanmar only -----------------------------------------------------------
-    // Myanmar is the only server with the 'myanmar' report layout, so the layout
-    // identifies it if the instance name is not set.
-    $instance = strtolower(trim((string) $db->fetchOne(
-        "SELECT value FROM global_config WHERE name = 'instance'"
-    )));
-    $layout = strtolower(trim((string) $db->fetchOne(
-        "SELECT value FROM global_config WHERE name = 'report-layout'"
-    )));
-    $isMyanmar = $instance === TARGET_INSTANCE || ($instance === '' && $layout === TARGET_INSTANCE);
-    if (!$isMyanmar) {
-        say("Not the Myanmar server (instance '{$instance}', report layout '{$layout}'). Nothing to do.");
+    // isInstance() reads global_config instance, or report-layout when instance is empty.
+    if (!Application_Service_Common::isInstance(TARGET_INSTANCE)) {
+        say('Not the Myanmar server. Nothing to do.');
         exit(0);
     }
 
