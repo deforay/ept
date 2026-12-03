@@ -117,9 +117,10 @@ class Application_Model_Vl
                                 $zScore = null;
                             } elseif (!empty($result['reported_viral_load'])) {
                                 if (isset($quantRange[$responseAssay][$result['sample_id']])) {
-                                    $zScore = 0;
                                     $sd = (float) $quantRange[$responseAssay][$result['sample_id']]['sd'];
                                     $median = (float) $quantRange[$responseAssay][$result['sample_id']]['median'];
+                                    // With SD 0 there is no z-score, pass or fail, so store none.
+                                    $zScore = null;
                                     if ($sd > 0) {
                                         $zScore = (float) (($result['reported_viral_load'] - $median) / $sd);
                                     }
@@ -130,8 +131,7 @@ class Application_Model_Vl
                                             $totalScore += $result['sample_score'];
                                             $calcResult = 'pass';
                                         } elseif ($result['reported_viral_load'] > 0) {
-                                            //failed. With SD 0 there is no z-score, so store none.
-                                            $zScore = null;
+                                            //failed
                                             if ($result['sample_score'] > 0) {
                                                 $failureReason[] = ['warning' => 'Sample <strong>' . Pt_Commons_MiscUtility::escapeHtml($result['sample_label']) . '</strong> was reported wrongly', 'correctiveAction' => $caReportedWrongly];
                                             }

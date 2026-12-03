@@ -780,7 +780,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 											<?php echo number_format($this->vlRange[$attributes['vl_assay']][$sample['sample_id']]['sd'], 2); ?>
 										</td>
 										<td style="vertical-align: middle;text-align: center;">
-											<?php echo number_format($sample['z_score'], 2); ?>
+											<?php echo (($sample['z_score'] ?? '') !== '' && $sample['z_score'] !== null) ? number_format((float) $sample['z_score'], 2) : 'N.A.'; ?>
 										</td>
 									<?php } ?>
 									<td style="vertical-align: middle;text-align: center;">
