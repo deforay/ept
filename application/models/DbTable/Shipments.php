@@ -4742,6 +4742,22 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
         }
     }
 
+    /**
+     * Response status for a response sent by the ePT app.
+     * ePT app 3.0.2 and older do not send Section2.data.responseStatus, so the
+     * status is derived from Section3.data.isPtTestNotPerformedRadio instead.
+     */
+    public static function apiResponseStatus(object $schemeData): string
+    {
+        $status = $schemeData->Section2->data->responseStatus ?? null;
+        if (is_scalar($status) && (string) $status !== '') {
+            return (string) $status;
+        }
+
+        $notTested = $schemeData->Section3->data->isPtTestNotPerformedRadio ?? null;
+        return $notTested === 'yes' ? 'nottested' : 'responded';
+    }
+
     public function saveShipmentByType($params, $dm)
     {
         /* Save shipments form details */
@@ -4813,7 +4829,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                     'shipment_receipt_date' => date('Y-m-d', strtotime($params['vlData']->Section2->data->testReceiptDate)),
                     'shipment_test_date' => date('Y-m-d', strtotime($params['vlData']->Section2->data->testDate)),
                     // "response_deadline"         => (isset($params['vlData']->Section2->data->responseDate) && trim($params['vlData']->Section2->data->responseDate) != '')?date('Y-m-d',strtotime($params['vlData']->Section2->data->responseDate)):date('Y-m-d'),
-                    'response_status' => (isset($params['vlData']->Section2->data->responseStatus) && !empty($params['vlData']->Section2->data->responseStatus)) ? $params['vlData']->Section2->data->responseStatus : null,
+                    'response_status' => self::apiResponseStatus($params['vlData']),
                     'attributes' => $attributes,
                     'shipment_test_report_date' => (isset($params['vlData']->Section2->data->responseDate) && trim($params['vlData']->Section2->data->responseDate) != '') ? date('Y-m-d H:i:s', strtotime($params['vlData']->Section2->data->responseDate)) : date('Y-m-d H:i:s'),
                     'supervisor_approval' => $params['vlData']->Section4->data->supervisorReviewSelected,
@@ -4906,7 +4922,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                     'shipment_test_date' => date('Y-m-d', strtotime($params['dtsData']->Section2->data->testingDate)),
                     'shipment_test_report_date' => (isset($params['dtsData']->Section2->data->responseDate) && trim($params['dtsData']->Section2->data->responseDate) != '') ? date('Y-m-d H:i:s', strtotime($params['dtsData']->Section2->data->responseDate)) : date('Y-m-d H:i:s'),
                     // "response_deadline"         => (isset($params['dtsData']->Section2->data->respDate) && trim($params['dtsData']->Section2->data->respDate) != '')?date('Y-m-d',strtotime($params['dtsData']->Section2->data->respDate)):date('Y-m-d'),
-                    'response_status' => (isset($params['dtsData']->Section2->data->responseStatus) && !empty($params['dtsData']->Section2->data->responseStatus)) ? $params['dtsData']->Section2->data->responseStatus : null,
+                    'response_status' => self::apiResponseStatus($params['dtsData']),
                     'attributes' => $attributes,
                     'supervisor_approval' => (isset($params['dtsData']->Section5->data->supervisorReviewSelected) && $params['dtsData']->Section5->data->supervisorReviewSelected != '') ? $params['dtsData']->Section5->data->supervisorReviewSelected : '',
                     'participant_supervisor' => (isset($params['dtsData']->Section5->data->approvalInputText) && $params['dtsData']->Section5->data->approvalInputText != '') ? $params['dtsData']->Section5->data->approvalInputText : '',
@@ -4986,7 +5002,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                     'shipment_test_date' => date('Y-m-d', strtotime($params['eidData']->Section2->data->testDate)),
                     'shipment_test_report_date' => (isset($params['eidData']->Section2->data->responseDate) && trim($params['eidData']->Section2->data->responseDate) != '') ? date('Y-m-d H:i:s', strtotime($params['eidData']->Section2->data->responseDate)) : date('Y-m-d H:i:s'),
                     // "response_deadline"         => (isset($params['eidData']->Section2->data->respDate) && trim($params['eidData']->Section2->data->respDate) != '')?date('Y-m-d',strtotime($params['eidData']->Section2->data->respDate)):date('Y-m-d'),
-                    'response_status' => (isset($params['eidData']->Section2->data->responseStatus) && !empty($params['eidData']->Section2->data->responseStatus)) ? $params['eidData']->Section2->data->responseStatus : null,
+                    'response_status' => self::apiResponseStatus($params['eidData']),
                     'attributes' => $attributes,
                     'supervisor_approval' => $params['eidData']->Section4->data->supervisorReviewSelected,
                     'participant_supervisor' => $params['eidData']->Section4->data->approvalInputText,
@@ -5075,7 +5091,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                 $data = [
                     'shipment_receipt_date' => date('Y-m-d', strtotime($params['recencyData']->Section2->data->testReceiptDate)),
                     'shipment_test_date' => date('Y-m-d', strtotime($params['recencyData']->Section2->data->testDate)),
-                    'response_status' => (isset($params['recencyData']->Section2->data->responseStatus) && !empty($params['recencyData']->Section2->data->responseStatus)) ? $params['recencyData']->Section2->data->responseStatus : null,
+                    'response_status' => self::apiResponseStatus($params['recencyData']),
                     'attributes' => $attributes,
                     'supervisor_approval' => $params['recencyData']->Section4->data->supervisorReviewSelected,
                     'participant_supervisor' => $params['recencyData']->Section4->data->approvalInputText,
@@ -5140,7 +5156,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                     'shipment_receipt_date' => date('Y-m-d', strtotime($params['covid19Data']->Section2->data->testReceiptDate)),
                     'shipment_test_date' => date('Y-m-d', strtotime($params['covid19Data']->Section2->data->testingDate)),
                     'shipment_test_report_date' => (isset($params['covid19Data']->Section2->data->responseDate) && trim($params['covid19Data']->Section2->data->responseDate) != '') ? date('Y-m-d H:i:s', strtotime($params['covid19Data']->Section2->data->responseDate)) : date('Y-m-d H:i:s'),
-                    'response_status' => (isset($params['covid19Data']->Section2->data->responseStatus) && !empty($params['covid19Data']->Section2->data->responseStatus)) ? $params['covid19Data']->Section2->data->responseStatus : null,
+                    'response_status' => self::apiResponseStatus($params['covid19Data']),
                     'attributes' => $attributes,
                     'supervisor_approval' => (isset($params['covid19Data']->Section6->data->supervisorReviewSelected) && $params['covid19Data']->Section6->data->supervisorReviewSelected != '') ? $params['covid19Data']->Section6->data->supervisorReviewSelected : '',
                     'participant_supervisor' => (isset($params['covid19Data']->Section6->data->approvalInputText) && $params['covid19Data']->Section6->data->approvalInputText != '') ? $params['covid19Data']->Section6->data->approvalInputText : '',
