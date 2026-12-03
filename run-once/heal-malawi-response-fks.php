@@ -24,6 +24,7 @@
 
 ini_set('memory_limit', '-1');
 require_once __DIR__ . '/../cli-bootstrap.php';
+require_once __DIR__ . '/../bin/lib/run-once-helpers.php';
 
 const TARGET_INSTANCE = 'malawi';
 
@@ -144,20 +145,5 @@ try {
         : "Done. Deleted {$deleted} orphan result row(s) and added {$added} foreign key(s).");
     exit(0);
 } catch (Throwable $e) {
-    if (isset($db) && $db instanceof Zend_Db_Adapter_Abstract) {
-        try {
-            $db->rollBack();
-        } catch (Throwable $ignored) {
-            // no open transaction
-        }
-    }
-    say('FAILED: ' . $e->getMessage());
-    if (class_exists('Pt_Commons_LoggerUtility')) {
-        Pt_Commons_LoggerUtility::logError('heal-malawi-response-fks failed', [
-            'error' => $e->getMessage(),
-            'file' => $e->getFile(),
-            'line' => $e->getLine(),
-        ]);
-    }
-    exit(1);
+    run_once_fail('malawi-fks', 'heal-malawi-response-fks', $e, isset($db) && $db instanceof Zend_Db_Adapter_Abstract ? $db : null);
 }
