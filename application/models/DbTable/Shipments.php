@@ -4758,6 +4758,24 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
         return $notTested === 'yes' ? 'nottested' : 'responded';
     }
 
+    /**
+     * A date sent by the ePT app, in $format.
+     * Returns null for a missing, empty or invalid date, and for any date on
+     * 1 January 1970: no PT date falls on that day, so such a value always
+     * comes from an earlier empty date that was saved as 1970-01-01.
+     */
+    public static function apiDate($value, string $format = 'Y-m-d'): ?string
+    {
+        if (!is_scalar($value)) {
+            return null;
+        }
+        $date = Pt_Commons_DateUtility::getDateTime((string) $value, 'Y-m-d');
+        if ($date === null || $date === '1970-01-01') {
+            return null;
+        }
+        return Pt_Commons_DateUtility::getDateTime((string) $value, $format);
+    }
+
     public function saveShipmentByType($params, $dm)
     {
         /* Save shipments form details */
@@ -4812,10 +4830,10 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                     $params['vlData']->Section2->data->assayExpDate = date('Y-m-d', strtotime($params['vlData']->Section2->data->assayExpDate));
                 }
                 $attributes = [
-                    'sample_rehydration_date' => date('Y-m-d', strtotime($params['vlData']->Section2->data->sampleRehydrationDate)),
+                    'sample_rehydration_date' => self::apiDate($params['vlData']->Section2->data->sampleRehydrationDate ?? null) ?? '',
                     'vl_assay' => (string) $params['vlData']->Section2->data->vlAssaySelected,
                     'assay_lot_number' => $params['vlData']->Section2->data->assayLotNumber,
-                    'assay_expiration_date' => date('Y-m-d', strtotime($params['vlData']->Section2->data->assayExpirationDate)),
+                    'assay_expiration_date' => self::apiDate($params['vlData']->Section2->data->assayExpirationDate ?? null) ?? '',
                     'specimen_volume' => $params['vlData']->Section2->data->specimenVolume,
                     // "uploaded_file" => $params['uploadedFilePath']
                 ];
@@ -4826,12 +4844,12 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
 
                 $attributes = json_encode($attributes);
                 $data = [
-                    'shipment_receipt_date' => date('Y-m-d', strtotime($params['vlData']->Section2->data->testReceiptDate)),
-                    'shipment_test_date' => date('Y-m-d', strtotime($params['vlData']->Section2->data->testDate)),
+                    'shipment_receipt_date' => self::apiDate($params['vlData']->Section2->data->testReceiptDate ?? null),
+                    'shipment_test_date' => self::apiDate($params['vlData']->Section2->data->testDate ?? null),
                     // "response_deadline"         => (isset($params['vlData']->Section2->data->responseDate) && trim($params['vlData']->Section2->data->responseDate) != '')?date('Y-m-d',strtotime($params['vlData']->Section2->data->responseDate)):date('Y-m-d'),
                     'response_status' => self::apiResponseStatus($params['vlData']),
                     'attributes' => $attributes,
-                    'shipment_test_report_date' => (isset($params['vlData']->Section2->data->responseDate) && trim($params['vlData']->Section2->data->responseDate) != '') ? date('Y-m-d H:i:s', strtotime($params['vlData']->Section2->data->responseDate)) : date('Y-m-d H:i:s'),
+                    'shipment_test_report_date' => self::apiDate($params['vlData']->Section2->data->responseDate ?? null, 'Y-m-d H:i:s') ?? date('Y-m-d H:i:s'),
                     'supervisor_approval' => $params['vlData']->Section4->data->supervisorReviewSelected,
                     'participant_supervisor' => $params['vlData']->Section4->data->approvalInputText,
                     'user_comment' => $params['vlData']->Section4->data->comments,
@@ -4857,7 +4875,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                 if (isset($dm['qc_access']) && $dm['qc_access'] == 'yes') {
                     $data['qc_done'] = $params['vlData']->Section2->data->qcData->qcRadioSelected;
                     if (isset($data['qc_done']) && trim($data['qc_done']) == 'yes') {
-                        $data['qc_date'] = (isset($params['vlData']->Section2->data->qcData->qcDate) && $params['vlData']->Section2->data->qcData->qcDate != '') ? date('Y-m-d', strtotime($params['vlData']->Section2->data->qcData->qcDate)) : '';
+                        $data['qc_date'] = self::apiDate($params['vlData']->Section2->data->qcData->qcDate ?? null);
                         $data['qc_done_by'] = (isset($params['vlData']->Section2->data->qcData->qcDoneBy) && $params['vlData']->Section2->data->qcData->qcDoneBy != '') ? $params['vlData']->Section2->data->qcData->qcDoneBy : '';
                         $data['qc_created_on'] = new Zend_Db_Expr('now()');
                     } else {
@@ -4907,7 +4925,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
             }
             if ($params['schemeType'] == 'dts') {
                 $displaySampleConditionFields = Pt_Commons_SchemeConfig::get('dts.displaySampleConditionFields');
-                $attributes['sample_rehydration_date'] = (isset($params['dtsData']->Section2->data->sampleRehydrationDate) && $params['dtsData']->Section2->data->sampleRehydrationDate != '') ? date('Y-m-d', strtotime($params['dtsData']->Section2->data->sampleRehydrationDate)) : '';
+                $attributes['sample_rehydration_date'] = self::apiDate($params['dtsData']->Section2->data->sampleRehydrationDate ?? null) ?? '';
                 $attributes['algorithm'] = (isset($params['dtsData']->Section2->data->algorithmUsedSelected) && $params['dtsData']->Section2->data->algorithmUsedSelected != '') ? $params['dtsData']->Section2->data->algorithmUsedSelected : '';
                 if ((isset($displaySampleConditionFields) && $displaySampleConditionFields == 'yes')) {
                     $attributes['condition_pt_samples'] = (isset($params['dtsData']->Section2->data->conditionOfPTSamples) && $params['dtsData']->Section2->data->conditionOfPTSamples != '') ? $params['dtsData']->Section2->data->conditionOfPTSamples : '';
@@ -4918,9 +4936,9 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                 $attributes = json_encode($attributes);
 
                 $data = [
-                    'shipment_receipt_date' => date('Y-m-d', strtotime($params['dtsData']->Section2->data->testReceiptDate)),
-                    'shipment_test_date' => date('Y-m-d', strtotime($params['dtsData']->Section2->data->testingDate)),
-                    'shipment_test_report_date' => (isset($params['dtsData']->Section2->data->responseDate) && trim($params['dtsData']->Section2->data->responseDate) != '') ? date('Y-m-d H:i:s', strtotime($params['dtsData']->Section2->data->responseDate)) : date('Y-m-d H:i:s'),
+                    'shipment_receipt_date' => self::apiDate($params['dtsData']->Section2->data->testReceiptDate ?? null),
+                    'shipment_test_date' => self::apiDate($params['dtsData']->Section2->data->testingDate ?? null),
+                    'shipment_test_report_date' => self::apiDate($params['dtsData']->Section2->data->responseDate ?? null, 'Y-m-d H:i:s') ?? date('Y-m-d H:i:s'),
                     // "response_deadline"         => (isset($params['dtsData']->Section2->data->respDate) && trim($params['dtsData']->Section2->data->respDate) != '')?date('Y-m-d',strtotime($params['dtsData']->Section2->data->respDate)):date('Y-m-d'),
                     'response_status' => self::apiResponseStatus($params['dtsData']),
                     'attributes' => $attributes,
@@ -4950,7 +4968,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                 if (isset($dm['qc_access']) && $dm['qc_access'] == 'yes') {
                     $data['qc_done'] = $params['dtsData']->Section2->data->qcData->qcRadioSelected;
                     if (isset($data['qc_done']) && trim($data['qc_done']) == 'yes') {
-                        $data['qc_date'] = (isset($params['dtsData']->Section2->data->qcData->qcDate) && $params['dtsData']->Section2->data->qcData->qcDate != '') ? date('Y-m-d', strtotime($params['dtsData']->Section2->data->qcData->qcDate)) : '';
+                        $data['qc_date'] = self::apiDate($params['dtsData']->Section2->data->qcData->qcDate ?? null);
                         $data['qc_done_by'] = (isset($params['dtsData']->Section2->data->qcData->qcDoneBy) && $params['dtsData']->Section2->data->qcData->qcDoneBy != '') ? $params['dtsData']->Section2->data->qcData->qcDoneBy : '';
                         $data['qc_created_on'] = new Zend_Db_Expr('now()');
                     } else {
@@ -4987,20 +5005,20 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
             }
             if ($params['schemeType'] == 'eid') {
                 $attributes = [
-                    'sample_rehydration_date' => date('Y-m-d', strtotime($params['eidData']->Section2->data->sampleRehydrationDate)),
+                    'sample_rehydration_date' => self::apiDate($params['eidData']->Section2->data->sampleRehydrationDate ?? null) ?? '',
                     'extraction_assay' => (isset($params['eidData']->Section2->data->extractionAssaySelected) && $params['eidData']->Section2->data->extractionAssaySelected != '') ? $params['eidData']->Section2->data->extractionAssaySelected : '',
                     'detection_assay' => (isset($params['eidData']->Section2->data->detectionAssaySelected) && $params['eidData']->Section2->data->detectionAssaySelected != '') ? $params['eidData']->Section2->data->detectionAssaySelected : '',
-                    'extraction_assay_expiry_date' => (isset($params['eidData']->Section2->data->extractionExpirationDate) && $params['eidData']->Section2->data->extractionExpirationDate != '') ? date('Y-m-d', strtotime($params['eidData']->Section2->data->extractionExpirationDate)) : '',
-                    'detection_assay_expiry_date' => (isset($params['eidData']->Section2->data->detectionExpirationDate) && $params['eidData']->Section2->data->detectionExpirationDate != '') ? date('Y-m-d', strtotime($params['eidData']->Section2->data->detectionExpirationDate)) : '',
+                    'extraction_assay_expiry_date' => self::apiDate($params['eidData']->Section2->data->extractionExpirationDate ?? null) ?? '',
+                    'detection_assay_expiry_date' => self::apiDate($params['eidData']->Section2->data->detectionExpirationDate ?? null) ?? '',
                     'extraction_assay_lot_no' => (isset($params['eidData']->Section2->data->extractionLotNumber) && $params['eidData']->Section2->data->extractionLotNumber != '') ? $params['eidData']->Section2->data->extractionLotNumber : '',
                     'detection_assay_lot_no' => (isset($params['eidData']->Section2->data->detectionLotNumber) && $params['eidData']->Section2->data->detectionLotNumber != '') ? $params['eidData']->Section2->data->detectionLotNumber : '',
                 ];
                 $attributes = json_encode($attributes);
 
                 $data = [
-                    'shipment_receipt_date' => date('Y-m-d', strtotime($params['eidData']->Section2->data->testReceiptDate)),
-                    'shipment_test_date' => date('Y-m-d', strtotime($params['eidData']->Section2->data->testDate)),
-                    'shipment_test_report_date' => (isset($params['eidData']->Section2->data->responseDate) && trim($params['eidData']->Section2->data->responseDate) != '') ? date('Y-m-d H:i:s', strtotime($params['eidData']->Section2->data->responseDate)) : date('Y-m-d H:i:s'),
+                    'shipment_receipt_date' => self::apiDate($params['eidData']->Section2->data->testReceiptDate ?? null),
+                    'shipment_test_date' => self::apiDate($params['eidData']->Section2->data->testDate ?? null),
+                    'shipment_test_report_date' => self::apiDate($params['eidData']->Section2->data->responseDate ?? null, 'Y-m-d H:i:s') ?? date('Y-m-d H:i:s'),
                     // "response_deadline"         => (isset($params['eidData']->Section2->data->respDate) && trim($params['eidData']->Section2->data->respDate) != '')?date('Y-m-d',strtotime($params['eidData']->Section2->data->respDate)):date('Y-m-d'),
                     'response_status' => self::apiResponseStatus($params['eidData']),
                     'attributes' => $attributes,
@@ -5018,7 +5036,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                 if (isset($dm['qc_access']) && $dm['qc_access'] == 'yes') {
                     $data['qc_done'] = $params['eidData']->Section2->data->qcData->qcRadioSelected;
                     if (isset($data['qc_done']) && trim($data['qc_done']) == 'yes') {
-                        $data['qc_date'] = date('Y-m-d', strtotime($params['eidData']->Section2->data->qcData->qcDate));
+                        $data['qc_date'] = self::apiDate($params['eidData']->Section2->data->qcData->qcDate ?? null);
                         $data['qc_done_by'] = trim($params['eidData']->Section2->data->qcData->qcDoneBy);
                         $data['qc_created_on'] = new Zend_Db_Expr('now()');
                     } else {
@@ -5081,16 +5099,16 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
             }
             if ($params['schemeType'] == 'recency') {
                 $attributes = [
-                    'sample_rehydration_date' => date('Y-m-d', strtotime($params['recencyData']->Section2->data->sampleRehydrationDate)),
+                    'sample_rehydration_date' => self::apiDate($params['recencyData']->Section2->data->sampleRehydrationDate ?? null) ?? '',
                     'recency_assay' => (isset($params['recencyData']->Section2->data->recencyAssaySelected) && $params['recencyData']->Section2->data->recencyAssaySelected != '') ? $params['recencyData']->Section2->data->recencyAssaySelected : '',
                     'recency_assay_lot_no' => (isset($params['recencyData']->Section2->data->recencyAssayLotNumber) && $params['recencyData']->Section2->data->recencyAssayLotNumber != '') ? $params['recencyData']->Section2->data->recencyAssayLotNumber : '',
-                    'recency_assay_expiry_date' => (isset($params['recencyData']->Section2->data->recencyAssayExpirayDate) && $params['recencyData']->Section2->data->recencyAssayExpirayDate != '') ? date('Y-m-d', strtotime($params['recencyData']->Section2->data->recencyAssayExpirayDate)) : '',
+                    'recency_assay_expiry_date' => self::apiDate($params['recencyData']->Section2->data->recencyAssayExpirayDate ?? null) ?? '',
                 ];
                 $attributes = json_encode($attributes);
 
                 $data = [
-                    'shipment_receipt_date' => date('Y-m-d', strtotime($params['recencyData']->Section2->data->testReceiptDate)),
-                    'shipment_test_date' => date('Y-m-d', strtotime($params['recencyData']->Section2->data->testDate)),
+                    'shipment_receipt_date' => self::apiDate($params['recencyData']->Section2->data->testReceiptDate ?? null),
+                    'shipment_test_date' => self::apiDate($params['recencyData']->Section2->data->testDate ?? null),
                     'response_status' => self::apiResponseStatus($params['recencyData']),
                     'attributes' => $attributes,
                     'supervisor_approval' => $params['recencyData']->Section4->data->supervisorReviewSelected,
@@ -5112,7 +5130,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                 if (isset($dm['qc_access']) && $dm['qc_access'] == 'yes') {
                     $data['qc_done'] = $params['recencyData']->Section2->data->qcData->qcRadioSelected;
                     if (isset($data['qc_done']) && trim($data['qc_done']) == 'yes') {
-                        $data['qc_date'] = date('Y-m-d', strtotime($params['recencyData']->Section2->data->qcData->qcDate));
+                        $data['qc_date'] = self::apiDate($params['recencyData']->Section2->data->qcData->qcDate ?? null);
                         $data['qc_done_by'] = trim($params['recencyData']->Section2->data->qcData->qcDoneBy);
                         $data['qc_created_on'] = new Zend_Db_Expr('now()');
                     } else {
@@ -5149,13 +5167,13 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                 return true;
             }
             if ($params['schemeType'] == 'covid19') {
-                $attributes['sample_rehydration_date'] = (isset($params['covid19Data']->Section2->data->sampleRehydrationDate) && $params['covid19Data']->Section2->data->sampleRehydrationDate != '') ? date('Y-m-d', strtotime($params['covid19Data']->Section2->data->sampleRehydrationDate)) : '';
+                $attributes['sample_rehydration_date'] = self::apiDate($params['covid19Data']->Section2->data->sampleRehydrationDate ?? null) ?? '';
                 $attributes = json_encode($attributes);
 
                 $data = [
-                    'shipment_receipt_date' => date('Y-m-d', strtotime($params['covid19Data']->Section2->data->testReceiptDate)),
-                    'shipment_test_date' => date('Y-m-d', strtotime($params['covid19Data']->Section2->data->testingDate)),
-                    'shipment_test_report_date' => (isset($params['covid19Data']->Section2->data->responseDate) && trim($params['covid19Data']->Section2->data->responseDate) != '') ? date('Y-m-d H:i:s', strtotime($params['covid19Data']->Section2->data->responseDate)) : date('Y-m-d H:i:s'),
+                    'shipment_receipt_date' => self::apiDate($params['covid19Data']->Section2->data->testReceiptDate ?? null),
+                    'shipment_test_date' => self::apiDate($params['covid19Data']->Section2->data->testingDate ?? null),
+                    'shipment_test_report_date' => self::apiDate($params['covid19Data']->Section2->data->responseDate ?? null, 'Y-m-d H:i:s') ?? date('Y-m-d H:i:s'),
                     'response_status' => self::apiResponseStatus($params['covid19Data']),
                     'attributes' => $attributes,
                     'supervisor_approval' => (isset($params['covid19Data']->Section6->data->supervisorReviewSelected) && $params['covid19Data']->Section6->data->supervisorReviewSelected != '') ? $params['covid19Data']->Section6->data->supervisorReviewSelected : '',
@@ -5173,7 +5191,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                 if (isset($dm['qc_access']) && $dm['qc_access'] == 'yes') {
                     $data['qc_done'] = $params['covid19Data']->Section2->data->qcData->qcRadioSelected;
                     if (isset($data['qc_done']) && trim($data['qc_done']) == 'yes') {
-                        $data['qc_date'] = (isset($params['covid19Data']->Section2->data->qcData->qcDate) && $params['covid19Data']->Section2->data->qcData->qcDate != '') ? date('Y-m-d', strtotime($params['covid19Data']->Section2->data->qcData->qcDate)) : '';
+                        $data['qc_date'] = self::apiDate($params['covid19Data']->Section2->data->qcData->qcDate ?? null);
                         $data['qc_done_by'] = (isset($params['covid19Data']->Section2->data->qcData->qcDoneBy) && $params['covid19Data']->Section2->data->qcData->qcDoneBy != '') ? $params['covid19Data']->Section2->data->qcData->qcDoneBy : '';
                         $data['qc_created_on'] = new Zend_Db_Expr('now()');
                     } else {
