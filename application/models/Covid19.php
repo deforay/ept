@@ -21,10 +21,12 @@ class Application_Model_Covid19
         $correctiveActions = $schemeService->getCovid19CorrectiveActions();
         $recommendedTesttypes = $schemeService->getRecommededCovid19TestTypes();
 
+        Application_Service_Evaluation::clearExclusions($shipmentResult);
+
         foreach ($shipmentResult as $shipment) {
             Pt_Commons_MiscUtility::updateHeartbeat('shipment', 'shipment_id', $shipmentId);
 
-            //$shipment['is_excluded'] = 'no'; // setting it as no by default. It will become 'yes' if some condition matches.
+            $shipment['is_excluded'] = 'no'; // clearExclusions() cleared the stored value. It becomes 'yes' if a condition below matches.
 
             $results = $schemeService->getCovid19Samples($shipmentId, $shipment['participant_id']);
 
@@ -432,6 +434,7 @@ class Application_Model_Covid19
                 $db->insert('covid19_shipment_corrective_action_map', array('shipment_map_id' => $shipment['map_id'], 'corrective_action_id' => $ca), "map_id = " . $shipment['map_id']);
             } */
 
+            Application_Service_Evaluation::saveExclusion($shipment);
             $counter++;
         }
 

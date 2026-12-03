@@ -32,6 +32,8 @@ class Application_Model_Eid
         $caScoreCriteria = 'Review your testing and reporting procedures, refer to your SOPs, and implement corrective measures to improve performance.';
         $caLateResponse = 'Ensure proficiency testing results are tested and submitted within the stipulated timeframe. Review your result submission workflow.';
 
+        Application_Service_Evaluation::clearExclusions($shipmentResult);
+
         foreach ($shipmentResult as $shipment) {
             Pt_Commons_MiscUtility::updateHeartbeat('shipment', 'shipment_id', $shipmentId);
 
@@ -177,6 +179,7 @@ class Application_Model_Eid
                 $db->update('shipment_participant_map', $normalUpdateData, ['map_id = ?' => $shipment['map_id']]);
             }
             //$counter++;
+            Application_Service_Evaluation::saveExclusion($shipment);
             $counter++;
         }
         // Participant scores are stored as a percentage, so the shipment's maximum is 100.
