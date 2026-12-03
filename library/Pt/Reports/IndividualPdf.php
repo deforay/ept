@@ -64,6 +64,9 @@ class Pt_Reports_IndividualPdf extends Pt_Reports_BasePdf
                     $this->Image($image_file, 10, 2, 25, 0, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
                 } elseif ($this->schemeType == 'vl' && $this->layout == 'myanmar') {
                     $this->Image($image_file, 10, 05, 22, 0, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
+                } elseif ($this->schemeType == 'vl') {
+                    // The VL header rule sits at y=30, so a tall logo is shrunk to stop just above it.
+                    $this->fitImage($image_file, 10, 8, 25, 21);
                 } else {
                     $this->Image($image_file, 10, 8, 25, 0, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
                 }
