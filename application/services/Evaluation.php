@@ -146,6 +146,50 @@ class Application_Service_Evaluation
     }
 
     /**
+     * Clears is_excluded on the participants about to be evaluated. Evaluation sets it
+     * again for each participant that is still excluded. Without this, a response that an
+     * earlier evaluation excluded stays excluded after it is scored, and reports show it
+     * as excluded. DTS, VL and TB clear it themselves. Call saveExclusion() for each
+     * participant after scoring it.
+     *
+     * Only the given rows change: an evaluation filtered by manual_override loads some
+     * participants of the shipment, and the others keep their state.
+     *
+     * @param array $shipmentResult the shipment_participant_map rows being evaluated
+     */
+    public static function clearExclusions(array $shipmentResult): void
+    {
+        $mapIds = array_values(array_filter(array_column($shipmentResult, 'map_id')));
+        if (empty($mapIds)) {
+            return;
+        }
+        Zend_Db_Table_Abstract::getDefaultAdapter()->update(
+            'shipment_participant_map',
+            ['is_excluded' => 'no'],
+            ['map_id IN (?)' => $mapIds]
+        );
+    }
+
+    /**
+     * Saves the exclusion that evaluation decided for one participant. Some write paths
+     * in the evaluators leave is_excluded out, such as the manual-override path, so this
+     * runs once at the end of each participant, after clearExclusions().
+     *
+     * @param array $shipment the shipment_participant_map row, with is_excluded as evaluated
+     */
+    public static function saveExclusion(array $shipment): void
+    {
+        if (empty($shipment['map_id'])) {
+            return;
+        }
+        Zend_Db_Table_Abstract::getDefaultAdapter()->update(
+            'shipment_participant_map',
+            ['is_excluded' => ($shipment['is_excluded'] ?? 'no') === 'yes' ? 'yes' : 'no'],
+            ['map_id = ?' => $shipment['map_id']]
+        );
+    }
+
+    /**
      * Common "not a valid scored response" guard for scheme evaluate() loops.
      *
      * A participant who did not produce an on-time, testable response cannot pass or

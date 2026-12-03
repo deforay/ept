@@ -35,6 +35,8 @@ class Application_Model_Recency
         $recencyDocumentationScore = Pt_Commons_SchemeConfig::get('recency.documentationScore') ?? 10;
         $recencyPassPercentage = Pt_Commons_SchemeConfig::get('recency.passPercentage') ?? 100;
 
+        Application_Service_Evaluation::clearExclusions($shipmentResult);
+
         foreach ($shipmentResult as $shipment) {
             Pt_Commons_MiscUtility::updateHeartbeat('shipment', 'shipment_id', $shipmentId);
             $shipment['is_excluded'] = 'no'; // setting it as no by default. It will become 'yes' if some condition matches.
@@ -224,11 +226,14 @@ class Application_Model_Recency
                 }
                 //$counter++;
             } else {
+                // Not scored, because it came after the deadline: exclude it, as custom tests do.
+                $shipment['is_excluded'] = 'yes';
                 $failureReason = [
                     'warning' => 'Response was submitted after the last response date.',
                 ];
                 $this->db->update('shipment_participant_map', ['failure_reason' => json_encode($failureReason)], ['map_id = ?' => $shipment['map_id']]);
             }
+            Application_Service_Evaluation::saveExclusion($shipment);
             $counter++;
         }
 

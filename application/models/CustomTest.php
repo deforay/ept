@@ -89,6 +89,8 @@ class Application_Model_CustomTest
 
         $this->updateEqualSampleScores($shipmentId);
 
+        Application_Service_Evaluation::clearExclusions($shipmentResult);
+
         foreach ($shipmentResult as $shipment) {
             Pt_Commons_MiscUtility::updateHeartbeat('shipment', 'shipment_id', $shipmentId);
             $recommendedTestkits = $this->getRecommededGenericTestkits($shipment['scheme_type']);
@@ -351,6 +353,7 @@ class Application_Model_CustomTest
                     'response_status' => 'late',
                 ], ['map_id = ?' => $shipment['map_id']]);
             }
+            Application_Service_Evaluation::saveExclusion($shipment);
             $counter++;
         }
         // Participant scores are stored as a percentage, so the shipment's maximum is 100.
