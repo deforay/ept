@@ -1,245 +1,114 @@
 <?php
 
-# ========================================================================#
-#
-#  Author:    Jarrod Oberto
-#  Version:	 1.0
-#  Date:      17-Jan-10
-#  Purpose:   Resizes and saves image
-#  Requires : Requires PHP5, GD library.
-#  Usage Example:
-#                     include("classes/resize_class.php");
-#                     $resizeObj = new resize('images/cars/large/input.jpg');
-#                     $resizeObj -> resizeImage(150, 100, 0);
-#                     $resizeObj -> saveImage('images/cars/large/output.jpg', 100);
-#
-#
-# ========================================================================#
-
-class Pt_Commons_ImageResize
+/**
+ * Shrinks an image file so it fits inside a box, keeping its proportions.
+ *
+ *   $image = new Pt_Commons_ImageResize($path);
+ *   $image->resizeImage(300, 300);
+ *   $image->saveImage($path);
+ *
+ * An image already inside the box is never enlarged, and saving it to its own
+ * path leaves the file untouched. Reads and writes JPG, PNG, GIF and WebP with
+ * GD. PNG, GIF and WebP keep their transparency.
+ */
+final class Pt_Commons_ImageResize
 {
-    // *** Class variables
-    private $image;
-    private $width;
-    private $height;
-    private $imageResized;
+    private GdImage $image;
+    private ?GdImage $resized = null;
+    private int $type;
 
-    public function __construct($fileName)
+    public function __construct(private string $fileName)
     {
-        // *** Open up the file
-        $this->image = $this->openImage($fileName);
-
-        // *** Get width and height
-        $this->width = imagesx($this->image);
-        $this->height = imagesy($this->image);
-    }
-
-    ## --------------------------------------------------------
-
-    private function openImage($file)
-    {
-        // *** Get extension
-        $extension = strtolower(strrchr($file, '.'));
-
-        switch ($extension) {
-            case '.jpg':
-            case '.jpeg':
-                $img = @imagecreatefromjpeg($file);
-                break;
-            case '.gif':
-                $img = @imagecreatefromgif($file);
-                break;
-            case '.png':
-                $img = @imagecreatefrompng($file);
-                break;
-            default:
-                $img = false;
-                break;
+        $info = is_file($fileName) ? getimagesize($fileName) : false;
+        $image = match ($info[2] ?? null) {
+            IMAGETYPE_JPEG => imagecreatefromjpeg($fileName),
+            IMAGETYPE_PNG => imagecreatefrompng($fileName),
+            IMAGETYPE_GIF => imagecreatefromgif($fileName),
+            IMAGETYPE_WEBP => imagecreatefromwebp($fileName),
+            default => false,
+        };
+        if ($image === false) {
+            throw new InvalidArgumentException('Not a readable JPG, PNG, GIF or WebP image: ' . basename($fileName));
         }
-        return $img;
+        // A GIF loads as a palette image, whose transparent colour resampling
+        // would lose. As true colour, that colour becomes alpha.
+        imagepalettetotruecolor($image);
+        $this->image = $image;
+        $this->type = (int) $info[2];
     }
 
-    ## --------------------------------------------------------
-
-    public function resizeImage($newWidth, $newHeight, $option = 'auto')
+    /** Shrinks the image to fit inside $maxWidth by $maxHeight pixels. */
+    public function resizeImage(int $maxWidth, int $maxHeight): void
     {
-        // *** Get optimal width and height - based on $option
-        $optionArray = $this->getDimensions($newWidth, $newHeight, $option);
-
-        $optimalWidth = $optionArray['optimalWidth'];
-        $optimalHeight = $optionArray['optimalHeight'];
-
-        // *** Resample - create image canvas of x, y size
-        $this->imageResized = imagecreatetruecolor($optimalWidth, $optimalHeight);
-        if (imagetypes() & IMG_PNG) {
-            imagesavealpha($this->imageResized, true);
-            imagealphablending($this->imageResized, false);
+        $width = imagesx($this->image);
+        $height = imagesy($this->image);
+        $scale = min($maxWidth / $width, $maxHeight / $height);
+        if ($scale >= 1) {
+            $this->resized = null;
+            return;
         }
-        imagecopyresampled($this->imageResized, $this->image, 0, 0, 0, 0, $optimalWidth, $optimalHeight, $this->width, $this->height);
 
-        // *** if option is 'crop', then crop too
-        if ($option == 'crop') {
-            $this->crop($optimalWidth, $optimalHeight, $newWidth, $newHeight);
+        $newWidth = max(1, (int) round($width * $scale));
+        $newHeight = max(1, (int) round($height * $scale));
+        $resized = imagecreatetruecolor($newWidth, $newHeight);
+        if ($this->type !== IMAGETYPE_JPEG) {
+            imagealphablending($resized, false);
+            imagesavealpha($resized, true);
+            imagefill($resized, 0, 0, imagecolorallocatealpha($resized, 0, 0, 0, 127));
+        }
+        imagecopyresampled($resized, $this->image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+        $this->resized = $resized;
+    }
+
+    /** Writes the image in its original format. $quality runs from 0 to 100. */
+    public function saveImage(string $savePath, int $quality = 100): void
+    {
+        if ($this->resized === null) {
+            if ($savePath !== $this->fileName) {
+                copy($this->fileName, $savePath);
+            }
+            return;
+        }
+
+        $quality = max(0, min(100, $quality));
+        $saved = match ($this->type) {
+            IMAGETYPE_JPEG => imagejpeg($this->resized, $savePath, $quality),
+            IMAGETYPE_PNG => imagepng($this->resized, $savePath, 9 - (int) round($quality / 100 * 9)),
+            IMAGETYPE_GIF => $this->saveGif($savePath),
+            IMAGETYPE_WEBP => imagewebp($this->resized, $savePath, $quality),
+            default => false,
+        };
+        if ($saved === false) {
+            throw new RuntimeException('Could not save the resized image: ' . basename($savePath));
         }
     }
 
-    ## --------------------------------------------------------
-
-    private function getDimensions($newWidth, $newHeight, $option)
+    /**
+     * GIF has one transparent colour and no alpha channel. Mostly see-through
+     * pixels are painted in a key colour before the palette conversion, which
+     * drops alpha, and that colour is then marked transparent.
+     */
+    private function saveGif(string $savePath): bool
     {
-
-        if ($newHeight > $this->height && $newWidth > $this->width) {
-            return ['optimalWidth' => $this->width, 'optimalHeight' => $this->height];
+        $gif = $this->resized;
+        if ($gif === null) {
+            return false;
         }
-        switch ($option) {
-            case 'exact':
-                $optimalWidth = $newWidth;
-                $optimalHeight = $newHeight;
-                break;
-            case 'portrait':
-                $optimalWidth = $this->getSizeByFixedHeight($newHeight);
-                $optimalHeight = $newHeight;
-                break;
-            case 'landscape':
-                $optimalWidth = $newWidth;
-                $optimalHeight = $this->getSizeByFixedWidth($newWidth);
-                break;
-            case 'auto':
-                $optionArray = $this->getSizeByAuto($newWidth, $newHeight);
-                $optimalWidth = $optionArray['optimalWidth'];
-                $optimalHeight = $optionArray['optimalHeight'];
-                break;
-            case 'crop':
-                $optionArray = $this->getOptimalCrop($newWidth, $newHeight);
-                $optimalWidth = $optionArray['optimalWidth'];
-                $optimalHeight = $optionArray['optimalHeight'];
-                break;
-        }
-        return ['optimalWidth' => $optimalWidth, 'optimalHeight' => $optimalHeight];
-    }
-
-    ## --------------------------------------------------------
-
-    private function getSizeByFixedHeight($newHeight)
-    {
-        $ratio = $this->width / $this->height;
-        $newWidth = $newHeight * $ratio;
-        return $newWidth;
-    }
-
-    private function getSizeByFixedWidth($newWidth)
-    {
-        $ratio = $this->height / $this->width;
-        $newHeight = $newWidth * $ratio;
-        return $newHeight;
-    }
-
-    private function getSizeByAuto($newWidth, $newHeight)
-    {
-        if ($this->height < $this->width) {
-            // *** Image to be resized is wider (landscape)
-            $optimalWidth = $newWidth;
-            $optimalHeight = $this->getSizeByFixedWidth($newWidth);
-        } elseif ($this->height > $this->width) {
-            // *** Image to be resized is taller (portrait)
-            $optimalWidth = $this->getSizeByFixedHeight($newHeight);
-            $optimalHeight = $newHeight;
-        } else {
-            // *** Image to be resizerd is a square
-            if ($newHeight < $newWidth) {
-                $optimalWidth = $newWidth;
-                $optimalHeight = $this->getSizeByFixedWidth($newWidth);
-            } elseif ($newHeight > $newWidth) {
-                $optimalWidth = $this->getSizeByFixedHeight($newHeight);
-                $optimalHeight = $newHeight;
-            } else {
-                // *** Sqaure being resized to a square
-                $optimalWidth = $newWidth;
-                $optimalHeight = $newHeight;
+        $key = imagecolorallocate($gif, 255, 0, 255);
+        $hasTransparency = false;
+        for ($x = 0, $width = imagesx($gif); $x < $width; $x++) {
+            for ($y = 0, $height = imagesy($gif); $y < $height; $y++) {
+                if ((imagecolorat($gif, $x, $y) >> 24) >= 64) {
+                    imagesetpixel($gif, $x, $y, (int) $key);
+                    $hasTransparency = true;
+                }
             }
         }
-
-        return ['optimalWidth' => $optimalWidth, 'optimalHeight' => $optimalHeight];
-    }
-
-    ## --------------------------------------------------------
-
-    private function getOptimalCrop($newWidth, $newHeight)
-    {
-
-        $heightRatio = $this->height / $newHeight;
-        $widthRatio = $this->width / $newWidth;
-
-        if ($heightRatio < $widthRatio) {
-            $optimalRatio = $heightRatio;
-        } else {
-            $optimalRatio = $widthRatio;
+        imagetruecolortopalette($gif, false, 255);
+        if ($hasTransparency) {
+            // The conversion can shift the key colour slightly, so take the nearest entry.
+            imagecolortransparent($gif, imagecolorclosest($gif, 255, 0, 255));
         }
-
-        $optimalHeight = $this->height / $optimalRatio;
-        $optimalWidth = $this->width / $optimalRatio;
-
-        return ['optimalWidth' => $optimalWidth, 'optimalHeight' => $optimalHeight];
+        return imagegif($gif, $savePath);
     }
-
-    ## --------------------------------------------------------
-
-    private function crop($optimalWidth, $optimalHeight, $newWidth, $newHeight)
-    {
-        // *** Find center - this will be used for the crop
-        $cropStartX = ($optimalWidth / 2) - ($newWidth / 2);
-        $cropStartY = ($optimalHeight / 2) - ($newHeight / 2);
-
-        $crop = $this->imageResized;
-        //imagedestroy($this->imageResized);
-        // *** Now crop from center to exact requested size
-        $this->imageResized = imagecreatetruecolor($newWidth, $newHeight);
-        imagecopyresampled($this->imageResized, $crop, 0, 0, $cropStartX, $cropStartY, $newWidth, $newHeight, $newWidth, $newHeight);
-    }
-
-    ## --------------------------------------------------------
-
-    public function saveImage($savePath, $imageQuality = '100')
-    {
-        // *** Get extension
-        $extension = strrchr($savePath, '.');
-        $extension = strtolower($extension);
-
-        switch ($extension) {
-            case '.jpg':
-            case '.jpeg':
-                if (imagetypes() & IMG_JPG) {
-                    imagejpeg($this->imageResized, $savePath, $imageQuality);
-                }
-                break;
-
-            case '.gif':
-                if (imagetypes() & IMG_GIF) {
-                    imagegif($this->imageResized, $savePath);
-                }
-                break;
-
-            case '.png':
-                // *** Scale quality from 0-100 to 0-9
-                $scaleQuality = round(($imageQuality / 100) * 9);
-
-                // *** Invert quality setting as 0 is best, not 9
-                $invertScaleQuality = 9 - $scaleQuality;
-
-                if (imagetypes() & IMG_PNG) {
-                    imagepng($this->imageResized, $savePath, $invertScaleQuality);
-                }
-                break;
-
-                // ... etc
-
-            default:
-                // *** No extension - No save.
-                break;
-        }
-
-        imagedestroy($this->imageResized);
-    }
-
-    ## --------------------------------------------------------
 }

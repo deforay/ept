@@ -218,13 +218,14 @@ class Application_Model_DbTable_GlobalConfig extends Zend_Db_Table_Abstract
         $data = ['value' => $params['content']];
         $before = $this->auditSnapshot(self::CONTEXT_REPORT);
 
-        // The report logo is resized after upload; the resizer reads JPG, PNG and GIF.
+        // A large report logo is shrunk to fit 300 by 300 pixels after upload.
         $logoFolder = UPLOAD_PATH . DIRECTORY_SEPARATOR . 'logo';
         $imageName = Pt_Commons_Upload::store(Pt_Commons_Upload::fromFiles('logo_image'), $logoFolder, ['jpg', 'jpeg', 'png', 'gif'], 'logo_example');
         if ($imageName !== null) {
-            $resizeObj = new Pt_Commons_ImageResize($logoFolder . DIRECTORY_SEPARATOR . $imageName);
-            $resizeObj->resizeImage(300, 300, 'auto');
-            $resizeObj->saveImage($logoFolder . DIRECTORY_SEPARATOR . $imageName, 100);
+            $logoPath = $logoFolder . DIRECTORY_SEPARATOR . $imageName;
+            $resizeObj = new Pt_Commons_ImageResize($logoPath);
+            $resizeObj->resizeImage(300, 300);
+            $resizeObj->saveImage($logoPath);
             $this->update(['value' => $imageName], $this->reportRow('logo'));
         }
         if (isset($params['reportLayout']) && !empty($params['reportLayout'])) {

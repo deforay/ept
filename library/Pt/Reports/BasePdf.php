@@ -49,6 +49,31 @@ class Pt_Reports_BasePdf extends TCPDF
     private ?string $cleanedHtml = null;
 
     /**
+     * Draws an image as large as fits in a $maxW by $maxH box (in mm), keeping
+     * its proportions, with the box's top-left corner at $x, $y. An image that
+     * already fits at full width gets the same size as Image() with height 0.
+     * If the file has no readable pixel size, the image is drawn at full width
+     * as before. Returns the drawn height in mm.
+     */
+    public function fitImage(string $file, float $x, float $y, float $maxW, float $maxH): float
+    {
+        $size = is_file($file) ? getimagesize($file) : false;
+        if ($size === false || $size[0] <= 0 || $size[1] <= 0) {
+            $this->Image($file, $x, $y, $maxW, 0, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
+            return $this->getImageRBY() - $y;
+        }
+
+        $w = $maxW;
+        $h = $maxW * $size[1] / $size[0];
+        if ($h > $maxH) {
+            $h = $maxH;
+            $w = $maxH * $size[0] / $size[1];
+        }
+        $this->Image($file, $x, $y, $w, $h, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
+        return $h;
+    }
+
+    /**
      * Parameters as loose as TCPDF's own, since layouts pass 0 and 1 for flags.
      *
      * @param mixed $html
