@@ -118,7 +118,7 @@ Réunissez tous ces éléments avant de commencer.
 
 #### Le nouveau serveur {#the-new-server}
 
-1. Une installation neuve d'Ubuntu 26.04 LTS, sans aucun autre logiciel installé. L'installation d'ePT installe elle-même Apache, MySQL 8 et PHP 8.4.
+1. Une installation neuve d'Ubuntu 26.04 LTS, sans aucun autre logiciel installé. L'installation d'ePT installe elle-même Apache, MySQL 8 et PHP 8.5.
 2. Au moins 2 Go de RAM si ePT est la seule application du serveur. 4 Go, c'est mieux.
 3. Au moins 50 Go d'espace disque.
 4. Un accès à Internet. L'installation télécharge des paquets et ePT depuis GitHub.
