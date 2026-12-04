@@ -23,7 +23,7 @@ Read [About ePT](https://deforay.github.io/ept/about-ept/) for the longer versio
 
 ### Ubuntu server
 
-For a server that runs real PT rounds. Use Ubuntu 26.04 LTS. Existing servers on Ubuntu 22.04 or 24.04 LTS keep receiving updates. The script installs Apache, PHP 8.4 (8.4.27 or later), MySQL 8, and Node.js, sets up the cron scheduler, and can issue a Let's Encrypt certificate if the machine has a public domain.
+For a server that runs real PT rounds. Use Ubuntu 26.04 LTS. Existing servers on Ubuntu 22.04 or 24.04 LTS keep receiving updates. The script installs Apache, PHP, MySQL 8, and Node.js. On Ubuntu 26.04 it installs PHP 8.5, and on older releases PHP 8.4.27 or later. It also sets up the cron scheduler and can issue a Let's Encrypt certificate if the machine has a public domain.
 
 ```bash
 cd ~
