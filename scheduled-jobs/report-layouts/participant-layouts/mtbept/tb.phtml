@@ -15,7 +15,10 @@ if (!empty($resultArray['shipment'])) {
     foreach ($resultArray['shipment'] as $result) {
 
         $shipmentAttributes = Pt_Commons_JsonUtility::safeDecode($result['shipment_attributes']);
-        $effectiveDate = (isset($shipmentAttributes['effectiveDate']) && !empty($shipmentAttributes['effectiveDate'])) ? $shipmentAttributes['effectiveDate'] : 'October 2025';
+        // FRM-000214-ILB revision approved in the CDC quality management portal.
+        // Fixed here, like the form number: the summary and individual forms carry
+        // different effective dates, so the shared shipment attribute cannot hold both.
+        $effectiveDate = 'January 2026';
         $formVersion = 'FRM-000214-ILB';
         if (!file_exists($reportsPath . DIRECTORY_SEPARATOR . $result['shipment_code']) && !is_dir($reportsPath . DIRECTORY_SEPARATOR . $result['shipment_code'])) {
             mkdir($reportsPath . DIRECTORY_SEPARATOR . $result['shipment_code']);
