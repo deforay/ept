@@ -8,7 +8,10 @@ MtJpGraph::load(['bar', 'line', 'pie'], true);
 if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
     $shipmentAttributes = Pt_Commons_JsonUtility::safeDecode($resultArray['shipment']['shipment_attributes']);
     $tbTestType = (isset($shipmentAttributes['tb_test_type']) && !empty($shipmentAttributes['tb_test_type'])) ? $shipmentAttributes['tb_test_type'] : 'molecular';
-    $effectiveDate = (isset($shipmentAttributes['effectiveDate']) && !empty($shipmentAttributes['effectiveDate'])) ? $shipmentAttributes['effectiveDate'] : 'October 2025';
+    // FRM-000215-ILB revision approved in the CDC quality management portal.
+    // Fixed here, like the form number: the summary and individual forms carry
+    // different effective dates, so the shared shipment attribute cannot hold both.
+    $effectiveDate = 'February 2026';
     $formVersion = 'FRM-000215-ILB';
     if (!file_exists($reportsPath . DIRECTORY_SEPARATOR . $resultArray['shipment']['shipment_code']) && !is_dir($reportsPath . DIRECTORY_SEPARATOR . $resultArray['shipment']['shipment_code'])) {
         mkdir($reportsPath . DIRECTORY_SEPARATOR . $resultArray['shipment']['shipment_code']);
@@ -514,13 +517,13 @@ if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
             $sampleIndexMtbRif++;
         }
 
-        // Legend - Three colored indicators for Probe A (single line)
-        $panelPerformanceMtbRifSvg .= '    <rect width="7" height="7" x="35" y="278" fill="#156082" />';
-        $panelPerformanceMtbRifSvg .= '    <text x="45" y="285" style="fill:#666666;font-family:helvetica;font-size:5pt">Expected (Validation) Mean for Probe A</text>';
-        $panelPerformanceMtbRifSvg .= '    <rect width="7" height="7" x="165" y="278" fill="#C00000" />';
-        $panelPerformanceMtbRifSvg .= '    <text x="175" y="285" style="fill:#666666;font-family:helvetica;font-size:5pt">Field Testing Mean for Probe A</text>';
-        $panelPerformanceMtbRifSvg .= '    <rect width="7" height="7" x="275" y="278" fill="#196B24" />';
-        $panelPerformanceMtbRifSvg .= '    <text x="285" y="285" style="fill:#666666;font-family:helvetica;font-size:5pt">Expected (Stability) Mean for Probe A</text>';
+        // Legend - Three colored indicators for Probe A (stacked vertically, as on the Ultra chart)
+        $panelPerformanceMtbRifSvg .= '    <rect width="7" height="7" x="35" y="273" fill="#156082" />';
+        $panelPerformanceMtbRifSvg .= '    <text x="45" y="280" style="fill:#666666;font-family:helvetica;font-size:5.5pt">Expected (Validation Testing) Mean for Probe A</text>';
+        $panelPerformanceMtbRifSvg .= '    <rect width="7" height="7" x="35" y="282" fill="#C00000" />';
+        $panelPerformanceMtbRifSvg .= '    <text x="45" y="289" style="fill:#666666;font-family:helvetica;font-size:5.5pt">Field Testing Mean for Probe A</text>';
+        $panelPerformanceMtbRifSvg .= '    <rect width="7" height="7" x="35" y="291" fill="#196B24" />';
+        $panelPerformanceMtbRifSvg .= '    <text x="45" y="298" style="fill:#666666;font-family:helvetica;font-size:5.5pt">Expected (Stability Testing) Mean for Probe A</text>';
         $panelPerformanceMtbRifSvg .= '</svg>';
 
         if ($assayName && $tbTestType != 'microscopy') {
