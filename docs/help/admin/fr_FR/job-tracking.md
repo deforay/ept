@@ -44,12 +44,13 @@ L'effet d'**Annuler** dépend de la tâche :
 
 Les pages **Évaluer**, **Générer les rapports** et **Finaliser**
 offrent la même commande. Une expédition dont une tâche est en cours
-affiche **Annuler** ou **Arrêter** dans sa colonne Actions. Une
-évaluation en cours n'affiche ni l'un ni l'autre.
+affiche **Annuler** ou **Arrêter** sous son état, dans la colonne
+**État de l'expédition**. Une évaluation en cours n'affiche ni l'un
+ni l'autre.
 
-Si la tâche a démarré ou s'est terminée avant votre confirmation,
-ePT ne change rien et vous le signale. Vérifiez le statut de
-l'expédition.
+Si la tâche a démarré, s'est terminée ou a été remplacée avant votre
+confirmation, ePT ne change rien et vous le signale. Vérifiez le
+statut de l'expédition, puis réessayez.
 
 ## Tâches qui s'arrêtent d'elles-mêmes
 

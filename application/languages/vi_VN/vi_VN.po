@@ -31052,3 +31052,6 @@ msgstr "Hai loại đăng ký trong ePT và cách thực hiện từng loại"
 #~ msgstr ""
 #~ "Báo cáo của vòng ngoại kiểm này đang được tạo. Hãy đợi đến khi hoàn tất, "
 #~ "rồi tạo lại nếu bạn đã thay đổi điều gì."
+
+msgid "The job changed since the page loaded. Check the shipment status, then try again."
+msgstr "Công việc đã thay đổi kể từ khi tải trang. Hãy kiểm tra trạng thái vòng ngoại kiểm, rồi thử lại."

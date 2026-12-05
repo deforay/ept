@@ -132,7 +132,18 @@ class Admin_EvaluateController extends Zend_Controller_Action
             return;
         }
         $shipmentId = (int) base64_decode((string) $this->_getParam('sid'));
-        $this->_helper->json((new Application_Service_Evaluation())->cancelShipmentJob($shipmentId));
+        // The job the confirmed question was about. The Cancel and Stop buttons always
+        // send it. The service refuses when the active job is a different one.
+        $expected = null;
+        if ($this->hasParam('kind')) {
+            $expected = [
+                'kind' => (string) $this->_getParam('kind'),
+                'id' => (int) $this->_getParam('jobId'),
+                'state' => (string) $this->_getParam('state'),
+                'run' => (string) $this->_getParam('run'),
+            ];
+        }
+        $this->_helper->json((new Application_Service_Evaluation())->cancelShipmentJob($shipmentId, $expected));
     }
 
     public function shipmentAction()

@@ -4425,9 +4425,11 @@ class Application_Service_Evaluation
      * The evaluation or report job that is queued or running for a shipment.
      * A running job wins over a queued one.
      *
-     * @return array{kind: string, state: string, id: int, reportType: string}|null
-     *   kind is 'evaluation' or 'reports', state is 'queued' or 'running', and
-     *   reportType is 'generateReport' or 'finalized' for report jobs
+     * @return array{kind: string, state: string, id: int, reportType: string, run: string}|null
+     *   kind is 'evaluation' or 'reports', state is 'queued' or 'running',
+     *   reportType is 'generateReport' or 'finalized' for report jobs, and run is
+     *   the job's requested_on, which tells one run of a reused report row from
+     *   the next
      */
     public static function activeShipmentJob(int $shipmentId): ?array
     {
@@ -4440,7 +4442,7 @@ class Application_Service_Evaluation
         // Generating and finalizing runs have a heartbeat, and reset-stale-jobs.php
         // fails a run that stops beating, so those need no age limit.
         $report = $db->fetchRow(
-            $db->select()->from('queue_report_generation', ['id', 'report_type', 'status'])
+            $db->select()->from('queue_report_generation', ['id', 'report_type', 'status', 'requested_on'])
                 ->where('shipment_id = ?', $shipmentId)
                 ->where("status IN ('generating', 'finalizing') OR (status = 'pending' AND requested_on > NOW() - INTERVAL $hours HOUR)")
                 ->order(new Zend_Db_Expr("status = 'pending'"))
@@ -4451,7 +4453,7 @@ class Application_Service_Evaluation
         // ScheduledJobs::scheduleEvaluation() writes the id through escapeshellarg().
         // Older rows have it bare.
         $evaluation = $db->fetchRow(
-            $db->select()->from('scheduled_jobs', ['job_id', 'status'])
+            $db->select()->from('scheduled_jobs', ['job_id', 'status', 'requested_on'])
                 ->where('job IN (?)', [
                     'evaluate-shipments.php -s ' . escapeshellarg((string) $shipmentId),
                     'evaluate-shipments.php -s ' . $shipmentId,
@@ -4469,6 +4471,7 @@ class Application_Service_Evaluation
                 'state' => $evaluation['status'] === 'processing' ? 'running' : 'queued',
                 'id' => (int) $evaluation['job_id'],
                 'reportType' => '',
+                'run' => (string) $evaluation['requested_on'],
             ];
         }
         if ($report) {
@@ -4477,6 +4480,9 @@ class Application_Service_Evaluation
                 'state' => $report['status'] === 'pending' ? 'queued' : 'running',
                 'id' => (int) $report['id'],
                 'reportType' => (string) $report['report_type'],
+                // A shipment reuses one report row per report type, and each request
+                // resets requested_on. It tells one run in the row from the next.
+                'run' => (string) $report['requested_on'],
             ];
         }
         usort($jobs, static fn (array $a, array $b): int => ($a['state'] === 'running' ? 0 : 1) <=> ($b['state'] === 'running' ? 0 : 1));
@@ -4544,11 +4550,17 @@ class Application_Service_Evaluation
      *
      * @return array{ok: bool, message: string}
      */
-    public function cancelShipmentJob(int $shipmentId): array
+    public function cancelShipmentJob(int $shipmentId, ?array $expected = null): array
     {
         $job = self::activeShipmentJob($shipmentId);
         if ($job === null) {
             return ['ok' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('Nothing is queued or running for this shipment.')];
+        }
+        // The admin confirmed a question about one job. If another job replaced it,
+        // or it started since the page drew the button, refuse: the question no
+        // longer describes what would be cancelled.
+        if ($expected !== null && ($expected['kind'] !== $job['kind'] || $expected['id'] !== $job['id'] || $expected['state'] !== $job['state'] || $expected['run'] !== $job['run'])) {
+            return ['ok' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('The job changed since the page loaded. Check the shipment status, then try again.')];
         }
         if ($job['kind'] === 'evaluation' && $job['state'] === 'running') {
             return ['ok' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('You cannot stop an evaluation that has started. Wait until it finishes.')];
@@ -4594,10 +4606,13 @@ class Application_Service_Evaluation
                 'last_updated_on' => new Zend_Db_Expr('NOW()'),
                 'completed_at' => new Zend_Db_Expr('NOW()'),
                 'last_heartbeat' => null,
-            ], [
+            ], array_filter([
                 'id = ?' => $job['id'],
-                "status IN ('pending', 'generating', 'finalizing')",
-            ]);
+                // Only the state the caller read: a queued job that a worker claimed
+                // in the meantime is running, and its resting status differs.
+                $job['state'] === 'queued' ? "status = 'pending'" : "status IN ('generating', 'finalizing')",
+                'requested_on = ?' => $job['run'] ?? null,
+            ], static fn ($v) => $v !== null));
             // Same resting states as a failed run (ReportGenerator::markShipmentFailed()).
             // A generation run empties the reports folder when it starts, so a stopped
             // one leaves no draft reports behind.
@@ -4800,13 +4815,24 @@ class Application_Service_Evaluation
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
 
         // Get queue status
+        // A shipment keeps one row per report type, and each run reuses its row. The
+        // newest row can be a cancelled finalization while a generation runs in an
+        // older row, so read an active row first. Active means what it means in
+        // activeShipmentJob(): a pending row older than ACTIVE_JOB_HOURS is abandoned.
+        $hours = self::ACTIVE_JOB_HOURS;
+        $activeRule = "status IN ('generating', 'finalizing') OR (status = 'pending' AND requested_on > NOW() - INTERVAL $hours HOUR)";
         $queueRow = $db->fetchRow(
             $db->select()
-                ->from('queue_report_generation')
+                ->from('queue_report_generation', ['*', 'is_active' => new Zend_Db_Expr("($activeRule)")])
                 ->where('shipment_id = ?', $shipmentId)
+                ->order(new Zend_Db_Expr("($activeRule) DESC"))
                 ->order('id DESC')
                 ->limit(1)
         );
+        // The job the Cancel or Stop button acts on, by the rule that draws the button.
+        // shipment-run-status.js compares it with the button on the page.
+        $active = self::activeShipmentJob((int) $shipmentId);
+        $job = $active === null ? null : ['kind' => $active['kind'], 'id' => $active['id'], 'state' => $active['state'], 'run' => $active['run']];
 
         if (!$queueRow) {
             // No report job yet (for example a first evaluation). shipment_status still
@@ -4820,6 +4846,7 @@ class Application_Service_Evaluation
                 ) ?: 'unknown'),
                 'participant_reports' => ['total' => 0, 'completed' => 0, 'percentage' => 0],
                 'summary_report' => ['status' => 'not_started'],
+                'job' => $job,
             ];
         }
 
@@ -4838,7 +4865,7 @@ class Application_Service_Evaluation
         $completed = (int) ($progressRow['completed'] ?? 0);
 
         // Determine overall status
-        $inProgress = in_array($queueRow['status'], ['pending', 'generating', 'finalizing']);
+        $inProgress = (bool) $queueRow['is_active'];
 
         // Get shipment info for summary status
         $shipmentRow = $db->fetchRow(
@@ -4897,6 +4924,7 @@ class Application_Service_Evaluation
             'report_type' => $queueRow['report_type'],
             'in_progress' => $inProgress,
             'shipment_status' => $shipmentRow['status'] ?? 'unknown',
+            'job' => $job,
             'shipment_code' => $shipmentRow['shipment_code'] ?? '',
             'participant_reports' => [
                 'total' => $total,
@@ -5227,6 +5255,7 @@ class Application_Service_Evaluation
                     'state' => $job['status'] === 'pending' ? 'queued' : 'running',
                     'id' => (int) $job['id'],
                     'reportType' => (string) $job['report_type'],
+                    'run' => (string) $job['requested_on'],
                 ]);
                 return $stopped
                     ? ['success' => true, 'message' => 'Job cancelled successfully']

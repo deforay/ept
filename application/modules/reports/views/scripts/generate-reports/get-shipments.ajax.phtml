@@ -105,10 +105,6 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 									$actions[] = $flowButton($t->_('Regenerate Reports'), 'icon-refresh', 'is-draft', true, 'javascript:void(0)', $generateOnClick);
 								}
 							}
-							// A queued or running job gets a Cancel or Stop button.
-							if (!empty($btnStates['isEphemeral']) && ($cancelButton = Application_Service_Shipments::cancelJobButtonHtml((int) $shipment['shipment_id'], (string) $shipment['shipment_code'], $encodedShipmentId)) !== '') {
-								$actions[] = $cancelButton;
-							}
 							?>
 							<td style="text-align: center;">
 								<?= $views ? '<div class="report-flow-main">' . implode('', $views) . '</div>' : '<span class="rf-none">&ndash;</span>'; ?>

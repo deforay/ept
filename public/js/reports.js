@@ -50,16 +50,24 @@ function eptRefreshShipmentRows() {
 }
 
 /**
- * The Cancel button on a shipment row. confirmText is the question for this
- * job, written into the button by the server.
+ * The Cancel or Stop button in a Shipment Status cell. The button carries the
+ * question for its job and the job's kind, id, state and run, all written by the
+ * server. The server refuses the cancel if the shipment's job changed.
  */
-function cancelShipmentJob(sId, confirmText) {
+function cancelShipmentJob(btn) {
     var i18n = window.REPORTS_I18N || {};
-    if (!window.confirm(confirmText)) {
+    // Read when clicked: the live poller may have switched Cancel to Stop.
+    if (!window.confirm(btn.getAttribute('data-confirm'))) {
         return;
     }
     $.blockUI();
-    $.post('/admin/evaluate/cancel-shipment-job', { sid: sId })
+    $.post('/admin/evaluate/cancel-shipment-job', {
+        sid: btn.getAttribute('data-sid'),
+        kind: btn.getAttribute('data-kind'),
+        jobId: btn.getAttribute('data-job-id'),
+        state: btn.getAttribute('data-state'),
+        run: btn.getAttribute('data-run')
+    })
         .done(function (result) {
             $.unblockUI();
             if (result && result.ok === false && result.message) {

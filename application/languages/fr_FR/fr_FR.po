@@ -32093,3 +32093,6 @@ msgstr "Les deux types d'inscription dans ePT, et comment faire chacun"
 #~ msgstr ""
 #~ "Les rapports de cette expédition sont en cours de génération. Attendez la "
 #~ "fin, puis relancez la génération si vous avez modifié quelque chose."
+
+msgid "The job changed since the page loaded. Check the shipment status, then try again."
+msgstr "La tâche a changé depuis le chargement de la page. Vérifiez le statut de l’expédition, puis réessayez."

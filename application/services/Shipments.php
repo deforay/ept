@@ -5500,11 +5500,18 @@ class Application_Service_Shipments
     }
 
     /**
-     * The Cancel or Stop button for the job queued or running for a shipment, on
-     * the Evaluate, Generate Reports and Finalize listings. Empty when there is
-     * no such job, or when it is an evaluation that has started: that cannot be
-     * stopped safely. The question asked before cancelling is written in here,
-     * translated, because it names the job.
+     * The Cancel or Stop button for the job queued or running for a shipment. It
+     * sits in the Shipment Status cell, under the job it acts on. Cancel removes a
+     * job that still waits in the queue. Stop ends a report job that a worker has
+     * picked up. A running evaluation gets no button: stopping it would leave
+     * half-updated scores.
+     *
+     * The button names its job: kind, id, state and run (the request time, because
+     * report rows are reused). shipment-run-status.js compares that with the job
+     * the server reports. It switches a queued report job's button to Stop when the
+     * job starts, using the Stop label and question carried here. It redraws the
+     * row when the job changed or ended. The server refuses a cancel whose job no
+     * longer matches, so the confirmed question always fits.
      */
     public static function cancelJobButtonHtml(int $shipmentId, string $shipmentCode, string $encodedShipmentId): string
     {
@@ -5513,28 +5520,42 @@ class Application_Service_Shipments
             return '';
         }
         $running = $job['state'] === 'running';
+        $runningQuestion = '';
         if ($job['kind'] === 'evaluation') {
             if ($running) {
                 return '';
             }
-            $question = Pt_Commons_TranslateUtility::safeTranslate('Remove the evaluation of shipment %s from the queue?');
+            $queuedQuestion = Pt_Commons_TranslateUtility::safeTranslate('Remove the evaluation of shipment %s from the queue?');
         } elseif ($job['reportType'] === 'finalized') {
-            $question = $running
-                ? Pt_Commons_TranslateUtility::safeTranslate('Stop finalizing shipment %s? It stays unfinalized.')
-                : Pt_Commons_TranslateUtility::safeTranslate('Remove the finalization of shipment %s from the queue?');
+            $runningQuestion = Pt_Commons_TranslateUtility::safeTranslate('Stop finalizing shipment %s? It stays unfinalized.');
+            $queuedQuestion = Pt_Commons_TranslateUtility::safeTranslate('Remove the finalization of shipment %s from the queue?');
         } else {
-            $question = $running
-                ? Pt_Commons_TranslateUtility::safeTranslate('Stop generating reports for shipment %s? You can generate them again later.')
-                : Pt_Commons_TranslateUtility::safeTranslate('Remove the report generation for shipment %s from the queue?');
+            $runningQuestion = Pt_Commons_TranslateUtility::safeTranslate('Stop generating reports for shipment %s? You can generate them again later.');
+            $queuedQuestion = Pt_Commons_TranslateUtility::safeTranslate('Remove the report generation for shipment %s from the queue?');
         }
-        $label = $running
-            ? Pt_Commons_TranslateUtility::safeTranslate('Stop')
-            : Pt_Commons_TranslateUtility::safeTranslate('Cancel');
-        $onclick = 'cancelShipmentJob(' . json_encode($encodedShipmentId) . ', ' . json_encode(sprintf($question, $shipmentCode)) . ')';
+        $stopLabel = Pt_Commons_TranslateUtility::safeTranslate('Stop');
+        $attrs = [
+            'class' => 'rf-btn is-cancel run-status-cancel',
+            'href' => 'javascript:void(0)',
+            'data-sid' => $encodedShipmentId,
+            'data-kind' => $job['kind'],
+            'data-job-id' => (string) $job['id'],
+            'data-state' => $job['state'],
+            'data-run' => $job['run'],
+            'data-confirm' => sprintf($running ? $runningQuestion : $queuedQuestion, $shipmentCode),
+            'onclick' => 'cancelShipmentJob(this)',
+        ];
+        if (!$running && $runningQuestion !== '') {
+            $attrs['data-confirm-running'] = sprintf($runningQuestion, $shipmentCode);
+            $attrs['data-label-running'] = $stopLabel;
+        }
+        $html = '<a';
+        foreach ($attrs as $name => $value) {
+            $html .= ' ' . $name . '="' . htmlspecialchars($value, ENT_QUOTES, 'UTF-8') . '"';
+        }
 
-        return '<a class="rf-btn is-cancel" href="javascript:void(0)" onclick="' . htmlspecialchars($onclick, ENT_QUOTES, 'UTF-8') . '">'
-            . '<i class="' . ($running ? 'icon-stop' : 'icon-remove') . '" aria-hidden="true"></i> '
-            . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a>';
+        return $html . '><i class="' . ($running ? 'icon-stop' : 'icon-remove') . '" aria-hidden="true"></i> <span class="run-status-cancel-label">'
+            . htmlspecialchars($running ? $stopLabel : Pt_Commons_TranslateUtility::safeTranslate('Cancel'), ENT_QUOTES, 'UTF-8') . '</span></a>';
     }
 
     /**
@@ -5552,8 +5573,14 @@ class Application_Service_Shipments
         if (empty($shipment['shipment_id'])) {
             return htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
         }
+        // The Cancel or Stop button goes under the job it acts on.
+        $control = '';
+        if (in_array($status, SHIPMENT_EPHEMERAL_STATUSES, true)) {
+            $button = self::cancelJobButtonHtml((int) $shipment['shipment_id'], (string) ($shipment['shipment_code'] ?? ''), base64_encode((string) $shipment['shipment_id']));
+            $control = $button !== '' ? '<div class="run-status-control">' . $button . '</div>' : '';
+        }
         if (!in_array($status, ['queued', 'processing'], true)) {
-            return htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . self::lastRunFailedHtml($shipment);
+            return htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . ($control !== '' ? $control : self::lastRunFailedHtml($shipment));
         }
 
         // Name the job, so a queued evaluation does not read like queued reports.
@@ -5570,13 +5597,14 @@ class Application_Service_Shipments
             'data-label-queued' => $translator->_('Queued'),
             'data-label-generating' => $translator->_('Generating'),
             'data-label-finalizing' => $translator->_('Finalizing'),
+            'data-label-evaluating' => $translator->_('Evaluating'),
         ];
         $html = '<span';
         foreach ($attrs as $name => $value) {
             $html .= ' ' . $name . '="' . htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8') . '"';
         }
 
-        return $html . '>' . $escapedLabel . '</span>';
+        return $html . '>' . $escapedLabel . '</span>' . $control;
     }
 
     /**

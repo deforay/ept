@@ -50,7 +50,7 @@ ePT downloads an Excel workbook with the participant list, the reported results 
 
 - Walk through the full evaluate → generate → finalize flow live.
 - Stress that evaluate and generate can be repeated, but finalize cannot be undone.
-- Show what happens when you click **Generate Reports** while the evaluation is still queued. ePT names the job in progress and offers to replace it. Then show **Cancel** on the row.
+- Show what happens when you click **Generate Reports** while the evaluation is still queued. ePT names the job in progress and offers to replace it. Then show **Cancel** under the shipment status.
 - After finalizing, switch to a participant login to show that reports are now downloadable (ties back to [Part 3, Step 3.3](part3-participant.md#33-downloading-reports-after-finalization)).
 
 ---

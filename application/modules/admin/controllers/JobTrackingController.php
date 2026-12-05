@@ -52,6 +52,15 @@ class Admin_JobTrackingController extends Zend_Controller_Action
 
         header('Content-Type: application/json');
 
+        // Cancelling changes state, so a link or an image tag must not trigger it.
+        /** @var Zend_Controller_Request_Http $request */
+        $request = $this->getRequest();
+        if (!$request->isPost()) {
+            $this->getResponse()->setHttpResponseCode(405);
+            echo json_encode(['success' => false, 'message' => 'POST required']);
+            return;
+        }
+
         $jobId = $this->_getParam('jobId');
         $queueType = $this->_getParam('queueType');
 

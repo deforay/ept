@@ -28020,3 +28020,6 @@ msgstr ""
 
 #~ msgid "ASSAYNAME"
 #~ msgstr "ASSAYNAME"
+
+msgid "The job changed since the page loaded. Check the shipment status, then try again."
+msgstr ""

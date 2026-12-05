@@ -110,12 +110,15 @@ pour la garder.
 
 ## Annuler ou arrêter une tâche
 
-Une expédition dont une tâche est en cours affiche un bouton de plus
-dans la colonne Actions :
+Une expédition dont une tâche est en cours affiche un bouton sous
+son état, dans la colonne **État de l'expédition** :
 
 - **Annuler** retire de la file d'attente une tâche en attente.
 - **Arrêter** arrête une tâche de rapports en cours. Vous pourrez
   générer les rapports de nouveau plus tard.
+
+Le bouton affiche **Annuler** tant que la tâche attend dans la file.
+Il devient **Arrêter** quand ePT démarre la tâche.
 
 ePT vous demande de confirmer. L'expédition revient à l'étape où
 elle était avant la tâche.
