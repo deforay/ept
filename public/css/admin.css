@@ -9489,6 +9489,62 @@ a.rf-btn.is-finalize:focus {
 	background: #22693f;
 }
 
+/* Tinted outlines so each kind of button reads at a glance. Results is
+   teal. Reports and Regenerate Reports share violet because both concern
+   the report PDFs. Re-evaluate is blue and Remind is amber. Hover fills
+   the button with its own colour. */
+a.rf-btn.is-results {
+	border-color: #8fd0d8;
+	background: #e8f7f9;
+	color: #0b6e7b;
+}
+
+a.rf-btn.is-results:hover,
+a.rf-btn.is-results:focus {
+	border-color: #0b6e7b;
+	background: #0b6e7b;
+	color: #fff;
+}
+
+a.rf-btn.is-reports {
+	border-color: #c7b5ec;
+	background: #f3eefc;
+	color: #5b3aa8;
+}
+
+a.rf-btn.is-reports:hover,
+a.rf-btn.is-reports:focus {
+	border-color: #5b3aa8;
+	background: #5b3aa8;
+	color: #fff;
+}
+
+a.rf-btn.is-reevaluate {
+	border-color: #a8c3e8;
+	background: #ebf2fc;
+	color: #2a5c9e;
+}
+
+a.rf-btn.is-reevaluate:hover,
+a.rf-btn.is-reevaluate:focus {
+	border-color: #2a5c9e;
+	background: #2a5c9e;
+	color: #fff;
+}
+
+a.rf-btn.is-remind {
+	border-color: #ecc98f;
+	background: #fff5e4;
+	color: #94560a;
+}
+
+a.rf-btn.is-remind:hover,
+a.rf-btn.is-remind:focus {
+	border-color: #94560a;
+	background: #94560a;
+	color: #fff;
+}
+
 /* Not available yet. It still takes the pointer, so the reason in its
    title shows on hover. */
 a.rf-btn.is-disabled,
