@@ -16,6 +16,7 @@ $nCount = (int) ($notifyFeed['unread'] ?? 0);
 $notifyTypes = [
 	'shipment evaluated' => ['icon-ok', 'is-evaluated', $this->translate->_('Shipment Evaluated')],
 	'reports generated' => ['icon-file-text', 'is-reports', $this->translate->_('Reports Generated')],
+	'shipment finalized' => ['icon-flag-checkered', 'is-finalized', $this->translate->_('Shipment Finalized')],
 	'shipment report mail' => ['icon-envelope', 'is-mail', $this->translate->_('Reports Emailed')],
 ];
 $notifyWhen = function (?string $createdOn): array {
@@ -55,19 +56,25 @@ if (empty($notifyItems)) {
 		$type = $notifyTypes[strtolower(trim((string) $notifyRow['title']))] ?? ['icon-bell', 'is-other', (string) $notifyRow['title']];
 		[$whenLabel, $whenExact] = $notifyWhen($notifyRow['created_on'] ?? null);
 		$isUnread = ($notifyRow['status'] ?? '') === 'unread';
-		$link = trim((string) ($notifyRow['link'] ?? ''));
-		// Links are written by our own jobs as site paths. Refuse anything else.
-		$href = ($link !== '' && $link[0] === '/' && !str_starts_with($link, '//')) ? $link : 'javascript:void(0);';
-		$notify .= '<li class="notify-item' . ($isUnread ? ' is-unread' : '') . '" data-nid="' . (int) $notifyRow['id'] . '">'
-			. '<a href="' . htmlspecialchars($href, ENT_QUOTES) . '" onclick="notifyRead(' . (int) $notifyRow['id'] . ', this);">'
+		// fetchNotify() resolves the target from the shipment's current status.
+		// A deleted or cancelled shipment leaves the row without a link.
+		$href = (string) ($notifyRow['href'] ?? '');
+		$gone = (string) ($notifyRow['gone'] ?? '');
+		$goneLabel = $gone === 'deleted' ? $this->translate->_('Shipment deleted') : ($gone === 'cancelled' ? $this->translate->_('Shipment cancelled') : '');
+		$isLink = $href !== '';
+		$notify .= '<li class="notify-item' . ($isUnread ? ' is-unread' : '') . ($isLink ? '' : ' is-dead') . '" data-nid="' . (int) $notifyRow['id'] . '">'
+			. ($isLink
+				? '<a href="' . htmlspecialchars($href, ENT_QUOTES) . '" onclick="notifyRead(' . (int) $notifyRow['id'] . ', this);">'
+				: '<div class="notify-link" onclick="notifyRead(' . (int) $notifyRow['id'] . ', this);">')
 			. '<span class="notify-icon ' . $type[1] . '"><i class="' . $type[0] . '"></i></span>'
 			. '<span class="notify-body">'
 			. '<span class="notify-row"><span class="notify-title">' . htmlspecialchars($type[2]) . '</span>'
 			. '<span class="notify-time" title="' . htmlspecialchars($whenExact) . '">' . htmlspecialchars($whenLabel) . '</span></span>'
 			. '<span class="notify-text">' . htmlspecialchars((string) $notifyRow['description']) . '</span>'
+			. ($goneLabel !== '' ? '<span class="notify-gone"><i class="icon-ban-circle"></i> ' . htmlspecialchars($goneLabel) . '</span>' : '')
 			. '</span>'
 			. '<span class="notify-dot" aria-hidden="true"></span>'
-			. '</a></li>';
+			. ($isLink ? '</a>' : '</div>') . '</li>';
 	}
 	$notify .= '</ul>';
 }
@@ -504,7 +511,8 @@ $helpPageKey = "$controllerName/$actionName";
 			overflow-y: auto;
 		}
 
-		.notify-item>a {
+		.notify-item>a,
+		.notify-item>.notify-link {
 			position: relative;
 			display: flex;
 			align-items: flex-start;
@@ -515,7 +523,8 @@ $helpPageKey = "$controllerName/$actionName";
 			white-space: normal;
 		}
 
-		.notify-item+.notify-item>a {
+		.notify-item+.notify-item>a,
+		.notify-item+.notify-item>.notify-link {
 			border-top: 1px solid #f2f4f6;
 		}
 
@@ -546,6 +555,11 @@ $helpPageKey = "$controllerName/$actionName";
 		.notify-icon.is-reports {
 			background: #e9f1fb;
 			color: #2f6fb5;
+		}
+
+		.notify-icon.is-finalized {
+			background: #f0ecfa;
+			color: #6a4bb5;
 		}
 
 		.notify-icon.is-mail {
@@ -595,7 +609,8 @@ $helpPageKey = "$controllerName/$actionName";
 			background: transparent;
 		}
 
-		.notify-item.is-unread>a {
+		.notify-item.is-unread>a,
+		.notify-item.is-unread>.notify-link {
 			background: #f7fbfa;
 		}
 
@@ -614,6 +629,34 @@ $helpPageKey = "$controllerName/$actionName";
 
 		.notify-item.is-unread .notify-dot {
 			background: #18bc9c;
+		}
+
+		/* Deleted or cancelled shipment: kept as a record, not clickable. */
+		.notify-item.is-dead>.notify-link {
+			cursor: default;
+		}
+
+		.notify-item.is-dead .notify-icon {
+			background: #f1f3f5;
+			color: #a3adb8;
+		}
+
+		.notify-item.is-dead .notify-title,
+		.notify-item.is-dead .notify-text {
+			color: #8a96a3;
+		}
+
+		.notify-gone {
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+			margin-top: 5px;
+			padding: 1px 7px;
+			border-radius: 9px;
+			background: #f1f3f5;
+			color: #6b7785;
+			font-size: 11px;
+			font-weight: 600;
 		}
 
 		.notify-empty {

@@ -32,7 +32,7 @@ try {
 		$shipmentResult = $shipmentService->fetchReportsMail($shipmentId, $conf);
 		$timeEnd = microtime(true);
 		$executionTime = ($timeEnd - $timeStart) / 60;
-		$link = "/reports/finalize/shipments";
+		$link = "/reports/finalize/view-finalized-shipment/sid/" . base64_encode((string) $shipmentId);
 		$db->insert('notify', [
 			'title' => 'Shipment Report Mail',
 			'description' => 'Shipment ' . $shipmentResult[0]['shipment_code'] . ' has been generated report in ' . round($executionTime, 2) . ' mins',

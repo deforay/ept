@@ -1284,7 +1284,132 @@ class Application_Service_Common
         $unread = (int) $db->fetchOne(
             $db->select()->from('notify', [new Zend_Db_Expr('COUNT(*)')])->where("status = 'unread'")
         );
-        return ['items' => $items, 'unread' => $unread];
+        return ['items' => self::resolveNotifyLinks($db, $items), 'unread' => $unread];
+    }
+
+    /**
+     * Sets each notification's 'href' to the page it should open now.
+     *
+     * A stored link goes stale when the shipment moves on. The draft reports
+     * page sends a finalized shipment back to its list, and older rows hold
+     * links from earlier versions (/reports/distribution, /reports/shipments,
+     * absolute URLs). So the target comes from the notification type and the
+     * shipment's current status. The shipment is read from /sid/ in the link,
+     * or from the shipment code in the description when the link has no sid.
+     *
+     * @param array<int, array<string, mixed>> $items
+     * @return array<int, array<string, mixed>>
+     */
+    private static function resolveNotifyLinks(Zend_Db_Adapter_Abstract $db, array $items): array
+    {
+        $ids = [];
+        $codes = [];
+        foreach ($items as $i => $row) {
+            $link = (string) ($row['link'] ?? '');
+            // Finalize runs were saved as "Reports Generated" with a link to the
+            // generic /reports/shipments list until Dec 2026. Show them as
+            // finalized, as the job now saves them.
+            if (strtolower(trim((string) ($row['title'] ?? ''))) === 'reports generated' && self::sitePath($link) === '/reports/shipments') {
+                $items[$i]['title'] = $row['title'] = 'Shipment Finalized';
+            }
+            $id = 0;
+            if (preg_match('#/sid/([A-Za-z0-9+=]+)#', $link, $m)) {
+                $id = (int) base64_decode($m[1], true);
+            }
+            $code = '';
+            if ($id <= 0 && preg_match('/\bShipment\s+(.+?)\s+(?:has been|are ready)\b/i', (string) ($row['description'] ?? ''), $m)) {
+                $code = $m[1];
+                $codes[$code] = true;
+            }
+            $items[$i]['_sid'] = $id;
+            $items[$i]['_code'] = $code;
+            if ($id > 0) {
+                $ids[$id] = true;
+            }
+        }
+
+        $byId = [];
+        $byCode = [];
+        if ($ids !== [] || $codes !== []) {
+            $select = $db->select()->from('shipment', ['shipment_id', 'shipment_code', 'status', 'cancelled_at']);
+            if ($ids !== []) {
+                $select->where('shipment_id IN (?)', array_keys($ids));
+            }
+            if ($codes !== []) {
+                $ids !== []
+                    ? $select->orWhere('shipment_code IN (?)', array_keys($codes))
+                    : $select->where('shipment_code IN (?)', array_keys($codes));
+            }
+            foreach ($db->fetchAll($select) as $shipment) {
+                $byId[(int) $shipment['shipment_id']] = $shipment;
+                // A code used by two shipments is ambiguous. Leave it unresolved.
+                $byCode[$shipment['shipment_code']] = isset($byCode[$shipment['shipment_code']]) ? false : $shipment;
+            }
+        }
+
+        foreach ($items as $i => $row) {
+            $items[$i]['gone'] = '';
+            if ($row['_sid'] > 0) {
+                $shipment = $byId[$row['_sid']] ?? null;
+                $missing = $shipment === null;
+            } elseif ($row['_code'] !== '') {
+                // false = two shipments share the code, so the row stays unresolved.
+                $shipment = $byCode[$row['_code']] ?? null;
+                $missing = !array_key_exists($row['_code'], $byCode);
+                $shipment = $shipment ?: null;
+            } else {
+                $shipment = null;
+                $missing = false;
+            }
+            unset($items[$i]['_sid'], $items[$i]['_code']);
+
+            // A deleted or cancelled shipment has no page to open. The row stays,
+            // as a record of what happened, but it is not a link.
+            if ($missing) {
+                $items[$i]['href'] = '';
+                $items[$i]['gone'] = 'deleted';
+            } elseif ($shipment !== null && !empty($shipment['cancelled_at'])) {
+                $items[$i]['href'] = '';
+                $items[$i]['gone'] = 'cancelled';
+            } elseif ($shipment !== null) {
+                $items[$i]['href'] = self::notifyTarget(strtolower(trim((string) $row['title'])), $shipment);
+            } else {
+                $items[$i]['href'] = self::sitePath((string) ($row['link'] ?? ''));
+            }
+        }
+        return $items;
+    }
+
+    /** The page a notification about this shipment opens, given the shipment's status now. */
+    private static function notifyTarget(string $title, array $shipment): string
+    {
+        $sid = base64_encode((string) $shipment['shipment_id']);
+        $finalized = ($shipment['status'] ?? '') === 'finalized';
+        if ($finalized) {
+            return '/reports/finalize/view-finalized-shipment/sid/' . $sid;
+        }
+        if ($title === 'shipment evaluated') {
+            return '/admin/evaluate/shipment/sid/' . $sid;
+        }
+        // Reports Generated, and any other shipment notification: the page
+        // where the reports are downloaded.
+        return '/reports/generate-reports/shipment/sid/' . $sid;
+    }
+
+    /**
+     * A stored link as a path on this site, or '' when it is not one. Older rows
+     * hold absolute URLs to the instance itself. Only their path is kept, so a
+     * link can never send the admin to another host.
+     */
+    private static function sitePath(string $link): string
+    {
+        $link = trim($link);
+        if (preg_match('#^https?://#i', $link)) {
+            $path = (string) parse_url($link, PHP_URL_PATH);
+            $query = parse_url($link, PHP_URL_QUERY);
+            $link = $path . ($query ? '?' . $query : '');
+        }
+        return ($link !== '' && $link[0] === '/' && !str_starts_with($link, '//')) ? $link : '';
     }
 
     public function saveNotifyStatus($id)
