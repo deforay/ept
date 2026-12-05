@@ -24,24 +24,47 @@ Other job types show no reason here. To find it, open
 **Configure → Log Viewer**. Choose the day the job ran, and
 choose the **ERROR** level.
 
-## Cancel a stuck job
-
-A job is stuck when its status stays **Pending**, **Processing**,
-**Generating** or **Finalizing** and its progress does not move.
+## Cancel a job
 
 1. Find the job in the list.
 2. Click **Cancel** in the **Actions** column.
 3. Confirm.
 
-**Cancel** marks the job **Cancelled**. It does not stop work
-that is already running on the server.
+What **Cancel** does depends on the job:
 
-Cancelling a report generation job releases the shipment, so you
-can generate its reports again. Cancelling a TB forms job lets
-you generate the forms again.
+| Job | What Cancel does |
+| --- | --- |
+| **Evaluation**, pending | Removes the job from the queue. The shipment goes back to its previous stage |
+| **Evaluation**, processing | Nothing. ePT tells you that you cannot stop an evaluation that has started, because the scores would be left half-updated. Wait until it finishes |
+| **Report Generation**, pending | Removes the job from the queue. The shipment goes back to its previous stage |
+| **Report Generation**, generating or finalizing | Stops the job within a few seconds. The shipment goes back to its previous stage. A stopped finalization leaves the shipment unfinalized |
+| **TB Forms Generation** | Marks the job **Cancelled**, so you can generate the forms again |
+| Other jobs | Marks the job **Cancelled**. Work already running on the server goes on |
 
-ePT also stops a report generation job that shows no progress for
-5 minutes. It marks the job **Failed** and releases the shipment.
+The **Evaluate**, **Generate Reports** and **Finalize** pages have
+the same control. A shipment with a job in progress shows
+**Cancel** or **Stop** in its Actions column. A running evaluation
+shows neither.
+
+If the job started or finished before you confirmed, ePT changes
+nothing and tells you. Check the shipment status.
+
+## Jobs that stop on their own
+
+Every 15 minutes, ePT checks for jobs that stopped without
+finishing, for example after a server restart:
+
+- A report generation job that shows no progress for 5 minutes is
+  marked **Failed**. The shipment goes back to its previous stage,
+  so you can start the job again.
+- An evaluation that stops sending progress puts the shipment back
+  to its previous stage.
+- A queued job that has not started within 2 hours, or an
+  evaluation that started more than 2 hours ago, no longer blocks
+  the shipment. You can start a new job for it.
+
+The listing pages show a red **… failed** badge on a shipment
+whose last job failed. Hover over it to see the error.
 
 You cannot cancel **Send Emails** rows. To stop a scheduled
 email, use **Pause** or **Cancel** on the **Scheduled** tab of

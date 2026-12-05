@@ -30662,3 +30662,6 @@ msgstr "ePT không thể đưa việc đánh giá vào hàng đợi. Hãy thử 
 
 msgid "ePT could not queue report generation. Try again."
 msgstr "ePT không thể đưa việc tạo báo cáo vào hàng đợi. Hãy thử lại."
+
+msgid "Open the reports of finalized shipments, email them to participants and replace a summary report"
+msgstr "Mở báo cáo của các vòng ngoại kiểm đã hoàn tất, gửi báo cáo cho người tham gia qua email và thay thế báo cáo tổng hợp"

@@ -232,6 +232,37 @@ pour le périmètre du nettoyage et [dépannage](troubleshooting.md) pour les co
 - Statuts : `pending` → `processing` → `completed`.
 - Les tâches sont planifiées par : `scheduleCertificationGeneration()`, `scheduleEvaluation()`.
 - `execute-job-queue.php` récupère les tâches en attente (dans l'ordre d'arrivée) et les exécute par le shell.
+  Il ne prend une tâche que si son statut est encore `pending`.
+
+### Une tâche par expédition
+
+Une expédition a au plus une tâche d'évaluation ou de rapports à la
+fois. Des expéditions différentes tournent en parallèle.
+
+- `Application_Service_Evaluation::activeShipmentJob()` trouve la
+  tâche en attente ou en cours. Il lit `scheduled_jobs` pour les
+  évaluations et `queue_report_generation` pour les tâches de
+  rapports et de finalisation.
+- `scheduleEvaluation()` et `queueReportsGeneration()` renvoient une
+  réponse « occupé » `{busy, canReplace, message}` au lieu de mettre
+  en file d'attente. La page interroge l'administrateur, puis
+  renvoie la demande avec `replace=1`.
+- Une évaluation en cours n'est jamais arrêtée. Une tâche de
+  rapports est arrêtée par une mise à jour conditionnelle du statut.
+  Le worker la détecte entre deux lots et se termine sans rien
+  écrire.
+- `stopShipmentJob()` rétablit le statut de l'expédition. Les pages
+  de liste et le suivi des tâches l'utilisent tous les deux.
+- Une tâche en attente depuis plus de 2 heures, ou une évaluation
+  commencée depuis plus de 2 heures, ne bloque plus l'expédition.
+  `reset-stale-jobs.php` marque en échec une tâche de rapports sans
+  signal de vie depuis 5 minutes.
+
+Les exécutions en terminal suivent la même règle.
+`evaluate-shipments.php -s <id>` et
+`generate-shipment-reports.php --shipment <id>` refusent une
+expédition qui a une tâche en attente ou en cours. Ajoutez `--force`
+pour l'exécuter quand même.
 
 ## Infrastructure de messagerie {#email-infrastructure}
 

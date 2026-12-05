@@ -31740,3 +31740,6 @@ msgstr "ePT n’a pas pu mettre l’évaluation en file d’attente. Réessayez.
 
 msgid "ePT could not queue report generation. Try again."
 msgstr "ePT n’a pas pu mettre la génération des rapports en file d’attente. Réessayez."
+
+msgid "Open the reports of finalized shipments, email them to participants and replace a summary report"
+msgstr "Ouvrir les rapports des expéditions finalisées, les envoyer aux participants par e-mail et remplacer un rapport de synthèse"

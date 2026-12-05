@@ -6,123 +6,142 @@ tags: [reports, generate, distribution, draft, queue]
 
 # Générer les rapports
 
-Cette page est l'**étape 2** du processus de rapport en trois étapes :
+Cette page est l'**étape 2** des trois étapes de rapport :
 
-1. **Analyse → Évaluer les réponses** : notez les réponses.
-2. **Analyse → Générer les rapports** *(cette page)* : produisez
-   des rapports provisoires pour une revue interne.
-3. **Analyse → Finaliser les rapports** : produisez de nouveau les
-   rapports et verrouillez-les. Les participants ne les voient
-   qu'après cette étape.
+1. **Analyse → Évaluer les réponses** calcule les scores.
+2. **Analyse → Générer les rapports** *(cette page)* produit des
+   rapports provisoires à vérifier.
+3. **Analyse → Finaliser les rapports** produit de nouveau les
+   rapports et les verrouille. Les participants ne voient les
+   rapports qu'après cette étape.
 
-Les rapports produits ici sont des **brouillons**. Ils permettent
-à l'administrateur PT de vérifier la mise en page, les scores, les
-commentaires, les graphiques et les notes d'action corrective avant
-la publication. **Les participants ne les voient pas tant que vous
-n'avez pas finalisé.**
+Les rapports produits ici sont **provisoires**. Vérifiez la mise en
+page, les scores, les commentaires, les graphiques et les notes
+d'action corrective avant de finaliser. **Les participants ne voient
+pas les rapports provisoires.**
 
-## Fonctionnement de la page
+## Ouvrir une enquête PT
 
-Le tableau du haut liste toutes les enquêtes PT. Cliquez sur
-**Voir** dans la colonne Action pour déplier le panneau
-**Expéditions dans le cadre de l'enquête PT ...** **directement
-sous la ligne**, comme sur la page d'évaluation.
+Le tableau du haut liste toutes les enquêtes PT.
 
-- Cliquez de nouveau sur **Voir** sur la même ligne pour replier
-  le panneau.
-- Cliquez sur **Voir** sur une autre ligne pour changer de
-  panneau. Une seule enquête est dépliée à la fois.
-- Le système retient la dernière enquête ouverte. Le panneau se
-  rouvre automatiquement à votre retour.
+1. Trouvez l'enquête.
+2. Cliquez sur **Voir les expéditions** dans la colonne Action.
 
-Le panneau des expéditions affiche les mêmes chiffres que la page
-d'évaluation : *Nombre d'échantillons / Nombre de participants /
-Nombre de réponses*, *% de réponses*, *Nombre de réussites*,
-*État de l'expédition*. Il comporte aussi une colonne **Action**.
-Ses boutons dépendent de l'étape où se trouve l'expédition.
+Le panneau **Expéditions dans le cadre de l'enquête PT** s'ouvre sous
+la ligne, et le bouton devient **Masquer les expéditions**. Cliquez
+dessus pour fermer le panneau. Ouvrir une autre enquête ferme celle
+qui est ouverte.
 
-## Colonne Action : ce que vous voyez et quand
+Quand vous revenez sur cette page, ePT ouvre l'enquête que vous avez
+ouverte la dernière fois. La première fois, il ouvre l'enquête la
+plus récente. Si tous les panneaux sont fermés, le premier bouton
+**Voir les expéditions** pulse pour que vous le trouviez.
 
-### Rapports pas encore produits
+Le panneau affiche les mêmes colonnes que **Évaluer l'enquête PT**.
+Les deux dernières colonnes contiennent les boutons.
 
-- **Générer les rapports** *(bleu)* : lance la génération des
-  rapports de cette expédition dans la file d'attente en
-  arrière-plan. Le bouton est désactivé si la date de l'enquête PT
-  est encore dans le futur.
+## La colonne Consulter et télécharger
 
-### Rapports produits, non finalisés
+| Bouton | Ce qu'il ouvre | Quand il apparaît |
+|---|---|---|
+| **Résultats** | La réponse et le score de chaque participant | Au moins un participant a répondu |
+| **Rapports provisoires** *(ambre)* | Les rapports provisoires. La page porte la mention DRAFT | Rapports générés, non finalisés |
+| **Rapports définitifs** *(vert)* | Les rapports finalisés | L'expédition est finalisée |
 
-- **Voir les rapports** *(œil bleu clair)* : ouvre les rapports
-  provisoires pour relire les PDF avant de finaliser. C'est tout
-  l'intérêt de cette étape : *relisez d'abord les brouillons.*
-- **Régénérer les rapports** *(flèche circulaire orange)* : produit
-  de nouveau les rapports. Utilisez-le après une modification de
-  commentaire, un remplacement de fichier d'action corrective, une
-  nouvelle évaluation ou tout autre changement.
-- **Finaliser** *(✓ bleu)* : passe à l'étape 3. Ouvre la page de
-  finalisation, où vous confirmez et verrouillez les rapports.
+## La colonne Actions
 
-### Déjà finalisée
+| Étape de l'expédition | Boutons |
+|---|---|
+| Évaluée, pas encore de rapports | **Générer les rapports** |
+| Rapports générés | **Finaliser**, **Régénérer les rapports** |
+| Finalisée | Aucun. Utilisez **Analyse → Finaliser les rapports** pour les téléchargements |
 
-- **Voir** *(œil bleu)* : affichage en lecture seule de
-  l'expédition finalisée. Une fois l'expédition finalisée, cette
-  page ne propose plus les boutons de régénération ni de
-  finalisation. Utilisez **Analyse → Finaliser les rapports** pour
-  les liens de téléchargement et les actions de suivi.
+- **Générer les rapports** met une tâche de rapports en file
+  d'attente pour l'expédition.
+- **Régénérer les rapports** produit de nouveau les rapports
+  provisoires avec la dernière évaluation, le dernier commentaire et
+  le dernier fichier d'action corrective.
+- **Finaliser** ouvre la page de finalisation. Vous y indiquez qui a
+  approuvé les résultats, puis vous finalisez.
 
-## File d'attente en arrière-plan : lancez et passez à autre chose
+**Générer les rapports** est désactivé tant que l'expédition n'est
+pas évaluée. Évaluez-la d'abord dans **Analyse → Évaluer les
+réponses**.
 
-La génération des rapports s'exécute en arrière-plan. Quand vous
-cliquez sur **Générer les rapports** ou **Régénérer les rapports** :
+## Les tâches de rapports tournent en arrière-plan
 
-1. L'expédition est ajoutée à une file d'attente.
-2. La page affiche une barre de progression mise à jour toutes les
-   deux ou trois secondes.
-3. **Vous n'avez pas besoin d'attendre.** Allez sur une autre page,
-   revenez plus tard ou fermez l'onglet. La file d'attente continue.
-   À votre retour, les boutons indiquent le nouvel état.
-4. Pendant l'exécution d'une tâche, les boutons de cette expédition
-   sont désactivés. Vous ne pouvez donc pas lancer deux fois la
-   même tâche.
+Après un clic sur **Générer les rapports** ou **Régénérer les
+rapports**, la tâche tourne sur le serveur. Vous n'avez pas besoin
+de rester sur la page. Vous pouvez la quitter et revenir plus tard.
 
-Pour les très grandes enquêtes (des milliers de participants), la
-génération peut prendre plusieurs minutes. Lancez les tâches de
-plusieurs expéditions à la suite, puis revenez vérifier plus tard.
+Pendant la tâche, la colonne **État de l'expédition** affiche sa
+progression, par exemple *En cours de génération · 37% (480/1 309)*.
+La ligne se met à jour d'elle-même quand la tâche se termine.
 
-## Quand Générer les rapports est désactivé
+Une enquête de plusieurs milliers de participants peut prendre
+plusieurs minutes. Des expéditions différentes peuvent générer leurs
+rapports en même temps.
 
-- **L'expédition n'est pas encore évaluée.** Évaluez-la d'abord
-  dans **Analyse → Évaluer les réponses**.
-- **Une tâche est en attente ou en cours.** Tous les boutons sont
-  désactivés jusqu'à la fin de la tâche. Attendez, puis actualisez
-  la page.
-- **L'expédition est finalisée.** Ses rapports sont définitifs et
-  ne peuvent plus être produits de nouveau.
+Si la tâche échoue, la colonne d'état affiche un badge rouge
+**Échec de la génération des rapports**. Survolez-le pour voir
+l'erreur. Corrigez la cause, puis cliquez de nouveau sur **Générer
+les rapports**. **Configurer → Suivi des tâches** affiche les
+détails.
+
+## Quand une tâche est déjà en attente ou en cours
+
+Une expédition exécute une seule tâche à la fois. Pendant qu'une
+tâche tourne, **Rapports provisoires** est masqué et **Finaliser**
+est désactivé.
+
+Si vous cliquez sur **Générer les rapports** ou **Régénérer les
+rapports** pendant une tâche, ePT ne lance pas une deuxième tâche :
+
+- Si l'expédition est en cours d'évaluation, ePT refuse. Générez les
+  rapports quand l'évaluation sera terminée.
+- Si l'évaluation est seulement en attente, ePT propose de la
+  retirer de la file d'attente et de générer les rapports à la place.
+- Si une tâche de rapports est en attente ou en cours, ePT propose
+  de l'arrêter, ou de la retirer de la file d'attente, et de la
+  relancer.
+
+Cliquez sur **OK** pour remplacer la tâche. Cliquez sur **Annuler**
+pour la garder.
+
+## Annuler ou arrêter une tâche
+
+Une expédition dont une tâche est en cours affiche un bouton de plus
+dans la colonne Actions :
+
+- **Annuler** retire de la file d'attente une tâche en attente.
+- **Arrêter** arrête une tâche de rapports en cours. Vous pourrez
+  générer les rapports de nouveau plus tard.
+
+ePT vous demande de confirmer. L'expédition revient à l'étape où
+elle était avant la tâche.
+
+Vous ne pouvez pas arrêter une évaluation déjà commencée. Attendez
+qu'elle se termine.
 
 ## Ce qui est produit
 
-Chaque exécution produit :
+Chaque tâche produit :
 
-- **Les rapports par participant** : un PDF par participant, avec
-  son résultat, ses scores, les commentaires et la pièce jointe
-  d'action corrective éventuelle.
-- **Le rapport de synthèse** : un PDF de synthèse pour toute
-  l'expédition, avec les statistiques globales, les graphiques et
-  la répartition des réussites et des échecs.
+- **Les rapports par participant** : un PDF par participant, avec le
+  résultat, les scores, les commentaires et la note d'action
+  corrective.
+- **Le rapport de synthèse** : un PDF pour l'expédition, avec les
+  statistiques globales, les graphiques et la répartition des
+  réussites et des échecs.
 
-Ces fichiers sont stockés dans le dossier des rapports de
-l'expédition jusqu'à la finalisation. Après la finalisation, les
-participants peuvent télécharger leur exemplaire depuis leur
-tableau de bord.
+Les participants peuvent télécharger leur rapport depuis leur
+tableau de bord après la finalisation.
 
 ## Conseils
 
-- **Générez d'abord, relisez ensuite, puis finalisez.** C'est la
-  raison d'être de cette étape : la finalisation est irréversible.
-- **Régénérez après chaque modification.** La modification d'un
-  commentaire, le remplacement d'un fichier d'action corrective ou
-  une nouvelle évaluation ne reproduisent pas les PDF d'eux-mêmes.
-  Cliquez sur Régénérer pour obtenir des brouillons à jour.
-- **Ne lancez pas deux fois de suite la même expédition.** Si une
-  tâche est déjà en cours, les boutons sont désactivés. Attendez
-  la fin de la tâche avant de réessayer.
+- **Générez, vérifiez, puis finalisez.** Vous ne pouvez pas annuler
+  la finalisation.
+- **Régénérez après chaque modification.** Modifier un commentaire,
+  remplacer un fichier d'action corrective ou réévaluer ne
+  reconstruit pas les PDF. Cliquez sur **Régénérer les rapports**
+  pour obtenir de nouveaux rapports provisoires.

@@ -48,6 +48,7 @@ Les tests utilisent des comptes, participants et échantillons PT fictifs dans u
 | VAL-15 | FR-18 | Effectuer les actions de compte, de réponse et d'administration sélectionnées | Les entrées d'audit attendues identifient l'action et son auteur |
 | VAL-16 | FR-02 | Tester les comptes désactivés, l'expiration des sessions, les contournements CSRF et les changements de privilèges | Les résultats respectent les exigences de sécurité approuvées. Les écarts sont consignés |
 | VAL-17 | FR-14, FR-17 | Exécuter la charge simultanée et le volume de rapports convenus | Les temps de réponse et de traitement mesurés respectent les seuils convenus |
+| VAL-18 | FR-19 | Lancer une deuxième tâche pour une expédition pendant qu'une tâche est en attente ou en cours, depuis le navigateur et depuis le terminal. Annuler une tâche en attente et arrêter une tâche de rapports en cours | Aucune deuxième tâche ne démarre sans confirmation. Une évaluation en cours n'est pas arrêtée. Une tâche annulée ou arrêtée laisse l'expédition à son étape précédente, sans rapport ni finalisation partiels |
 
 ## Fiche d'exécution {#execution-record}
 

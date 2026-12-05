@@ -10,44 +10,48 @@
 
 ## 4.1 Evaluate Responses
 
-- Go to **Analyze → Evaluate Responses**
-- Find your shipment (use the search box)
-- Click **View**
-- Scroll to the bottom and click the green **Evaluate** button
-- Review the results table — each participant's score and pass/fail status is shown
+1. Go to **Analyze → Evaluate Responses**.
+2. Find your PT survey in the top table.
+3. Click **View Shipments**. The survey's shipments open under the row.
+4. On your shipment's row, click **Evaluate** in the **Actions** column.
+5. Watch the **Shipment Status** column. It shows **Queued for evaluation**, then **Evaluating**, then **Evaluated**. The row refreshes on its own.
+6. Click **Results** to see each participant's score and pass or fail result.
 
-> **Note:** Evaluation can be run multiple times. Results are not visible to participants until finalization.
+> **Note:** You can evaluate a shipment as many times as you need. Participants see no results until you finalize.
 
 ## 4.2 Generate Reports
 
-- Go to **Analyze → Generate Reports**
-- Find your shipment and click **View**
-- Scroll down and click the green **Report** button
-- Click **Generate Participant Reports**
-- Wait a moment and refresh — reports are generated in the background
+1. On the same row, click **Generate Reports**.
+2. Watch the **Shipment Status** column. It shows the progress, for example *Generating · 37% (480/1,309)*.
+3. When the job ends, click **Draft Reports** to check the PDFs.
+
+You can also do this from **Analyze → Generate Reports**. That page has the same rows and buttons.
 
 ## 4.3 Finalize the Shipment
 
-- Go to **Analyze → Finalize Reports**
-- Find your shipment and click **View**
-- Scroll down and click the green **Finalize** button
-- Click **Generate Reports and Finalize Shipment**
-- Wait a moment and refresh
+1. On the same row, click **Finalize**. The finalize page opens.
+2. Fill in **Date of Approval** and **Approved By**, or leave both blank to record yourself and the current time.
+3. Click **Generate Reports and Finalize Shipment**.
+4. Go back to **Analyze → Finalize Reports**. When the job ends, the row shows **Final Reports** and **Summary**.
 
-> **Important:** Finalization is permanent. Once finalized, participants can download their reports. Ensure evaluation and reports are correct before finalizing.
+> **Important:** You cannot undo Finalize. After you finalize, participants can download their reports. Check the evaluation and the draft reports before you finalize.
 
 ## 4.4 Review Performance (Shipment Report)
 
-- Go to **Reports → Shipments Report**
-- Find your shipment and click the green shipment code link
-- An Excel file is downloaded with multiple sheets showing overall and per-participant performance
+1. Go to **Reports → Shipments Report**.
+2. Find your shipment.
+3. Click **Overview** in the **Downloads** column.
+
+ePT downloads an Excel workbook with the participant list, the reported results and the scores.
 
 ---
 
 ## Trainer Notes
-- Walk through the full evaluate → generate → finalize flow live
-- Emphasize that evaluate and generate can be repeated, but finalize cannot be undone
-- After finalizing, switch to a participant login to show that reports are now downloadable (ties back to [Part 3, Step 3.3](part3-participant.md#33-downloading-reports-after-finalization))
+
+- Walk through the full evaluate → generate → finalize flow live.
+- Stress that evaluate and generate can be repeated, but finalize cannot be undone.
+- Show what happens when you click **Generate Reports** while the evaluation is still queued. ePT names the job in progress and offers to replace it. Then show **Cancel** on the row.
+- After finalizing, switch to a participant login to show that reports are now downloadable (ties back to [Part 3, Step 3.3](part3-participant.md#33-downloading-reports-after-finalization)).
 
 ---
 

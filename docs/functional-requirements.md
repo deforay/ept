@@ -45,6 +45,7 @@ The IDs below identify review and test cases. They do not imply stakeholder appr
 | FR-16 | Authorized clients exchange data | Use implemented API routes for supported schemes and participant functions |
 | FR-17 | Technical operators maintain the system | Install, migrate, update, back up and restore the application |
 | FR-18 | Programme staff review recorded activity | Consult application audit and login history where events are recorded |
+| FR-19 | Administrators control background jobs | Run at most one evaluation or report job per shipment, see which job is queued or running, cancel a queued job, stop a running report job, and see when the last job failed |
 
 ## Workflow boundaries
 
