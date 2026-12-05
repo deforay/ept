@@ -27622,3 +27622,9 @@ msgstr ""
 
 msgid "The file could not be saved on the server."
 msgstr ""
+
+msgid "View Shipments"
+msgstr ""
+
+msgid "Hide Shipments"
+msgstr ""

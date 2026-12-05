@@ -578,7 +578,7 @@ class Application_Service_Evaluation
             $row[] = self::escapeCell($aRow['distribution_code']);
             $row[] = self::escapeCell($aRow['shipments']);
             $row[] = $translator->_(ucwords($aRow['status'] ?? ''));
-            $row[] = '<a class="btn btn-primary btn-xs" href="javascript:void(0);" onclick="getShipments(\'' . ($aRow['distribution_id']) . '\', \'' . $aRow['is_user_configured'] . '\')"><span><i class="icon-search"></i> View</span></a>';
+            $row[] = Application_Service_Shipments::shipmentsToggleHtml("getShipments('" . (int) $aRow['distribution_id'] . "', '" . (($aRow['is_user_configured'] ?? '') === 'yes' ? 'yes' : 'no') . "')");
 
             $output['aaData'][] = $row;
         }

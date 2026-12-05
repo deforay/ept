@@ -58,6 +58,7 @@
     /* Table initialisation */
     var oTable = null;
     var currentHighlighted = null;
+    var firstDraw = true;
     $(document).ready(function () {
 
         currentHighlighted = getCookie('did');
@@ -92,8 +93,16 @@
                     "data": aoData,
                     "success": function (json) {
                         fnCallback(json);
-                        if (currentHighlighted != null && currentHighlighted != "" && currentHighlighted != 0) {
-                            getShipmentInReports(currentHighlighted);
+                        // The shipments panel holds every action, so open one on first load:
+                        // the survey opened last time, else the newest. People missed the
+                        // actions entirely while the panel started shut.
+                        var openDid = (currentHighlighted != null && currentHighlighted != "" && currentHighlighted != 0) ? currentHighlighted : null;
+                        if (firstDraw && (!openDid || !$('#dist' + openDid).length)) {
+                            openDid = firstSurveyId();
+                        }
+                        firstDraw = false;
+                        if (openDid) {
+                            getShipmentInReports(openDid);
                         }
                     }
 
@@ -171,6 +180,20 @@
 
 
 
+    // Flips the open row's button to "Hide Shipments". Every other
+    // row goes back to "View Shipments".
+    function markShipmentsOpen(tr) {
+        $('#distroTable .shipments-toggle').removeClass('is-open');
+        if (tr) {
+            $(tr).find('.shipments-toggle').addClass('is-open');
+        }
+    }
+
+    function firstSurveyId() {
+        var id = $('#distroTable tbody tr[id^="dist"]').first().attr('id');
+        return id ? id.substring(4) : null;
+    }
+
     // forceRefresh = true skips the toggle-shut behavior so callers (e.g. the
     // post-generate-report callback) can re-fetch the open child row's contents.
     function getShipmentInReports(did, forceRefresh) {
@@ -185,6 +208,7 @@
         var mineOpen = oTable.fnIsOpen(tr) && $childTr.find('.shipments-child-row').length > 0;
         if (mineOpen && !forceRefresh) {
             oTable.fnClose(tr);
+            markShipmentsOpen(null);
             return;
         }
         if (mineOpen && forceRefresh) {
@@ -200,6 +224,7 @@
         var childStyle = 'padding:6px 8px;background:#fff8e1;border-left:4px solid #f0ad4e;';
         var placeholder = '<div class="shipments-child-row" style="' + childStyle + 'color:#888;"><i class="icon-refresh"></i> <?= $this->translate->_("Loading shipments…"); ?></div>';
         oTable.fnOpen(tr, placeholder, 'shipments-child-container');
+        markShipmentsOpen(tr);
         $.blockUI();
         $.post("<?php echo $this->url(array('module' => 'reports', 'controller' => 'finalize', 'action' => 'get-shipments')); ?>", { did: did, format: "html" },
             function (data) {

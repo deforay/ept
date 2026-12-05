@@ -5450,6 +5450,24 @@ class Application_Service_Shipments
      *   - viewEnabled, evaluateEnabled, generateReportsEnabled, finalizeEnabled: bool button flags
      */
     /**
+     * The button that opens a PT survey's shipments panel on the Evaluate,
+     * Generate Reports and Finalize listings. The panel holds every shipment
+     * action, so the label says what the button opens. It carries both labels
+     * and CSS shows one: the page JS adds .is-open while the panel is open.
+     *
+     * @param string $onclick JS call that toggles the panel, built from trusted ids only
+     */
+    public static function shipmentsToggleHtml(string $onclick): string
+    {
+        return '<a class="btn btn-primary btn-xs shipments-toggle" href="javascript:void(0);" onclick="'
+            . htmlspecialchars($onclick, ENT_QUOTES, 'UTF-8') . '">'
+            . '<span class="when-closed"><i class="icon-chevron-down" aria-hidden="true"></i> '
+            . Pt_Commons_TranslateUtility::htmlTranslate('View Shipments') . '</span>'
+            . '<span class="when-open"><i class="icon-chevron-up" aria-hidden="true"></i> '
+            . Pt_Commons_TranslateUtility::htmlTranslate('Hide Shipments') . '</span></a>';
+    }
+
+    /**
      * The Shipment Status cell on the Evaluate, Distribution and Finalize listings.
      *
      * A shipment that is queued or being processed gets a hook for

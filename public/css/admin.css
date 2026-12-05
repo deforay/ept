@@ -9582,3 +9582,19 @@ a.rf-btn.is-warning:focus {
 	max-width: 480px;
 	margin: 0 auto;
 }
+
+/* The View Shipments / Hide Shipments button on the Evaluate, Generate Reports
+   and Finalize listings. It holds both labels. The page JS adds .is-open while
+   that row's shipments panel is open. */
+.shipments-toggle {
+	white-space: nowrap;
+}
+
+.shipments-toggle .when-open,
+.shipments-toggle.is-open .when-closed {
+	display: none;
+}
+
+.shipments-toggle.is-open .when-open {
+	display: inline;
+}

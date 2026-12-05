@@ -30530,3 +30530,9 @@ msgstr "Nội dung tệp không khớp với loại tệp. Vui lòng tải lên 
 
 msgid "The file could not be saved on the server."
 msgstr "Không thể lưu tệp trên máy chủ."
+
+msgid "View Shipments"
+msgstr "Xem vòng ngoại kiểm"
+
+msgid "Hide Shipments"
+msgstr "Ẩn vòng ngoại kiểm"

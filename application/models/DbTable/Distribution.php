@@ -612,7 +612,7 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
             $row[] = self::escapeCell($aRow['distribution_code']);
             $row[] = self::escapeCell($aRow['shipments']);
             $row[] = self::escapeCell(ucwords($aRow['status']));
-            $row[] = '<a class="btn btn-primary btn-xs" href="javascript:void(0);" onclick="getShipmentInReports(\'' . ($aRow['distribution_id']) . '\')"><span><i class="icon-search"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('View') . '</span></a>';
+            $row[] = Application_Service_Shipments::shipmentsToggleHtml("getShipmentInReports('" . (int) $aRow['distribution_id'] . "')");
 
             $output['aaData'][] = $row;
         }
