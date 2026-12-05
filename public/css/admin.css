@@ -9648,3 +9648,34 @@ a.rf-btn.is-warning:focus {
 	color: #8a5300;
 	font-size: 13px;
 }
+
+/* Cancel or Stop for a queued or running job on a shipment row. Red marks it
+   as the one action that throws work away. */
+a.rf-btn.is-cancel {
+	border-color: #e3a8a3;
+	background: #fdf0ef;
+	color: #a8342b;
+}
+
+a.rf-btn.is-cancel:hover,
+a.rf-btn.is-cancel:focus {
+	border-color: #a8342b;
+	background: #a8342b;
+	color: #fff;
+}
+
+/* Under the Shipment Status when the last evaluation or report run failed.
+   The stored error shows on hover. */
+.run-failed-badge {
+	display: inline-block;
+	margin-top: 4px;
+	padding: 1px 8px;
+	border: 1px solid #e3a8a3;
+	border-radius: 10px;
+	background: #fdf0ef;
+	color: #a8342b;
+	font-size: 11px;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: help;
+}

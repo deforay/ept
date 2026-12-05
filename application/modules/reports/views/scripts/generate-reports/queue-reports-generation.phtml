@@ -1,3 +1,4 @@
 <?php
 
-echo $this->result;
+// A busy shipment answers with JSON for the page to show (see reports.js).
+echo is_array($this->result) ? json_encode($this->result) : $this->result;

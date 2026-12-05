@@ -105,13 +105,34 @@ class Admin_EvaluateController extends Zend_Controller_Action
     {
         $this->_helper->layout()->disableLayout();
         $this->_helper->viewRenderer->setNoRender(true);
-        if ($this->hasParam('sid')) {
-            $shipmentId = base64_decode($this->_getParam('sid'));
-            $evalService = new Application_Service_Evaluation();
-            return $evalService->scheduleEvaluation($shipmentId);
-        } else {
-            return 0;
+        if (!$this->hasParam('sid')) {
+            echo 0;
+            return;
         }
+        $shipmentId = (int) base64_decode((string) $this->_getParam('sid'));
+        $evalService = new Application_Service_Evaluation();
+        $result = $evalService->scheduleEvaluation($shipmentId, false, (string) $this->_getParam('replace', '') === '1');
+        // A busy shipment answers with JSON for the page to show (see reports.js).
+        echo is_array($result) ? json_encode($result) : (int) $result;
+    }
+
+    /**
+     * Cancel the evaluation or report job queued or running for a shipment, from
+     * the Cancel button on its row. POST only.
+     */
+    public function cancelShipmentJobAction()
+    {
+        $this->_helper->layout()->disableLayout();
+        $this->_helper->viewRenderer->setNoRender(true);
+        /** @var Zend_Controller_Request_Http $request */
+        $request = $this->getRequest();
+        if (!$request->isPost() || !$this->hasParam('sid')) {
+            $this->getResponse()->setHttpResponseCode(400);
+            $this->_helper->json(['ok' => false, 'message' => 'Bad request']);
+            return;
+        }
+        $shipmentId = (int) base64_decode((string) $this->_getParam('sid'));
+        $this->_helper->json((new Application_Service_Evaluation())->cancelShipmentJob($shipmentId));
     }
 
     public function shipmentAction()

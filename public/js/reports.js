@@ -1,13 +1,117 @@
+/**
+ * A busy answer from scheduleEvaluation or queueReportsGeneration, or null.
+ * The server answers with JSON when another job for the shipment is queued or
+ * running, and with a plain number when it queued the request.
+ */
+function eptBusyAnswer(result) {
+    var text = String(result === undefined || result === null ? '' : result).trim();
+    if (text.charAt(0) !== '{') {
+        return null;
+    }
+    try {
+        var answer = JSON.parse(text);
+        return answer && answer.busy ? answer : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+/**
+ * Show a busy answer. When the other job can be replaced, the message is a
+ * question, and a yes calls replace() to send the request again with replace=1.
+ */
+function eptHandleBusy(answer, replace) {
+    if (answer.canReplace) {
+        if (window.confirm(answer.message)) {
+            replace();
+        }
+    } else {
+        alert(answer.message);
+    }
+}
+
+/**
+ * Re-fetch the open shipments panel so the row shows its new status. Pages
+ * without a panel reload.
+ */
+function eptRefreshShipmentRows() {
+    if (typeof currentHighlighted !== 'undefined' && currentHighlighted) {
+        if (typeof getShipments === 'function') {
+            // forceRefresh = true: re-fetch without toggling the open row shut.
+            getShipments(currentHighlighted, null, true);
+            return;
+        }
+        if (typeof getShipmentInReports === 'function') {
+            getShipmentInReports(currentHighlighted, true);
+            return;
+        }
+    }
+    location.reload();
+}
+
+/**
+ * The Cancel button on a shipment row. confirmText is the question for this
+ * job, written into the button by the server.
+ */
+function cancelShipmentJob(sId, confirmText) {
+    var i18n = window.REPORTS_I18N || {};
+    if (!window.confirm(confirmText)) {
+        return;
+    }
+    $.blockUI();
+    $.post('/admin/evaluate/cancel-shipment-job', { sid: sId })
+        .done(function (result) {
+            $.unblockUI();
+            if (result && result.ok === false && result.message) {
+                alert(result.message);
+            }
+            eptRefreshShipmentRows();
+        })
+        .fail(function () {
+            $.unblockUI();
+            alert(i18n.cancelFailed || 'ePT could not cancel the job. Try again.');
+        });
+}
+
+/**
+ * Queue an evaluation. If another job for the shipment is queued or running,
+ * the server's question decides whether to replace it.
+ */
+function scheduleShipmentEvaluation(sId, onQueued) {
+    var i18n = window.REPORTS_I18N || {};
+    var send = function (replace) {
+        $.blockUI();
+        $.post('/admin/evaluate/schedule-evaluation', { sid: sId, format: 'html', replace: replace ? 1 : 0 })
+            .done(function (result) {
+                $.unblockUI();
+                var busy = eptBusyAnswer(result);
+                if (busy) {
+                    eptHandleBusy(busy, function () { send(true); });
+                    return;
+                }
+                alert(i18n.evaluationQueued || 'The shipment is queued for evaluation.');
+                if (typeof onQueued === 'function') {
+                    onQueued();
+                } else {
+                    eptRefreshShipmentRows();
+                }
+            })
+            .fail(function () {
+                $.unblockUI();
+                alert(i18n.evaluationFailed || 'ePT could not queue the evaluation. Try again.');
+            });
+    };
+    send(false);
+}
+
 // To generate participant individual reports
 function generateReports(sId, checkReportDate, surveyDate, _type) {
     // Translated strings injected by the host page (window.REPORTS_I18N);
     // English fallbacks keep the alerts working if the page skips injection.
     var i18n = window.REPORTS_I18N || {};
     if (checkReportDate == 1 || checkReportDate == true) {
-        $.blockUI();
-
         // The finalize page offers an approval date and approver name. Both are optional,
-        // and the pages that finalize straight from a grid have no such fields — the
+        // and the pages that finalize straight from a grid have no such fields. The
         // service falls back to the finalizing admin and the current time either way.
         var payload = {
             sid: sId,
@@ -18,40 +122,28 @@ function generateReports(sId, checkReportDate, surveyDate, _type) {
             payload.resultsApprovedBy = String($('#resultsApprovedBy').val() || '').trim();
         }
 
-        $.post("/reports/generate-reports/queue-reports-generation", payload)
-            .done(function (result) {
-                $.unblockUI();
-
-                // -1 = a run for this shipment is already in progress
-                // (Application_Service_Evaluation::QUEUE_ALREADY_RUNNING). Nothing was queued.
-                if (String(result).trim() === '-1') {
-                    alert(i18n.alreadyRunning || "Reports for this shipment are being generated right now. Wait until they finish, then generate again if you changed anything.");
-                    return;
-                }
-
-                // Re-run whichever AJAX table loader the host page defines so the
-                // row's status flips to "Queued" immediately. Single-shipment
-                // detail pages have no loader — fall back to a reload there.
-                if (typeof currentHighlighted !== 'undefined' && currentHighlighted) {
-                    if (typeof getShipments === 'function') {
-                        // forceRefresh = true: re-fetch without toggling the open row shut.
-                        getShipments(currentHighlighted, null, true);
-                    } else if (typeof getShipmentInReports === 'function') {
-                        // forceRefresh = true: re-fetch without toggling the open row shut.
-                        getShipmentInReports(currentHighlighted, true);
-                    } else {
-                        location.reload();
+        var send = function (replace) {
+            payload.replace = replace ? 1 : 0;
+            $.blockUI();
+            $.post("/reports/generate-reports/queue-reports-generation", payload)
+                .done(function (result) {
+                    $.unblockUI();
+                    // Another job for this shipment is queued or running. Nothing was
+                    // queued. The server's message says what, and may ask to replace it.
+                    var busy = eptBusyAnswer(result);
+                    if (busy) {
+                        eptHandleBusy(busy, function () { send(true); });
+                        return;
                     }
-                } else {
-                    location.reload();
-                }
-            })
-            .fail(function () {
-                $.unblockUI();
-                alert(i18n.queueFailed || "Failed to queue report generation. Please try again.");
-            });
+                    eptRefreshShipmentRows();
+                })
+                .fail(function () {
+                    $.unblockUI();
+                    alert(i18n.queueFailed || "ePT could not queue report generation. Try again.");
+                });
+        };
+        send(false);
     } else {
-        $.unblockUI();
         if (_type === 'finalized') {
             alert(i18n.cannotFinalize || "This shipment cannot be finalized yet.\n\nPlease generate the reports first, review them, and then finalize the shipment.");
         } else {

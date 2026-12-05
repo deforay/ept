@@ -5468,6 +5468,44 @@ class Application_Service_Shipments
     }
 
     /**
+     * The Cancel or Stop button for the job queued or running for a shipment, on
+     * the Evaluate, Generate Reports and Finalize listings. Empty when there is
+     * no such job, or when it is an evaluation that has started: that cannot be
+     * stopped safely. The question asked before cancelling is written in here,
+     * translated, because it names the job.
+     */
+    public static function cancelJobButtonHtml(int $shipmentId, string $shipmentCode, string $encodedShipmentId): string
+    {
+        $job = Application_Service_Evaluation::activeShipmentJob($shipmentId);
+        if ($job === null) {
+            return '';
+        }
+        $running = $job['state'] === 'running';
+        if ($job['kind'] === 'evaluation') {
+            if ($running) {
+                return '';
+            }
+            $question = Pt_Commons_TranslateUtility::safeTranslate('Remove the evaluation of shipment %s from the queue?');
+        } elseif ($job['reportType'] === 'finalized') {
+            $question = $running
+                ? Pt_Commons_TranslateUtility::safeTranslate('Stop finalizing shipment %s? It stays unfinalized.')
+                : Pt_Commons_TranslateUtility::safeTranslate('Remove the finalization of shipment %s from the queue?');
+        } else {
+            $question = $running
+                ? Pt_Commons_TranslateUtility::safeTranslate('Stop generating reports for shipment %s? You can generate them again later.')
+                : Pt_Commons_TranslateUtility::safeTranslate('Remove the report generation for shipment %s from the queue?');
+        }
+        $label = $running
+            ? Pt_Commons_TranslateUtility::safeTranslate('Stop')
+            : Pt_Commons_TranslateUtility::safeTranslate('Cancel');
+        $onclick = 'cancelShipmentJob(' . json_encode($encodedShipmentId) . ', ' . json_encode(sprintf($question, $shipmentCode)) . ')';
+
+        return '<a class="rf-btn is-cancel" href="javascript:void(0)" onclick="' . htmlspecialchars($onclick, ENT_QUOTES, 'UTF-8') . '">'
+            . '<i class="' . ($running ? 'icon-stop' : 'icon-remove') . '" aria-hidden="true"></i> '
+            . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a>';
+    }
+
+    /**
      * The Shipment Status cell on the Evaluate, Distribution and Finalize listings.
      *
      * A shipment that is queued or being processed gets a hook for
@@ -5478,12 +5516,22 @@ class Application_Service_Shipments
     public static function statusCellHtml(array $shipment, string $label): string
     {
         $status = (string) ($shipment['shipment_status'] ?? $shipment['status'] ?? '');
-        $escapedLabel = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
-        if (!in_array($status, ['queued', 'processing'], true) || empty($shipment['shipment_id'])) {
-            return $escapedLabel;
+        $translator = Zend_Registry::get('translate');
+        if (empty($shipment['shipment_id'])) {
+            return htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
+        }
+        if (!in_array($status, ['queued', 'processing'], true)) {
+            return htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . self::lastRunFailedHtml($shipment);
         }
 
-        $translator = Zend_Registry::get('translate');
+        // Name the job, so a queued evaluation does not read like queued reports.
+        // The live poller takes over the label once a report run starts.
+        $job = Application_Service_Evaluation::activeShipmentJob((int) $shipment['shipment_id']);
+        if ($job !== null && $job['kind'] === 'evaluation') {
+            $label = $job['state'] === 'running' ? $translator->_('Evaluating') : $translator->_('Queued for evaluation');
+        }
+        $escapedLabel = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
+
         $attrs = [
             'class' => 'shipment-run-status',
             'data-run-sid' => base64_encode((string) $shipment['shipment_id']),
@@ -5497,6 +5545,52 @@ class Application_Service_Shipments
         }
 
         return $html . '>' . $escapedLabel . '</span>';
+    }
+
+    /**
+     * A badge under the status when the shipment's most recent evaluation or report
+     * run failed and nothing has succeeded since. The stored error shows on hover.
+     */
+    private static function lastRunFailedHtml(array $shipment): string
+    {
+        $shipmentId = (int) $shipment['shipment_id'];
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $translator = Zend_Registry::get('translate');
+        $evaluatedAt = (string) ($shipment['evaluated_at'] ?? '');
+        if ($evaluatedAt === '') {
+            $evaluatedAt = (string) $db->fetchOne($db->select()->from('shipment', ['evaluated_at'])->where('shipment_id = ?', $shipmentId));
+        }
+
+        $badge = static fn (string $text, string $title): string => '<br><span class="run-failed-badge" title="'
+            . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '"><i class="icon-warning-sign" aria-hidden="true"></i> '
+            . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</span>';
+
+        $evaluation = $db->fetchRow(
+            $db->select()->from('scheduled_jobs', ['status', 'completed_on'])
+                ->where('job IN (?)', ['evaluate-shipments.php -s ' . escapeshellarg((string) $shipmentId), 'evaluate-shipments.php -s ' . $shipmentId])
+                ->where("status IN ('completed', 'failed')")
+                ->order('job_id DESC')
+                ->limit(1)
+        );
+        if ($evaluation && $evaluation['status'] === 'failed' && ($evaluatedAt === '' || (string) $evaluation['completed_on'] > $evaluatedAt)) {
+            return $badge($translator->_('Evaluation failed'), $translator->_('The last evaluation stopped with an error. Evaluate the shipment again. Job Tracking shows the details.'));
+        }
+
+        $report = $db->fetchRow(
+            $db->select()->from('queue_report_generation', ['status', 'report_type', 'error_message', 'completed_at'])
+                ->where('shipment_id = ?', $shipmentId)
+                ->where("status IN ('reports generated', 'finalized', 'failed')")
+                ->order(new Zend_Db_Expr('COALESCE(completed_at, last_updated_on) DESC'))
+                ->limit(1)
+        );
+        // A later evaluation clears the reports, so an older report failure no longer applies.
+        if ($report && $report['status'] === 'failed' && ($evaluatedAt === '' || (string) $report['completed_at'] > $evaluatedAt)) {
+            $text = $report['report_type'] === 'finalized' ? $translator->_('Finalization failed') : $translator->_('Report generation failed');
+            $reason = trim((string) $report['error_message']);
+            return $badge($text, $reason !== '' ? $reason : $translator->_('The last report job stopped with an error. Job Tracking shows the details.'));
+        }
+
+        return '';
     }
 
     public static function getShipmentButtonStates(array $shipment): array
@@ -5555,23 +5649,17 @@ class Application_Service_Shipments
             $finalizeEnabled = false;
         }
 
-        // Override: Disable buttons when in ephemeral states (draft, ready, queued, processing)
+        // A job is queued or running. Evaluate and Generate stay clickable: the server
+        // finds the job and asks whether to replace it (Evaluation::busyAnswer()), so a
+        // status left behind by a job that died no longer locks the shipment. Results
+        // are being rewritten and Finalize would publish them, so both wait.
+        $busyReason = '';
         if ($isEphemeral) {
             $viewEnabled = false;
-            $evaluateEnabled = false;
-            $generateReportsEnabled = false;
+            $evaluateEnabled = !$isFinalized;
+            $generateReportsEnabled = $isEvaluated && !$isFinalized;
             $finalizeEnabled = false;
-
-            // Special case: Allow re-evaluation after 15 minutes timeout when queued
-            if ($shipmentStatus === 'queued') {
-                $statusUpdateOn = $shipment['updated_on_admin'] ?? null;
-                if ($statusUpdateOn) {
-                    $timeDiff = time() - strtotime($statusUpdateOn);
-                    if ($timeDiff >= (15 * 60)) {
-                        $evaluateEnabled = true;
-                    }
-                }
-            }
+            $busyReason = $translator->_('Wait until the current job finishes, or cancel it.');
         }
 
         // Override: a shipment that promises participants a feedback form cannot be
@@ -5599,7 +5687,7 @@ class Application_Service_Shipments
             'awaitingFeedbackForm' => $awaitingFeedbackForm,
             'finalizeBlockedReason' => $awaitingFeedbackForm
                 ? $translator->_('This shipment collects participant feedback but no feedback form has been created yet. Create the feedback form before finalizing.')
-                : '',
+                : $busyReason,
         ];
     }
 

@@ -31623,3 +31623,120 @@ msgstr "Provisoire"
 
 msgid "These are draft reports for review. They become final when you finalize the shipment."
 msgstr "Ces rapports sont provisoires et servent à la vérification. Ils deviennent définitifs lorsque vous finalisez l’expédition."
+
+msgid "Shipment %s is being evaluated."
+msgstr "L’expédition %s est en cours d’évaluation."
+
+msgid "Evaluate it again when this evaluation finishes?"
+msgstr "L’évaluer à nouveau lorsque cette évaluation sera terminée ?"
+
+msgid "You can finalize it when the evaluation finishes."
+msgstr "Vous pourrez la finaliser lorsque l’évaluation sera terminée."
+
+msgid "You can generate reports when the evaluation finishes."
+msgstr "Vous pourrez générer les rapports lorsque l’évaluation sera terminée."
+
+msgid "Shipment %s is already queued for evaluation."
+msgstr "L’expédition %s est déjà en file d’attente pour l’évaluation."
+
+msgid "Shipment %s is queued for evaluation."
+msgstr "L’expédition %s est en file d’attente pour l’évaluation."
+
+msgid "Shipment %s is being finalized."
+msgstr "L’expédition %s est en cours de finalisation."
+
+msgid "Shipment %s is queued for finalization."
+msgstr "L’expédition %s est en file d’attente pour la finalisation."
+
+msgid "Reports for shipment %s are being generated."
+msgstr "Les rapports de l’expédition %s sont en cours de génération."
+
+msgid "Reports for shipment %s are queued."
+msgstr "Les rapports de l’expédition %s sont en file d’attente."
+
+msgid "Stop that job and start it again?"
+msgstr "Arrêter cette tâche et la relancer ?"
+
+msgid "Stop that job and evaluate the shipment again instead?"
+msgstr "Arrêter cette tâche et réévaluer l’expédition à la place ?"
+
+msgid "Remove that job from the queue and evaluate the shipment again instead?"
+msgstr "Retirer cette tâche de la file d’attente et réévaluer l’expédition à la place ?"
+
+msgid "Stop that job and finalize the shipment instead?"
+msgstr "Arrêter cette tâche et finaliser l’expédition à la place ?"
+
+msgid "Remove that job from the queue and finalize the shipment instead?"
+msgstr "Retirer cette tâche de la file d’attente et finaliser l’expédition à la place ?"
+
+msgid "Stop that job and generate the reports instead?"
+msgstr "Arrêter cette tâche et générer les rapports à la place ?"
+
+msgid "Remove that job from the queue and generate the reports instead?"
+msgstr "Retirer cette tâche de la file d’attente et générer les rapports à la place ?"
+
+msgid "The job started or finished before ePT could replace it. Check the shipment status, then try again."
+msgstr "La tâche a démarré ou s’est terminée avant qu’ePT puisse la remplacer. Vérifiez le statut de l’expédition, puis réessayez."
+
+msgid "Nothing is queued or running for this shipment."
+msgstr "Aucune tâche n’est en attente ou en cours pour cette expédition."
+
+msgid "You cannot stop an evaluation that has started. Wait until it finishes."
+msgstr "Vous ne pouvez pas arrêter une évaluation déjà commencée. Attendez qu’elle se termine."
+
+msgid "The job started or finished before ePT could cancel it. Check the shipment status."
+msgstr "La tâche a démarré ou s’est terminée avant qu’ePT puisse l’annuler. Vérifiez le statut de l’expédition."
+
+msgid "Remove the evaluation of shipment %s from the queue?"
+msgstr "Retirer l’évaluation de l’expédition %s de la file d’attente ?"
+
+msgid "Stop finalizing shipment %s? It stays unfinalized."
+msgstr "Arrêter la finalisation de l’expédition %s ? Elle restera non finalisée."
+
+msgid "Remove the finalization of shipment %s from the queue?"
+msgstr "Retirer la finalisation de l’expédition %s de la file d’attente ?"
+
+msgid "Stop generating reports for shipment %s? You can generate them again later."
+msgstr "Arrêter la génération des rapports de l’expédition %s ? Vous pourrez les générer à nouveau plus tard."
+
+msgid "Remove the report generation for shipment %s from the queue?"
+msgstr "Retirer la génération des rapports de l’expédition %s de la file d’attente ?"
+
+msgid "Stop"
+msgstr "Arrêter"
+
+msgid "Wait until the current job finishes, or cancel it."
+msgstr "Attendez la fin de la tâche en cours, ou annulez-la."
+
+msgid "Evaluating"
+msgstr "Évaluation en cours"
+
+msgid "Queued for evaluation"
+msgstr "En attente d’évaluation"
+
+msgid "Evaluation failed"
+msgstr "Échec de l’évaluation"
+
+msgid "The last evaluation stopped with an error. Evaluate the shipment again. Job Tracking shows the details."
+msgstr "La dernière évaluation s’est arrêtée sur une erreur. Évaluez à nouveau l’expédition. Le suivi des tâches affiche les détails."
+
+msgid "Finalization failed"
+msgstr "Échec de la finalisation"
+
+msgid "Report generation failed"
+msgstr "Échec de la génération des rapports"
+
+msgid "The last report job stopped with an error. Job Tracking shows the details."
+msgstr "La dernière tâche de génération de rapports s’est arrêtée sur une erreur. Le suivi des tâches affiche les détails."
+
+msgid "ePT could not cancel the job. Try again."
+msgstr "ePT n’a pas pu annuler la tâche. Réessayez."
+
+msgid "The shipment is queued for evaluation."
+msgstr "L’expédition est en file d’attente pour l’évaluation."
+
+msgid "ePT could not queue the evaluation. Try again."
+msgstr "ePT n’a pas pu mettre l’évaluation en file d’attente. Réessayez."
+
+msgid "ePT could not queue report generation. Try again."
+msgstr "ePT n’a pas pu mettre la génération des rapports en file d’attente. Réessayez."

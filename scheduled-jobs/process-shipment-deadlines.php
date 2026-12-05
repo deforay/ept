@@ -75,8 +75,13 @@ try {
             $queued = false;
             if (!$skipEval) {
                 try {
-                    $evalService->scheduleEvaluation($sid, null);
-                    $queued = true;
+                    // A shipment with a job queued or running is left alone. The
+                    // admin's job wins over the automatic evaluation.
+                    $result = $evalService->scheduleEvaluation($sid, null);
+                    $queued = !is_array($result);
+                    if (!$queued) {
+                        Pt_Commons_LoggerUtility::logWarning('auto-eval skipped for shipment ' . $sid . ': ' . $result['message']);
+                    }
                 } catch (Exception $evalErr) {
                     Pt_Commons_LoggerUtility::logError('auto-eval enqueue failed for shipment ' . $sid . ': ' . $evalErr->getMessage());
                 }

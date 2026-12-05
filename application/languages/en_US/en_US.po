@@ -27640,3 +27640,120 @@ msgstr ""
 
 msgid "These are draft reports for review. They become final when you finalize the shipment."
 msgstr ""
+
+msgid "Shipment %s is being evaluated."
+msgstr ""
+
+msgid "Evaluate it again when this evaluation finishes?"
+msgstr ""
+
+msgid "You can finalize it when the evaluation finishes."
+msgstr ""
+
+msgid "You can generate reports when the evaluation finishes."
+msgstr ""
+
+msgid "Shipment %s is already queued for evaluation."
+msgstr ""
+
+msgid "Shipment %s is queued for evaluation."
+msgstr ""
+
+msgid "Shipment %s is being finalized."
+msgstr ""
+
+msgid "Shipment %s is queued for finalization."
+msgstr ""
+
+msgid "Reports for shipment %s are being generated."
+msgstr ""
+
+msgid "Reports for shipment %s are queued."
+msgstr ""
+
+msgid "Stop that job and start it again?"
+msgstr ""
+
+msgid "Stop that job and evaluate the shipment again instead?"
+msgstr ""
+
+msgid "Remove that job from the queue and evaluate the shipment again instead?"
+msgstr ""
+
+msgid "Stop that job and finalize the shipment instead?"
+msgstr ""
+
+msgid "Remove that job from the queue and finalize the shipment instead?"
+msgstr ""
+
+msgid "Stop that job and generate the reports instead?"
+msgstr ""
+
+msgid "Remove that job from the queue and generate the reports instead?"
+msgstr ""
+
+msgid "The job started or finished before ePT could replace it. Check the shipment status, then try again."
+msgstr ""
+
+msgid "Nothing is queued or running for this shipment."
+msgstr ""
+
+msgid "You cannot stop an evaluation that has started. Wait until it finishes."
+msgstr ""
+
+msgid "The job started or finished before ePT could cancel it. Check the shipment status."
+msgstr ""
+
+msgid "Remove the evaluation of shipment %s from the queue?"
+msgstr ""
+
+msgid "Stop finalizing shipment %s? It stays unfinalized."
+msgstr ""
+
+msgid "Remove the finalization of shipment %s from the queue?"
+msgstr ""
+
+msgid "Stop generating reports for shipment %s? You can generate them again later."
+msgstr ""
+
+msgid "Remove the report generation for shipment %s from the queue?"
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "Wait until the current job finishes, or cancel it."
+msgstr ""
+
+msgid "Evaluating"
+msgstr ""
+
+msgid "Queued for evaluation"
+msgstr ""
+
+msgid "Evaluation failed"
+msgstr ""
+
+msgid "The last evaluation stopped with an error. Evaluate the shipment again. Job Tracking shows the details."
+msgstr ""
+
+msgid "Finalization failed"
+msgstr ""
+
+msgid "Report generation failed"
+msgstr ""
+
+msgid "The last report job stopped with an error. Job Tracking shows the details."
+msgstr ""
+
+msgid "ePT could not cancel the job. Try again."
+msgstr ""
+
+msgid "The shipment is queued for evaluation."
+msgstr ""
+
+msgid "ePT could not queue the evaluation. Try again."
+msgstr ""
+
+msgid "ePT could not queue report generation. Try again."
+msgstr ""
