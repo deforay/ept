@@ -1268,10 +1268,23 @@ class Application_Service_Common
         }
     }
 
-    public function fetchNotify()
+    /**
+     * The latest notifications for the admin header, newest first, and how many
+     * are unread in the whole table. The header shows only the latest few, so the
+     * table is never read in full on a page load.
+     *
+     * @return array{items: array<int, array<string, mixed>>, unread: int}
+     */
+    public function fetchNotify(int $limit = 10): array
     {
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-        return $db->fetchAll($db->select()->from('notify')->order('created_on DESC'));
+        $items = $db->fetchAll(
+            $db->select()->from('notify')->order(['created_on DESC', 'id DESC'])->limit($limit)
+        );
+        $unread = (int) $db->fetchOne(
+            $db->select()->from('notify', [new Zend_Db_Expr('COUNT(*)')])->where("status = 'unread'")
+        );
+        return ['items' => $items, 'unread' => $unread];
     }
 
     public function saveNotifyStatus($id)
