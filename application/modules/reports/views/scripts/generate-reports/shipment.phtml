@@ -105,9 +105,13 @@ if (!empty($this->shipment)) {
         </div>
         <div class="data-list">
         <div class="data-list-head">
+            <div>
             <h2><?= $this->translate->_("You are currently generating reports for"); ?>
                 <strong><?php echo $this->shipment[0]['shipment_code']; ?></strong>
+                <span class="draft-badge"><?= $this->htmlTranslate("Draft"); ?></span>
             </h2>
+            <p class="draft-note"><?= $this->htmlTranslate("These are draft reports for review. They become final when you finalize the shipment."); ?></p>
+            </div>
             <div class="data-list-actions">
                 <?php
                 $distributionUrl = $this->url(['module' => 'reports', 'controller' => 'generate-reports', 'action' => 'index'], 'default', true);

@@ -29764,9 +29764,6 @@ msgstr "Không có đơn vị tham gia"
 #~ "This file is not on this server. Generate the reports again to create it."
 #~ msgstr "Tệp này không có trên máy chủ này. Hãy tạo lại báo cáo để tạo tệp."
 
-#~ msgid "Draft"
-#~ msgstr "Bản nháp"
-
 #~ msgid "PT admin"
 #~ msgstr "Quản trị PT"
 
@@ -30536,3 +30533,15 @@ msgstr "Xem vòng ngoại kiểm"
 
 msgid "Hide Shipments"
 msgstr "Ẩn vòng ngoại kiểm"
+
+msgid "Draft Reports"
+msgstr "Báo cáo nháp"
+
+msgid "Final Reports"
+msgstr "Báo cáo chính thức"
+
+msgid "Draft"
+msgstr "Bản nháp"
+
+msgid "These are draft reports for review. They become final when you finalize the shipment."
+msgstr "Đây là báo cáo nháp để xem xét. Báo cáo trở thành chính thức khi bạn hoàn tất vòng ngoại kiểm."

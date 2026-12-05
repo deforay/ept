@@ -30130,9 +30130,6 @@ msgstr "Veuillez saisir une date d'approbation valide."
 #~ "Ce fichier n'est pas sur ce serveur. Générez à nouveau les rapports pour "
 #~ "le créer."
 
-#~ msgid "Draft"
-#~ msgstr "Brouillon"
-
 #~ msgid "PT admin"
 #~ msgstr "Admin EEQ"
 
@@ -31614,3 +31611,15 @@ msgstr "Voir les expéditions"
 
 msgid "Hide Shipments"
 msgstr "Masquer les expéditions"
+
+msgid "Draft Reports"
+msgstr "Rapports provisoires"
+
+msgid "Final Reports"
+msgstr "Rapports définitifs"
+
+msgid "Draft"
+msgstr "Provisoire"
+
+msgid "These are draft reports for review. They become final when you finalize the shipment."
+msgstr "Ces rapports sont provisoires et servent à la vérification. Ils deviennent définitifs lorsque vous finalisez l’expédition."
