@@ -6,7 +6,7 @@ tags: [evaluate, re-evaluate, view, participants, manual-override]
 
 # View / Re-Evaluate Shipment
 
-You reach this page by clicking **View** on a shipment in
+You reach this page by clicking **Results** on a shipment in
 **Evaluate PT Survey**. It shows every participant's response for
 that one shipment. From here you can:
 
@@ -19,8 +19,10 @@ that one shipment. From here you can:
 
 - **You are currently evaluating** *(shipment code)* — tells you
   which shipment you are looking at.
-- **Re-Evaluate** *(red button)* — starts a fresh round of scoring
-  for this shipment. The page reloads once the job is queued.
+- **Re-Evaluate** *(red button)* queues a new evaluation of this
+  shipment. When the job is queued, ePT returns to **Evaluate PT
+  Survey**. If a job for this shipment is already queued or
+  running, ePT tells you which one and can offer to replace it.
   Disabled after the shipment is finalized.
 - **Back** — returns to **Evaluate PT Survey**.
 - A small table shows the **Scheme Type**, **PT Survey Code** and

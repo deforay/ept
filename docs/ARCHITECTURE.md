@@ -232,6 +232,33 @@ for cleanup scope and [troubleshooting](troubleshooting.md) for execution checks
 - Statuses: `pending` → `processing` → `completed`.
 - Jobs scheduled via: `scheduleCertificationGeneration()`, `scheduleEvaluation()`.
 - `execute-job-queue.php` fetches pending jobs (FIFO) and executes via shell.
+  It claims a job only while its status is still `pending`.
+
+### One job per shipment
+
+A shipment has at most one evaluation or report job at a time.
+Different shipments run side by side.
+
+- `Application_Service_Evaluation::activeShipmentJob()` finds the
+  queued or running job. It reads `scheduled_jobs` for evaluations
+  and `queue_report_generation` for report and finalize jobs.
+- `scheduleEvaluation()` and `queueReportsGeneration()` return a
+  busy answer `{busy, canReplace, message}` instead of queueing.
+  The page asks the admin, then posts again with `replace=1`.
+- A running evaluation is never stopped. A report job is stopped
+  by a conditional status update. The worker checks for it between
+  batches and exits without writing anything.
+- `stopShipmentJob()` restores the shipment status. The listing
+  pages and Job Tracking both use it.
+- A pending job older than 2 hours, or an evaluation that started
+  more than 2 hours ago, no longer blocks the shipment.
+  `reset-stale-jobs.php` fails a report job with no heartbeat for
+  5 minutes.
+
+Terminal runs follow the same rule. `evaluate-shipments.php -s <id>`
+and `generate-shipment-reports.php --shipment <id>` refuse a
+shipment that has a job queued or running. Add `--force` to run
+anyway.
 
 ## Email infrastructure
 

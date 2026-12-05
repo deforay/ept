@@ -6,136 +6,170 @@ tags: [evaluate, evaluation, reports, finalize, re-evaluate]
 
 # Évaluer l'enquête PT
 
-Dès que les participants commencent à envoyer leurs réponses, venez
-ici pour les **évaluer**. L'évaluation applique les règles de
-notation et calcule la réussite ou l'échec et les scores de chaque
-participant.
+Venez ici pour **évaluer** les réponses des participants.
+L'évaluation applique les règles de notation et calcule le score et
+la réussite ou l'échec de chaque participant.
 
-Vous pouvez réévaluer autant de fois que nécessaire. Chaque passage
-utilise les réponses et les règles les plus récentes. L'évaluation
-est interne : **les participants ne voient rien tant que vous n'avez
-pas généré et finalisé les rapports.**
+Vous pouvez évaluer une expédition autant de fois que nécessaire.
+Chaque évaluation utilise les réponses et les règles les plus
+récentes. **Les participants ne voient rien tant que vous n'avez pas
+généré et finalisé les rapports.**
 
-## Étape 1 : choisir une enquête PT
+## Étape 1 : ouvrir une enquête PT
 
-Le tableau du haut liste toutes les enquêtes PT du système.
+Le tableau du haut liste toutes les enquêtes PT.
 
-- Trouvez l'enquête voulue.
-- Cliquez sur **Voir** dans la colonne Action.
-- La ligne est mise en surbrillance et le panneau **Expéditions dans
-  le cadre de l'enquête PT ...** s'ouvre **directement sous la
-  ligne**.
-- Cliquez de nouveau sur **Voir** dans la même ligne pour le
-  refermer. Cliquer sur **Voir** dans une autre ligne remplace le
-  panneau ouvert : une seule enquête est ouverte à la fois.
+1. Trouvez l'enquête.
+2. Cliquez sur **Voir les expéditions** dans la colonne Action.
 
-Le système mémorise la dernière enquête choisie. Quand vous revenez,
-le même panneau des expéditions se rouvre automatiquement.
+Le panneau **Expéditions dans le cadre de l'enquête PT** s'ouvre sous
+la ligne, et le bouton devient **Masquer les expéditions**. Cliquez
+dessus pour fermer le panneau. Ouvrir une autre enquête ferme celle
+qui est ouverte.
 
-## Étape 2 : le panneau des expéditions
+Quand vous revenez sur cette page, ePT ouvre l'enquête que vous avez
+ouverte la dernière fois. La première fois, il ouvre l'enquête la
+plus récente. Si tous les panneaux sont fermés, le premier bouton
+**Voir les expéditions** pulse pour que vous le trouviez.
 
-Le panneau ouvert liste toutes les expéditions de cette enquête, avec :
+## Étape 2 : lire le panneau des expéditions
 
-- **Code de l'expédition** / **Programme** : l'expédition concernée.
-- **Nombre d'échantillons** : les échantillons du panel.
-- **Nombre de participants** : les laboratoires de cette expédition.
-- **Nombre de réponses** : le nombre de réponses reçues à ce jour.
-- **% de réponses** : un aperçu rapide du taux de réponse.
-- **Nombre de réussites** : le nombre de réussites selon la dernière
-  évaluation. Zéro tant que vous n'avez pas évalué.
-- **État de l'expédition** : l'étape où en est l'expédition :
-  *Pending response* → *Evaluated* → *Reports Generated* →
-  *Finalized*.
-- **Action** : des boutons qui changent selon l'état (voir
-  ci-dessous).
+Le panneau liste toutes les expéditions de l'enquête.
 
-## La colonne Action : quels boutons, à quel moment
+| Colonne | Contenu |
+|---|---|
+| Code de l'expédition, Programme | L'expédition |
+| Nombre d'échantillons | Les échantillons du panel |
+| Nombre de participants | Les laboratoires de l'expédition |
+| Nombre de réponses | Les laboratoires qui ont répondu |
+| Réponse% | Le taux de réponse |
+| Nombre de réussites | Les réussites de la dernière évaluation. Zéro tant que vous n'avez pas évalué |
+| État de l'expédition | L'étape de l'expédition. Voir **État de l'expédition** ci-dessous |
+| Consulter et télécharger | Ce que vous pouvez consulter : résultats et rapports |
+| Actions | Ce que vous pouvez faire ensuite |
 
-Les boutons de cette colonne **changent selon l'état de
-l'expédition**. Le parcours est le suivant :
+## La colonne Consulter et télécharger
 
-> **Réponses reçues** → **Évaluer** → **Générer les rapports** →
-> **Finaliser**
+| Bouton | Ce qu'il ouvre | Quand il apparaît |
+|---|---|---|
+| **Résultats** | La réponse et le score de chaque participant. Voir **Afficher / Réévaluer l'expédition** | Au moins un participant a répondu |
+| **Rapports provisoires** *(ambre)* | Les rapports provisoires, à vérifier. Les participants ne les voient pas | Rapports générés, non finalisés |
+| **Rapports définitifs** *(vert)* | Les rapports finalisés | L'expédition est finalisée |
 
-**Une fois l'expédition finalisée, vous ne pouvez plus la
-réévaluer.** Les boutons Réévaluer, Générer les rapports et
-Finaliser disparaissent tous : seul **Voir** reste. Vérifiez que les
-rapports sont corrects *avant* de finaliser, car la finalisation
-verrouille l'expédition et envoie les rapports aux participants.
+## La colonne Actions
 
-### La première fois : au moins une réponse reçue, jamais évaluée
+Le bouton plein est l'étape suivante. Les boutons à contour qui le
+suivent refont une étape précédente ou servent à une action annexe.
 
-- **Voir** *(œil vert)* : ouvre le détail par participant (voir
-  « Afficher / Réévaluer l'expédition »).
-- **Évaluer** *(crayon vert)* : met une tâche d'évaluation en file
-  d'attente. Les scores de l'expédition sont calculés peu après. Un
-  message indique que la tâche est en file d'attente, puis la page se
-  recharge.
-- **E-mail N Participants sans réponse** *(enveloppe orange)* :
-  apparaît quand certains participants n'ont pas encore répondu.
-  Envoie un e-mail de rappel uniquement à ces laboratoires.
-  Le libellé indique leur nombre (par exemple, *E-mail 24
-  Participants sans réponse*).
+Les étapes suivent toujours cet ordre :
 
-Si aucun participant n'a encore répondu, seul un bouton **Voir**
-désactivé est affiché.
+> **Évaluer** → **Générer les rapports** → **Finaliser**
 
-### Après l'évaluation
+| Étape de l'expédition | Étape suivante | Autres boutons |
+|---|---|---|
+| Réponses reçues, non évaluée | **Évaluer** | **Relancer** |
+| Évaluée | **Générer les rapports** | **Réévaluer**, **Plage VL**, **Relancer** |
+| Rapports générés | **Finaliser** | **Réévaluer**, **Régénérer les rapports**, **Plage VL**, **Relancer** |
+| Finalisée | Aucune | Aucun |
 
-- **Voir** : affiche maintenant la dernière évaluation.
-- **Réévaluer** : recalcule les scores de l'expédition. Utilisez-le
-  après une correction des règles, après des réponses tardives, ou
-  chaque fois que vous voulez un nouveau passage.
-- **Générer les rapports** *(✓ bleu)* : produit les rapports PDF de
-  chaque participant. Désactivé pendant qu'une tâche est en file
-  d'attente ou en cours.
-- **Plage VL** : uniquement pour les expéditions **VL**. Ouvre
-  l'éditeur manuel des plages de référence.
-- **Relancer** *(avec le nombre de laboratoires)* : envoie un e-mail
-  aux laboratoires qui n'ont pas répondu. Il s'affiche uniquement
-  tant que les réponses sont ouvertes : avant la date limite, et
-  avant la finalisation ou l'annulation de l'expédition.
+- **Évaluer** et **Réévaluer** mettent une tâche d'évaluation en
+  file d'attente. La ligne affiche **En attente d’évaluation**, puis
+  **Évaluation en cours**.
+- **Générer les rapports** et **Régénérer les rapports** mettent une
+  tâche de rapports en file d'attente. Les rapports sont
+  provisoires.
+- **Finaliser** ouvre la page de finalisation. Vous y indiquez qui a
+  approuvé les résultats, puis vous finalisez.
+- **Plage VL** n'apparaît que pour les expéditions VL. Il ouvre
+  l'éditeur des plages de référence manuelles. Définissez les plages
+  avant de générer les rapports, car elles changent la réussite ou
+  l'échec.
+- **Relancer** envoie un e-mail aux laboratoires qui n'ont pas
+  répondu. Le libellé indique leur nombre. Il n'apparaît que tant
+  que les réponses sont ouvertes : avant la date limite, et avant que
+  l'expédition soit finalisée ou annulée. Chaque clic envoie un
+  e-mail à chaque laboratoire.
+- **Créer un formulaire de feedback** remplace **Finaliser** quand
+  l'expédition recueille un feedback et n'a pas encore de formulaire.
+  Créez d'abord le formulaire. **Finaliser** reste désactivé tant
+  qu'il n'existe pas.
 
-### Après la génération des rapports
+Si aucun participant n'a répondu, la colonne Actions est vide.
 
-- **Voir les rapports** *(œil bleu clair)* : ouvre les rapports
-  provisoires pour les vérifier.
-- **Régénérer les rapports** *(flèche orange)* : reconstruit les
-  rapports à partir de la dernière évaluation. Utilisez-le après
-  chaque modification.
-- **Finaliser** *(✓ bleu)* : verrouille les rapports et les rend
-  visibles aux participants. Désactivé tant que la date de
-  l'expédition n'est pas atteinte.
-- Réévaluer, Voir, Plage VL et le bouton d'e-mail restent
-  disponibles.
+**Une fois l'expédition finalisée, vous ne pouvez plus l'évaluer.**
+La finalisation verrouille l'expédition et montre les rapports aux
+participants. Vérifiez les rapports provisoires avant de finaliser.
 
-### Après la finalisation
+## État de l'expédition
 
-- **Voir** : seul Voir reste. L'expédition est verrouillée : plus
-  d'évaluation, de régénération ni de finalisation. **Les
-  participants peuvent désormais voir les rapports** sur leur
-  tableau de bord.
+La colonne État de l'expédition indique l'étape : *Expédiée*,
+*Évalué*, *Rapports générés* ou *Finalisé*.
 
-## Pendant l'exécution d'une tâche
+Pendant qu'une tâche tourne pour l'expédition, la colonne nomme la
+tâche :
 
-Pendant l'évaluation ou la génération des rapports, l'expédition
-affiche un état temporaire (*draft*, *ready*, *queued*,
-*processing*) et **tous les boutons d'action sont désactivés**. Cela
-vous empêche de lancer deux fois la même tâche. Rechargez la page pour
-afficher le nouvel état.
+| État | Signification |
+|---|---|
+| **En attente d’évaluation** | L'évaluation attend de démarrer |
+| **Évaluation en cours** | L'évaluation tourne |
+| **En file d'attente**, **En cours de génération**, **Finalisation en cours** | Une tâche de rapports attend ou tourne. Une tâche en cours affiche sa progression, par exemple *En cours de génération · 37% (480/1 309)* |
 
-Si une expédition en état *queued* semble bloquée, le bouton
-**Évaluer** est réactivé au bout de 15 minutes pour que vous puissiez
-réessayer.
+La ligne se met à jour d'elle-même quand la tâche se termine.
+
+Deux badges peuvent apparaître sous l'état :
+
+- **Nécessite une réévaluation** signifie que de nouvelles réponses
+  sont arrivées après la dernière évaluation. Cliquez sur
+  **Réévaluer**.
+- **Échec de l’évaluation**, **Échec de la génération des rapports**
+  ou **Échec de la finalisation** *(rouge)* signifie que la dernière
+  tâche s'est arrêtée sur une erreur. Survolez le badge pour voir
+  l'erreur. Relancez la tâche. **Configurer → Suivi des tâches**
+  affiche les détails. Le badge disparaît après la prochaine
+  évaluation réussie.
+
+## Quand une tâche est déjà en attente ou en cours
+
+Une expédition exécute une seule tâche à la fois. Des expéditions
+différentes peuvent tourner en même temps.
+
+Pendant qu'une tâche tourne, **Résultats** et **Rapports
+provisoires** sont masqués et **Finaliser** est désactivé. Si vous
+cliquez sur **Évaluer**, **Générer les rapports** ou **Régénérer les
+rapports**, ePT ne lance pas une deuxième tâche. Il indique quelle
+tâche est en cours et peut proposer de la remplacer :
+
+| En cours | Vous cliquez sur | Ce que fait ePT |
+|---|---|---|
+| Évaluation en attente | Réévaluer | Rien. L'évaluation est déjà en file d'attente |
+| Évaluation en attente | Générer les rapports | Propose de retirer l'évaluation de la file d'attente et de générer les rapports à la place |
+| Évaluation en cours | Réévaluer | Propose de réévaluer quand cette évaluation sera terminée |
+| Évaluation en cours | Générer les rapports | Refuse. Générez les rapports quand l'évaluation sera terminée |
+| Tâche de rapports en attente ou en cours | Réévaluer ou Générer les rapports | Propose d'arrêter la tâche de rapports, ou de la retirer de la file d'attente, et de lancer la vôtre à la place |
+
+Cliquez sur **OK** pour remplacer la tâche. Cliquez sur **Annuler**
+pour la garder.
+
+## Annuler ou arrêter une tâche
+
+Une expédition dont une tâche est en cours affiche un bouton de plus
+dans la colonne Actions :
+
+- **Annuler** retire de la file d'attente une tâche en attente.
+- **Arrêter** arrête une tâche de rapports en cours.
+
+ePT vous demande de confirmer. L'expédition revient à l'étape où
+elle était avant la tâche.
+
+Vous ne pouvez pas arrêter une évaluation déjà commencée, car les
+scores resteraient à moitié mis à jour. Attendez qu'elle se termine.
 
 ## Conseils
 
-- **Réévaluez librement.** Chaque passage remplace les scores
-  précédents. Les participants ne voient que ce que vous finalisez.
-- **Générez les rapports avant de finaliser** pour pouvoir vérifier
-  les PDF. La finalisation est irréversible.
-- Pour les expéditions VL, définissez la **Plage VL** avant de
-  générer les rapports : les plages influencent la réussite ou
-  l'échec.
-- Utilisez le bouton d'e-mail aux **Participants sans réponse** avec
-  prudence : chaque clic envoie un e-mail.
+- **Évaluez aussi souvent que nécessaire.** Chaque évaluation
+  remplace les scores précédents. Les participants ne voient que ce
+  que vous finalisez.
+- **Générez les rapports avant de finaliser** pour vérifier les PDF.
+  Vous ne pouvez pas annuler la finalisation.
+- **Si une tâche a échoué, relancez-la depuis cette page.** Vous
+  n'avez rien à corriger dans la base de données.

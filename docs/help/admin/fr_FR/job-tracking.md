@@ -25,27 +25,49 @@ Les autres types de tâche n'affichent pas de raison ici. Pour la
 trouver, ouvrez **Configurer → Afficheur de journaux**. Choisissez
 le jour où la tâche a tourné, puis le niveau **ERROR**.
 
-## Annuler une tâche bloquée
-
-Une tâche est bloquée quand son statut reste **En attente**,
-**En cours**, **En cours de génération** ou **Finalisation en
-cours** et que sa progression n'avance pas.
+## Annuler une tâche
 
 1. Trouvez la tâche dans la liste.
 2. Cliquez sur **Annuler** dans la colonne **Actions**.
 3. Confirmez.
 
-**Annuler** marque la tâche comme annulée. Cela n'arrête pas un
-travail déjà en cours sur le serveur.
+L'effet d'**Annuler** dépend de la tâche :
 
-L'annulation d'une tâche de génération des rapports libère
-l'expédition. Vous pouvez alors générer de nouveau ses rapports.
-L'annulation d'une tâche de formulaires TB vous permet de générer
-de nouveau les formulaires.
+| Tâche | Effet d'Annuler |
+| --- | --- |
+| **Évaluation**, en attente | Retire la tâche de la file d'attente. L'expédition revient à son étape précédente |
+| **Évaluation**, en cours | Rien. ePT indique que vous ne pouvez pas arrêter une évaluation déjà commencée, car les scores resteraient à moitié mis à jour. Attendez qu'elle se termine |
+| **Génération des rapports**, en attente | Retire la tâche de la file d'attente. L'expédition revient à son étape précédente |
+| **Génération des rapports**, en cours de génération ou de finalisation | Arrête la tâche en quelques secondes. L'expédition revient à son étape précédente. Une finalisation arrêtée laisse l'expédition non finalisée |
+| **Génération des formulaires TB** | Marque la tâche **Annulée**. Vous pouvez alors générer de nouveau les formulaires |
+| Autres tâches | Marque la tâche **Annulée**. Le travail déjà en cours sur le serveur continue |
 
-ePT arrête aussi une tâche de génération des rapports qui ne
-progresse plus pendant 5 minutes. Il la marque **Échec** et libère
+Les pages **Évaluer**, **Générer les rapports** et **Finaliser**
+offrent la même commande. Une expédition dont une tâche est en cours
+affiche **Annuler** ou **Arrêter** dans sa colonne Actions. Une
+évaluation en cours n'affiche ni l'un ni l'autre.
+
+Si la tâche a démarré ou s'est terminée avant votre confirmation,
+ePT ne change rien et vous le signale. Vérifiez le statut de
 l'expédition.
+
+## Tâches qui s'arrêtent d'elles-mêmes
+
+Toutes les 15 minutes, ePT repère les tâches qui se sont arrêtées
+sans se terminer, par exemple après un redémarrage du serveur :
+
+- Une tâche de génération des rapports qui ne progresse plus pendant
+  5 minutes est marquée **Échec**. L'expédition revient à son étape
+  précédente, et vous pouvez relancer la tâche.
+- Une évaluation qui n'envoie plus de signal de progression remet
+  l'expédition à son étape précédente.
+- Une tâche en attente qui n'a pas démarré en 2 heures, ou une
+  évaluation commencée depuis plus de 2 heures, ne bloque plus
+  l'expédition. Vous pouvez lancer une nouvelle tâche.
+
+Les pages de liste affichent un badge rouge **Échec de …** sur une
+expédition dont la dernière tâche a échoué. Survolez-le pour voir
+l'erreur.
 
 Vous ne pouvez pas annuler les lignes **Send Emails**. Pour arrêter
 un e-mail planifié, utilisez **Suspendre** ou **Annuler** dans

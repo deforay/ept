@@ -48,6 +48,7 @@ Tests use synthetic accounts, participant records and PT samples in an isolated 
 | VAL-15 | FR-18 | Perform selected account, response and administrative actions | Expected audit entries identify the action and actor |
 | VAL-16 | FR-02 | Test disabled accounts, session expiry, CSRF bypass paths and privilege changes | Results meet the approved security requirements. Deviations are recorded |
 | VAL-17 | FR-14, FR-17 | Run the agreed concurrent workload and report volume | Measured response and processing times meet agreed thresholds |
+| VAL-18 | FR-19 | Start a second job for a shipment while one is queued or running, from the browser and from the terminal. Cancel a queued job and stop a running report job | No second job starts without confirmation. A running evaluation is not stopped. A cancelled or stopped job leaves the shipment at its previous stage, with no partial report or finalization |
 
 ## Execution record
 

@@ -27757,3 +27757,6 @@ msgstr ""
 
 msgid "ePT could not queue report generation. Try again."
 msgstr ""
+
+msgid "Open the reports of finalized shipments, email them to participants and replace a summary report"
+msgstr ""

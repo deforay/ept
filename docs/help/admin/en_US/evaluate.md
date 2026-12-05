@@ -6,126 +6,159 @@ tags: [evaluate, evaluation, reports, finalize, re-evaluate]
 
 # Evaluate PT Survey
 
-Once participants start sending in their responses, come here to
-**evaluate** them. Evaluation applies the scoring rules and works
-out pass / fail and scores for every participant.
+Come here to **evaluate** participant responses. Evaluation applies
+the scoring rules and works out the score and the pass or fail
+result of every participant.
 
-You can re-evaluate as many times as you like. Each pass uses the
-latest responses and the latest rules. Evaluation is internal —
-**participants do not see anything until you generate and finalize
-the reports.**
+You can evaluate a shipment as many times as you need. Each
+evaluation uses the latest responses and the latest rules.
+**Participants see nothing until you generate and finalize the
+reports.**
 
-## Step 1 — Pick a PT Survey
+## Step 1: open a PT survey
 
-The top table lists every PT Survey in the system.
+The top table lists every PT survey.
 
-- Find the survey you want.
-- Click **View** in the Action column.
-- The row highlights and the **Shipments Under PT Survey ...**
-  panel expands **inline directly under the row**.
-- Click **View** again on the same row to collapse it. Clicking
-  **View** on a different row swaps the open panel — only one
-  survey is expanded at a time.
+1. Find the survey.
+2. Click **View Shipments** in the Action column.
 
-The system remembers the last survey you picked, so when you come
-back, the same shipments panel re-opens automatically.
+The **Shipments Under PT Survey** panel opens under the row, and
+the button changes to **Hide Shipments**. Click it to close the
+panel. Opening another survey closes the one that is open.
 
-## Step 2 — The shipments panel
+When you come back to this page, ePT opens the survey you opened
+last time. The first time, it opens the newest survey. If every
+panel is closed, the first **View Shipments** button pulses so you
+can find it.
 
-The expanded panel lists every shipment in that survey, with:
+## Step 2: read the shipments panel
 
-- **Shipment Code** / **Scheme** — what the shipment is.
-- **No. of Samples** — samples in the panel.
-- **No. of Participants** — labs in this shipment.
-- **No. of Responses** — how many have responded so far.
-- **Response %** — quick read on the response rate.
-- **Number Passed** — pass count from the latest evaluation.
-  Zero until you have evaluated.
-- **Shipment Status** — the stage the shipment is at:
-  *Pending response* → *Evaluated* → *Reports Generated* →
-  *Finalized*.
-- **Action** — buttons that change with the status (see below).
+The panel lists every shipment in the survey.
 
-## The Action column — what you'll see when
+| Column | What it shows |
+|---|---|
+| Shipment Code, Scheme | The shipment |
+| No. of Samples | The samples in the panel |
+| No. of Participants | The labs in the shipment |
+| No. of Responses | The labs that responded |
+| Response% | The response rate |
+| Number Passed | The passes from the latest evaluation. Zero until you evaluate |
+| Shipment Status | The stage of the shipment. See **Shipment status** below |
+| View & Downloads | What you can look at: results and reports |
+| Actions | What you can do next |
 
-The buttons here **change with the shipment's status**. The path
-is:
+## The View & Downloads column
 
-> **Responses received** → **Evaluate** → **Generate Reports** →
-> **Finalize**
+| Button | What it opens | When it shows |
+|---|---|---|
+| **Results** | Each participant's response and score. See **View / Re-Evaluate Shipment** | At least one participant responded |
+| **Draft Reports** *(amber)* | The draft reports, for review. Participants cannot see them | Reports are generated, not finalized |
+| **Final Reports** *(green)* | The finalized reports | The shipment is finalized |
 
-**Once a shipment is finalized, you cannot re-evaluate it.** The
-Re-Evaluate, Generate Reports and Finalize buttons all disappear
-— only **View** remains. Be sure the reports look right
-*before* you finalize, because finalize locks the shipment and
-sends reports to participants.
+## The Actions column
 
-### First time — at least one response in, never evaluated
+The solid button is the next step. The outlined buttons after it
+repeat an earlier step or do something on the side.
 
-- **View** *(green eye)* — open the per-participant breakdown
-  (see "View / Re-Evaluate Shipment").
-- **Evaluate** *(green pencil)* — queues an evaluation job. The
-  shipment is scored shortly. You will see a message that the
-  job is queued and the page reloads.
-- **Mail N Not Responded Participants** *(orange envelope)* —
-  shows when some participants have not yet responded. Sends a
-  reminder email to just those labs. The label shows the count
-  (for example, *Mail 24 Not Responded Participants*).
+The steps are always in this order:
 
-If no participant has responded yet, you will see only a disabled
-**View** button.
+> **Evaluate** → **Generate Reports** → **Finalize**
 
-### After Evaluate
+| Shipment stage | Next step | Other buttons |
+|---|---|---|
+| Responses received, not evaluated | **Evaluate** | **Remind** |
+| Evaluated | **Generate Reports** | **Re-Evaluate**, **VL Range**, **Remind** |
+| Reports generated | **Finalize** | **Re-Evaluate**, **Regenerate Reports**, **VL Range**, **Remind** |
+| Finalized | None | None |
 
-- **View** — now shows the latest evaluation.
-- **Re-Evaluate** — re-scores the shipment. Use this after
-  fixing rules, after late responses, or any time you want a
-  fresh pass.
-- **Generate Reports** *(blue ✓)* — produces the per-participant
-  PDF reports. Disabled while a job is queued or running.
-- **VL Range** — only for **VL** shipments. Opens the manual
-  reference-range editor.
-- **Remind** *(with the number of labs)* — emails the labs that
-  have not responded. It shows only while responses are still
+- **Evaluate** and **Re-Evaluate** queue an evaluation job. The
+  row shows **Queued for evaluation**, then **Evaluating**.
+- **Generate Reports** and **Regenerate Reports** queue a report
+  job. The reports are drafts.
+- **Finalize** opens the finalize page. There you record who
+  approved the results, then finalize.
+- **VL Range** shows only for VL shipments. It opens the manual
+  reference-range editor. Set the ranges before you generate
+  reports, because they change pass or fail.
+- **Remind** emails the labs that have not responded. The label
+  shows how many there are. It shows only while responses are
   open: before the deadline, and before the shipment is finalized
-  or cancelled.
+  or cancelled. Each click sends one email to each lab.
+- **Create Feedback Form** replaces **Finalize** when the shipment
+  collects feedback and has no feedback form yet. Build the form
+  first. Finalize stays disabled until the form exists.
 
-### After Generate Reports
+If no participant has responded, the Actions column is empty.
 
-- **View Reports** *(light blue eye)* — open the draft reports
-  to review.
-- **Regenerate Reports** *(orange refresh)* — re-builds the
-  reports with the latest evaluation. Use after any change.
-- **Finalize** *(blue ✓)* — lock the reports and show them to
-  participants. Disabled until the shipment date has been
-  reached.
-- Re-Evaluate, View, VL Range and the mail button stay
-  available.
+**After you finalize a shipment, you cannot evaluate it again.**
+Finalize locks the shipment and shows the reports to participants.
+Check the draft reports before you finalize.
 
-### After Finalize
+## Shipment status
 
-- **View** — only View remains. The shipment is locked: no more
-  evaluating, regenerating, or finalizing. **Participants can
-  now see the reports** on their dashboard.
+The Shipment Status column shows the stage: *Shipped*,
+*Evaluated*, *Reports Generated* or *Finalized*.
 
-## While a job is running
+While a job runs for the shipment, the column names the job:
 
-While evaluation or report generation is running, the shipment
-shows a temporary status (*draft*, *ready*, *queued*,
-*processing*) and **all action buttons are disabled**. This stops
-you from starting the same job twice. Reload the page to pick up
-the new status.
+| Status | Meaning |
+|---|---|
+| **Queued for evaluation** | The evaluation waits to start |
+| **Evaluating** | The evaluation is running |
+| **Queued**, **Generating**, **Finalizing** | A report job waits or runs. A running job shows its progress, for example *Generating · 37% (480/1,309)* |
 
-If a *queued* shipment looks stuck, the **Evaluate** button is
-re-enabled after 15 minutes so you can try again.
+The row refreshes on its own when the job ends.
+
+Two badges can show under the status:
+
+- **Needs re-evaluation** means new responses arrived after the
+  last evaluation. Click **Re-Evaluate**.
+- **Evaluation failed**, **Report generation failed** or
+  **Finalization failed** *(red)* means the last job stopped with
+  an error. Hover over the badge to see the error. Start the job
+  again. **Configure → Job Tracking** shows the details. The badge
+  goes away after the next successful evaluation.
+
+## When a job is already queued or running
+
+A shipment runs one job at a time. Different shipments can run at
+the same time.
+
+While a job runs, **Results** and **Draft Reports** are hidden and
+**Finalize** is disabled. If you click **Evaluate**, **Generate
+Reports** or **Regenerate Reports**, ePT does not start a second
+job. It tells you which job is in progress, and it can offer to
+replace it:
+
+| In progress | You click | What ePT does |
+|---|---|---|
+| Evaluation, queued | Re-Evaluate | Nothing. The evaluation is already queued |
+| Evaluation, queued | Generate Reports | Asks to remove the evaluation from the queue and generate the reports instead |
+| Evaluation, running | Re-Evaluate | Asks to evaluate again when this evaluation finishes |
+| Evaluation, running | Generate Reports | Refuses. Generate the reports when the evaluation finishes |
+| Report job, queued or running | Re-Evaluate or Generate Reports | Asks to stop the report job, or remove it from the queue, and start yours instead |
+
+Click **OK** to replace the job. Click **Cancel** to keep it.
+
+## Cancel or stop a job
+
+A shipment with a job in progress shows one more button in the
+Actions column:
+
+- **Cancel** removes a queued job from the queue.
+- **Stop** stops a report job that is running.
+
+ePT asks you to confirm. The shipment goes back to the stage it
+was at before the job.
+
+You cannot stop an evaluation that has started, because the
+scores would be left half-updated. Wait until it finishes.
 
 ## Tips
 
-- **Re-evaluate freely.** Each run replaces the previous scores.
-  Participants only ever see what you finalize.
-- **Generate Reports before Finalize** so you can review the
-  PDFs. Finalize cannot be undone.
-- For VL shipments, set the **VL Range** before you generate
-  reports — the ranges affect pass / fail.
-- Use **Mail Not Responded Participants** carefully — each click
-  sends one email.
+- **Evaluate as often as you need.** Each evaluation replaces the
+  previous scores. Participants see only what you finalize.
+- **Generate reports before you finalize**, so you can check the
+  PDFs. You cannot undo Finalize.
+- **If a job failed, start it again from this page.** You do not
+  need to fix anything in the database.

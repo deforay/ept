@@ -183,7 +183,7 @@ _('districts');
 _('documents');
 // admin/certificate-batches#tags, participant/view-reports#tags
 _('download');
-// admin/files-for-participants#tags, admin/reports-shipments#tags, participant/file-download#tags
+// admin/files-for-participants#tags, admin/reports-finalized-shipments#tags, admin/reports-shipments#tags, participant/file-download#tags
 _('downloads');
 // participant/file-download#title
 _('Downloads');
@@ -219,7 +219,7 @@ _('eid');
 _('EID Assays / Platforms');
 // admin/eid-settings#title
 _('EID Settings');
-// admin/email-participants#tags, admin/failed-emails#tags, admin/mail-template#tags, participant/my-account#tags
+// admin/email-participants#tags, admin/failed-emails#tags, admin/mail-template#tags, admin/reports-finalized-shipments#tags, participant/my-account#tags
 _('email');
 // admin/email-participants#title
 _('Email Participants');
@@ -283,7 +283,7 @@ _('Files For Participants');
 _('Files your PT provider shared with your lab');
 // admin/enrollments-add#tags
 _('filters');
-// admin/evaluate#tags, admin/feedback-forms#tags, admin/reports-finalize#tags
+// admin/evaluate#tags, admin/feedback-forms#tags, admin/reports-finalize#tags, admin/reports-finalized-shipments#tags
 _('finalize');
 // admin/reports-finalize#title
 _('Finalize Reports');
@@ -419,6 +419,8 @@ _('not responded');
 _('not tested');
 // admin/not-tested-reasons#title
 _('Not Tested Reasons');
+// admin/reports-finalized-shipments#summary
+_('Open the reports of finalized shipments, email them to participants and replace a summary report');
 // admin/dashboard#tags, admin/reports-shipments#tags, participant/dashboard#tags
 _('overview');
 // admin/shipment-add#tags, admin/shipment#tags
@@ -503,7 +505,7 @@ _('regions');
 _('reminder');
 // admin/vl-assay-edit#summary
 _('Rename a Viral Load assay / platform');
-// admin/evaluate#tags, admin/job-tracking#tags, admin/report-config#tags, admin/reports-annual#tags, admin/reports-corrective-actions#tags, admin/reports-finalize#tags, admin/reports-generate-reports#tags, admin/reports-participant-performance#tags, admin/reports-participant-response#tags, admin/reports-participant-trends#tags, admin/reports-shipment-response#tags, admin/reports-shipments#tags, admin/reports-tb-all-sites-results#tags, admin/reports-tb-participants-per-country#tags, admin/reports-tb-results#tags, admin/reports-testkit#tags, admin/reports-vl-assay-distribution#tags, admin/reports-vl-sample-analysis#tags, admin/reports-xtpt-indicators#tags, participant/view-reports#tags
+// admin/evaluate#tags, admin/job-tracking#tags, admin/report-config#tags, admin/reports-annual#tags, admin/reports-corrective-actions#tags, admin/reports-finalize#tags, admin/reports-finalized-shipments#tags, admin/reports-generate-reports#tags, admin/reports-participant-performance#tags, admin/reports-participant-response#tags, admin/reports-participant-trends#tags, admin/reports-shipment-response#tags, admin/reports-shipments#tags, admin/reports-tb-all-sites-results#tags, admin/reports-tb-participants-per-country#tags, admin/reports-tb-results#tags, admin/reports-testkit#tags, admin/reports-vl-assay-distribution#tags, admin/reports-vl-sample-analysis#tags, admin/reports-xtpt-indicators#tags, participant/view-reports#tags
 _('reports');
 // admin/resource-links#title
 _('Resource Links');
@@ -697,6 +699,8 @@ _('view');
 _('View, add, edit, and ship PT Surveys (distributions) and their shipments');
 // admin/evaluate-shipment#title
 _('View / Re-Evaluate Shipment');
+// admin/reports-finalized-shipments#title
+_('View Finalized Shipments');
 // participant/view-reports#title
 _('View your reports');
 // admin/vl-assay-add#tags, admin/vl-assay-edit#tags, admin/vl-assay#tags, admin/vl-settings#tags

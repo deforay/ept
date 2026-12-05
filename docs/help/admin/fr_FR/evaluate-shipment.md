@@ -6,7 +6,7 @@ tags: [evaluate, re-evaluate, view, participants, manual-override]
 
 # Afficher / Réévaluer l'expédition
 
-Vous arrivez sur cette page en cliquant sur **Voir** pour une
+Vous arrivez sur cette page en cliquant sur **Résultats** pour une
 expédition dans **Évaluer l'enquête PT**. Elle affiche la réponse de
 chaque participant pour cette expédition. Depuis cette page, vous
 pouvez :
@@ -20,9 +20,12 @@ pouvez :
 
 - **Vous êtes en train d'évaluer** *(code de l'expédition)* :
   indique l'expédition affichée.
-- **Réévaluer** *(bouton rouge)* : lance un nouveau calcul des
-  scores pour cette expédition. La page se recharge une fois la tâche
-  mise en file d'attente. Désactivé une fois l'expédition finalisée.
+- **Réévaluer** *(bouton rouge)* : met en file d'attente une
+  nouvelle évaluation de cette expédition. Une fois la tâche en file
+  d'attente, ePT revient à **Évaluer l'enquête PT**. Si une tâche est
+  déjà en attente ou en cours pour cette expédition, ePT indique
+  laquelle et peut proposer de la remplacer. Désactivé une fois
+  l'expédition finalisée.
 - **Retour** : revient à **Évaluer l'enquête PT**.
 - Un petit tableau affiche le **Type de programme**, le **Code de
   l'enquête PT** et la **Date**.

@@ -6,140 +6,150 @@ tags: [reports, finalize, distribution, publish, queue]
 
 # Finaliser les rapports
 
-Cette page est l'**étape 3** du processus de rapport en trois étapes :
+Cette page est l'**étape 3** des trois étapes de rapport :
 
-1. **Analyse → Évaluer les réponses** : notez les réponses.
-2. **Analyse → Générer les rapports** : produisez des rapports
-   provisoires pour une revue interne.
-3. **Analyse → Finaliser les rapports** *(cette page)* : produisez
-   de nouveau les rapports et verrouillez-les.
+1. **Analyse → Évaluer les réponses** calcule les scores.
+2. **Analyse → Générer les rapports** produit des rapports
+   provisoires à vérifier.
+3. **Analyse → Finaliser les rapports** *(cette page)* produit de
+   nouveau les rapports et les verrouille.
 
-> **Seuls les rapports finalisés sont visibles par les participants.**
-> Tant que vous n'avez pas finalisé, tout ce que vous avez généré
-> n'est visible que par vous. Une fois l'expédition finalisée, chaque
-> participant peut télécharger son rapport depuis son tableau de bord.
+> **Les participants ne voient que les rapports finalisés.** Tant
+> que vous n'avez pas finalisé, chaque rapport généré est un rapport
+> provisoire pour votre équipe. Après la finalisation, chaque
+> participant peut télécharger son rapport depuis son tableau de
+> bord.
 
-## Fonctionnement de la page
+## Ouvrir une enquête PT
 
-La page reprend la présentation de *Générer les rapports*. Le
-tableau du haut liste toutes les enquêtes PT. Cliquez sur **Voir**
-dans la colonne Action pour déplier le panneau **Expéditions dans
-le cadre de l'enquête PT ...** **directement sous la ligne**.
+Le tableau du haut liste toutes les enquêtes PT.
 
-- Cliquez de nouveau sur **Voir** sur la même ligne pour replier
-  le panneau.
-- Cliquez sur **Voir** sur une autre ligne pour changer de
-  panneau. Une seule enquête est dépliée à la fois.
-- Le système retient la dernière enquête ouverte. Le panneau se
-  rouvre automatiquement à votre retour.
+1. Trouvez l'enquête.
+2. Cliquez sur **Voir les expéditions** dans la colonne Action.
 
-Le panneau des expéditions affiche les mêmes chiffres que les pages
-d'évaluation et de génération : *Nombre d'échantillons / Nombre de
-participants / Nombre de réponses*, *% de réponses*, *Nombre de
-réussites*, *État de l'expédition*. Sa colonne **Action** est
-consacrée à la finalisation.
+Le panneau **Expéditions dans le cadre de l'enquête PT** s'ouvre sous
+la ligne, et le bouton devient **Masquer les expéditions**. Cliquez
+dessus pour fermer le panneau. Ouvrir une autre enquête ferme celle
+qui est ouverte.
 
-## Colonne Action : ce que vous voyez et quand
+Quand vous revenez sur cette page, ePT ouvre l'enquête que vous avez
+ouverte la dernière fois. La première fois, il ouvre l'enquête la
+plus récente. Si tous les panneaux sont fermés, le premier bouton
+**Voir les expéditions** pulse pour que vous le trouviez.
 
-### Prête à finaliser
+Le panneau affiche les mêmes colonnes que **Évaluer l'enquête PT**.
+Les deux dernières colonnes contiennent les boutons.
 
-- **Finaliser** *(✓ vert)* : ouvre la page de finalisation. Ce
-  bouton est disponible quand les rapports sont générés et que
-  l'expédition n'est pas finalisée. Sur cette page :
-  1. Vérifiez **Commentaire pour tous les participants de cette
+## La colonne Consulter et télécharger
+
+| Bouton | Ce qu'il ouvre | Quand il apparaît |
+|---|---|---|
+| **Résultats** | La réponse et le score de chaque participant | Au moins un participant a répondu |
+| **Rapports provisoires** *(ambre)* | Les rapports provisoires | Rapports générés, non finalisés |
+| **Rapports définitifs** *(vert)* | Les rapports finalisés, avec le fichier de tous les rapports des participants et le nombre de téléchargements | L'expédition est finalisée |
+| **Résumé** *(vert)* | Le PDF du rapport de synthèse | L'expédition est finalisée |
+
+## La colonne Actions
+
+- **Finaliser** ouvre la page de finalisation. Sur cette page :
+  1. Vérifiez le **Commentaire pour tous les participants de cette
      expédition**.
-  2. Renseignez **Date d'approbation** et **Approuvé par**. Laissez
-     les deux champs vides pour enregistrer votre nom et l'heure
+  2. Renseignez **Date d'approbation** et **Approuvé par**. Si vous
+     laissez les deux vides, ePT enregistre votre nom et l'heure
      actuelle.
-  3. Cliquez sur **Finaliser** pour mettre en file d'attente la
-     production finale des rapports.
+  3. Cliquez sur **Finaliser** pour mettre la tâche de rapports
+     définitifs en file d'attente.
+- **Créer un formulaire de feedback** apparaît quand l'expédition
+  recueille un feedback et n'a pas encore de formulaire. Créez le
+  formulaire, puis revenez finaliser.
 
-### Déjà finalisée
+Une expédition finalisée n'a aucun bouton dans la colonne Actions.
 
-- **Finalisé** *(rouge, désactivé)* : confirme que l'expédition est
-  finalisée. Les rapports sont désormais visibles par les
-  participants.
-- **Télécharger le rapport de synthèse** *(vert)* : télécharge
-  directement le PDF de synthèse (`<shipment-code>-summary.pdf`).
-- **Télécharger 1 - 50 Rapport des participants**, **Télécharger
-  51 - 100 Rapport des participants**, … *(bleu)* : les rapports des
-  participants sont regroupés par lots de 50 pour limiter la taille
-  des fichiers. Il y a un bouton par lot.
+**Finaliser** est désactivé quand :
 
-### Pas encore prête
+- **Les rapports ne sont pas générés.** Générez-les d'abord dans
+  **Analyse → Générer les rapports**.
+- **Le formulaire de feedback n'existe pas.** Cliquez sur **Créer
+  un formulaire de feedback**.
+- **Une tâche est en attente ou en cours.** Attendez qu'elle se
+  termine, ou annulez-la. Survolez **Finaliser** pour voir la raison.
 
-- **Finaliser** *(désactivé)* : il manque l'un des éléments suivants :
-  - **Les rapports ne sont pas générés.** Allez dans **Analyse →
-    Générer les rapports** et générez-les d'abord.
-  - **Le formulaire de feedback n'existe pas.** Si l'expédition
-    recueille le feedback des participants, un bouton **Créer un
-    formulaire de feedback** s'affiche à la place. Cliquez dessus,
-    créez le formulaire, puis revenez finaliser.
-  - **Une tâche est en attente ou en cours.** Attendez, puis
-    actualisez la page.
+## Ce que fait la finalisation
 
-## Ce que fait réellement « Finaliser »
+1. Produit les rapports une dernière fois, avec les derniers scores,
+   le dernier commentaire et le dernier fichier d'action corrective.
+2. Marque l'expédition comme **finalisée** et enregistre l'heure.
+3. **Affiche les rapports sur le tableau de bord de chaque
+   participant.**
+4. Verrouille l'expédition. Vous ne pouvez plus l'évaluer, générer
+   ses rapports ou la finaliser de nouveau.
 
-Cliquer sur **Finaliser** fait passer l'expédition à son état
-définitif :
+Vous pouvez encore modifier le commentaire avec **Mettre à jour le
+commentaire**. Pour remplacer le PDF du rapport de synthèse, cliquez
+sur **Remplacer le rapport de synthèse** sur l'expédition dans
+**Analyse → Voir les expéditions finalisées**. Seuls les
+administrateurs autorisés à remplacer les rapports de synthèse
+finalisés le voient.
 
-1. Les rapports sont produits une dernière fois avec les scores, le
-   commentaire et le fichier d'action corrective les plus récents.
-2. L'expédition est marquée comme **finalisée** et l'heure est
-   enregistrée.
-3. **Les rapports par participant deviennent visibles sur le tableau
-   de bord du participant.** Chaque participant peut alors
-   télécharger son propre rapport.
-4. Réévaluer, Générer les rapports et Finaliser sont désactivés pour
-   cette expédition. Vous pouvez encore modifier le commentaire avec
-   **Mettre à jour le commentaire**. Pour remplacer le PDF du rapport
-   de synthèse, cliquez sur **Remplacer le rapport de synthèse** sur
-   l'expédition dans **Analyse → Voir les expéditions finalisées**.
-   Ce bouton s'affiche uniquement aux administrateurs qui ont le
-   privilège de remplacer les rapports de synthèse finalisés.
+Vous ne pouvez pas annuler la finalisation. Vérifiez les rapports
+provisoires avant de finaliser.
 
-Cette opération **est irréversible** depuis l'interface normale.
-Vérifiez que les rapports provisoires sont corrects *avant* de
-finaliser.
+## La tâche de rapports définitifs tourne en arrière-plan
 
-## File d'attente en arrière-plan : lancez et passez à autre chose
+Après un clic sur **Finaliser**, la tâche tourne sur le serveur. Vous
+n'avez pas besoin de rester sur la page.
 
-Comme *Générer les rapports*, la finalisation s'exécute en
-arrière-plan :
+Pendant la tâche, la colonne **État de l'expédition** affiche sa
+progression, par exemple *Finalisation en cours · 37% (480/1 309)*.
+Quand la tâche se termine, la ligne se met à jour et affiche
+**Rapports définitifs** et **Résumé**.
 
-1. L'expédition est ajoutée à la file d'attente.
-2. La page affiche une barre de progression mise à jour toutes les
-   deux ou trois secondes.
-3. **Vous n'avez pas besoin d'attendre.** Allez sur une autre page,
-   revenez plus tard ou fermez l'onglet. La tâche continue.
-4. À la fin de la tâche, le bouton *Finaliser* est remplacé par
-   *Finalisé* et les liens *Télécharger*. Les participants peuvent
-   alors voir les rapports.
+Si la tâche échoue, la colonne d'état affiche un badge rouge
+**Échec de la finalisation**. Survolez-le pour voir l'erreur.
+L'expédition reste non finalisée, et les participants ne voient
+rien. Corrigez la cause, puis finalisez de nouveau. **Configurer →
+Suivi des tâches** affiche les détails.
 
-Pour les très grandes enquêtes (des milliers de participants), la
-finalisation peut prendre plusieurs minutes. Lancez-la, puis revenez
-vérifier plus tard.
+## Quand une tâche est déjà en attente ou en cours
 
-## Après la finalisation : envoyer les rapports
+Une expédition exécute une seule tâche à la fois. Si vous finalisez
+pendant une autre tâche, ePT ne lance pas une deuxième tâche :
 
-Une fois l'expédition finalisée, d'autres actions deviennent
-disponibles ailleurs dans l'administration pour transmettre les
-rapports aux participants. Par exemple, l'envoi des PDF par e-mail
-ou des notifications sur le tableau de bord. La finalisation se
-contente de *rendre les rapports visibles*. Le mode de notification
-des participants dépend de votre suivi.
+- Si l'expédition est en cours d'évaluation, ePT refuse. Finalisez
+  quand l'évaluation sera terminée.
+- Si l'évaluation est seulement en attente, ePT propose de la
+  retirer de la file d'attente et de finaliser à la place.
+- Si une tâche de rapports est en attente ou en cours, ePT propose
+  de l'arrêter, ou de la retirer de la file d'attente, et de
+  finaliser à la place.
+
+Cliquez sur **OK** pour remplacer la tâche. Cliquez sur **Annuler**
+pour la garder.
+
+## Annuler ou arrêter une tâche
+
+Une expédition dont une tâche est en cours affiche un bouton de plus
+dans la colonne Actions :
+
+- **Annuler** retire de la file d'attente une tâche en attente.
+- **Arrêter** arrête une tâche de rapports en cours. Une
+  finalisation arrêtée laisse l'expédition non finalisée.
+
+ePT vous demande de confirmer. L'expédition revient à l'étape où
+elle était avant la tâche.
+
+## Après la finalisation : prévenir les participants
+
+La finalisation rend les rapports visibles. Elle n'envoie aucun
+e-mail. Pour envoyer les rapports aux participants, utilisez
+**Analyse → Voir les expéditions finalisées**.
 
 ## Conseils
 
-- **Ne sautez pas l'étape de relecture.** Le processus prévu est
-  *Générer les rapports → relire les brouillons → Finaliser*. Il
-  n'existe pas de bouton pour annuler la finalisation.
-- **Réévaluez avant de finaliser**, pas après. La réévaluation est
-  bloquée une fois l'expédition finalisée.
-- **Les modifications du commentaire et du fichier d'action
-  corrective sont intégrées aux PDF définitifs.** Vérifiez-les avant
-  de cliquer sur Finaliser.
-- **Les boutons de téléchargement n'apparaissent qu'à la fin de la
-  tâche en file d'attente.** S'ils ne s'affichent pas encore, la
-  production est toujours en cours. Rechargez la page dans une ou
-  deux minutes.
+- **Ne sautez pas la vérification.** Générez les rapports, vérifiez
+  les rapports provisoires, puis finalisez.
+- **Réévaluez avant de finaliser, pas après.** ePT bloque
+  l'évaluation d'une expédition finalisée.
+- **Le commentaire et le fichier d'action corrective sont intégrés
+  aux PDF définitifs.** Vérifiez-les avant de cliquer sur
+  **Finaliser**.

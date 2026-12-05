@@ -6,127 +6,138 @@ tags: [reports, finalize, distribution, publish, queue]
 
 # Finalize Reports
 
-This is **Step 3** of the three-step reporting flow:
+This page is **step 3** of the three reporting steps:
 
-1. **Analyze → Evaluate Responses** — score the responses.
-2. **Analyze → Generate Reports** — produce draft reports for
-   internal review.
-3. **Analyze → Finalize Reports** *(this page)* — re-build and
-   lock the reports.
+1. **Analyze → Evaluate Responses** scores the responses.
+2. **Analyze → Generate Reports** builds draft reports for review.
+3. **Analyze → Finalize Reports** *(this page)* builds the reports
+   again and locks them.
 
-> **Only finalized reports are visible to participants.** Until
-> you finalize, everything you have generated is for your eyes
-> only. Once you finalize, the per-participant reports can be
-> downloaded from each participant's dashboard.
+> **Participants see only finalized reports.** Until you finalize,
+> every report you generate is a draft for your team. After you
+> finalize, each participant can download their report from their
+> dashboard.
 
-## How the page works
+## Open a PT survey
 
-The page mirrors *Generate Reports*. The top table lists every PT
-Survey. Click **View** in the Action column to expand the
-**Shipments Under PT Survey ...** panel **inline directly under
-the row**.
+The top table lists every PT survey.
 
-- Click **View** again on the same row to collapse the panel.
-- Click **View** on a different row to swap the open panel —
-  only one survey is expanded at a time.
-- The system remembers the last survey you opened, so the panel
-  re-opens automatically when you come back.
+1. Find the survey.
+2. Click **View Shipments** in the Action column.
 
-The shipments panel shows the same numbers as the evaluate /
-generate pages — *No. of Samples / Participants / Responses*,
-*Response %*, *Number Passed*, *Shipment Status* — and an
-**Action** column made for finalization.
+The **Shipments Under PT Survey** panel opens under the row, and
+the button changes to **Hide Shipments**. Click it to close the
+panel. Opening another survey closes the one that is open.
 
-## Action column — what you'll see when
+When you come back to this page, ePT opens the survey you opened
+last time. The first time, it opens the newest survey. If every
+panel is closed, the first **View Shipments** button pulses so you
+can find it.
 
-### Ready to finalize
+The panel shows the same columns as **Evaluate PT Survey**. The
+last two columns hold the buttons.
 
-- **Finalize** *(green ✓)* — opens the finalize page. Available
-  once reports are generated and the shipment is not finalized.
-  On that page:
+## The View & Downloads column
+
+| Button | What it opens | When it shows |
+|---|---|---|
+| **Results** | Each participant's response and score | At least one participant responded |
+| **Draft Reports** *(amber)* | The draft reports | Reports are generated, not finalized |
+| **Final Reports** *(green)* | The finalized reports, with the file of every participant's report and the download counts | The shipment is finalized |
+| **Summary** *(green)* | The summary report PDF | The shipment is finalized |
+
+## The Actions column
+
+- **Finalize** opens the finalize page. On that page:
   1. Check **Comment for all Participants of this shipment**.
-  2. Fill in **Date of Approval** and **Approved By**. Leave both
-     blank to record you, as of now.
-  3. Click **Finalize** to queue the final report build.
+  2. Fill in **Date of Approval** and **Approved By**. If you leave
+     both blank, ePT records you and the current time.
+  3. Click **Finalize** to queue the final report job.
+- **Create Feedback Form** shows when the shipment collects
+  feedback and has no feedback form yet. Build the form, then come
+  back and finalize.
 
-### Already finalized
+A finalized shipment has no buttons in the Actions column.
 
-- **Finalized** *(red, disabled)* — confirms the shipment is
-  finalized. Reports are now visible to participants.
-- **Download Summary Report** *(green)* — direct download of the
-  summary PDF (`<shipment-code>-summary.pdf`).
-- **Download 1–50 Participants Report**, **Download 51–100
-  Participants Report**, … *(blue)* — the bulk participant
-  reports are split into batches of 50 to keep file sizes
-  manageable. One button per batch.
+**Finalize** is disabled when:
 
-### Not ready yet
+- **The reports are not generated.** Generate them on **Analyze →
+  Generate Reports** first.
+- **The feedback form does not exist.** Click **Create Feedback
+  Form**.
+- **A job is queued or running.** Wait until it finishes, or
+  cancel it. Hover over **Finalize** to see the reason.
 
-- **Finalize** *(disabled)* — one of these is missing:
-  - **Reports are not generated.** Go to **Analyze → Generate
-    Reports** and generate them first.
-  - **The feedback form does not exist.** If the shipment
-    collects participant feedback, a **Create Feedback Form**
-    button shows instead. Click it, build the form, then come
-    back and finalize.
-  - **A job is queued or running.** Wait, then refresh the
-    page.
+## What Finalize does
 
-## What "Finalize" actually does
+1. Builds the reports one last time, with the latest scores,
+   comment and corrective action file.
+2. Marks the shipment **finalized** and records the time.
+3. **Shows the reports on each participant's dashboard.**
+4. Locks the shipment. You cannot evaluate it, generate reports or
+   finalize it again.
 
-Clicking **Finalize** moves the shipment to its final state:
+You can still change the comment with **Update Comment**. To
+replace the summary report PDF, click **Replace Summary Report**
+on the shipment in **Analyze → View Finalized Shipments**. Only
+admins with the privilege to replace finalized summary reports
+see it.
 
-1. Re-builds the reports one last time with the latest scores,
-   the latest comment, and the latest corrective action file.
-2. Marks the shipment as **finalized** and saves the time.
-3. **Makes the per-participant reports visible on the
-   participant's dashboard.** Participants can now download
-   their own report.
-4. Disables Re-Evaluate, Generate Reports and Finalize for this
-   shipment. You can still change the comment with **Update
-   Comment**. To replace the summary report PDF, click **Replace
-   Summary Report** on the shipment in **Analyze → View Finalized
-   Shipments**. It shows only to
-   admins with the privilege to replace finalized summary
-   reports.
+You cannot undo Finalize. Check the draft reports before you
+finalize.
 
-This **cannot be undone** through the normal UI. Be sure the
-draft reports look right *before* you finalize.
+## The final report job runs in the background
 
-## Background queue — fire and forget
+After you click **Finalize**, the job runs on the server. You do
+not need to wait on the page.
 
-Like *Generate Reports*, finalization runs in the background:
+While the job runs, the **Shipment Status** column shows its
+progress, for example *Finalizing · 37% (480/1,309)*. When the job
+ends, the row refreshes and shows **Final Reports** and
+**Summary**.
 
-1. The shipment is added to the queue.
-2. The page shows a progress bar that checks every couple of
-   seconds.
-3. **You don't have to wait.** Go elsewhere, come back later, or
-   close the tab — the job keeps running.
-4. When it finishes, the buttons change from *Finalize* to
-   *Finalized* + *Download* links, and participants can start
-   seeing the reports.
+If the job fails, the status column shows a red **Finalization
+failed** badge. Hover over it to see the error. The shipment stays
+unfinalized, so participants see nothing. Fix the cause, then
+finalize again. **Configure → Job Tracking** shows the details.
 
-For very large surveys (thousands of participants), finalization
-can take several minutes. Start it and check back later.
+## When a job is already queued or running
 
-## After finalize — sending reports out
+A shipment runs one job at a time. If you finalize while another
+job is in progress, ePT does not start a second job:
 
-Once a shipment is finalized, separate actions become available
-elsewhere in the admin to actually push the reports to
-participants — for example, emailing PDFs or sending dashboard
-notifications. Finalize itself only *makes the reports visible*.
-How participants are notified is up to your follow-up.
+- If the shipment is being evaluated, ePT refuses. Finalize when
+  the evaluation finishes.
+- If the evaluation is only queued, ePT asks to remove it from the
+  queue and finalize instead.
+- If a report job is queued or running, ePT asks to stop it, or
+  remove it from the queue, and finalize instead.
+
+Click **OK** to replace the job. Click **Cancel** to keep it.
+
+## Cancel or stop a job
+
+A shipment with a job in progress shows one more button in the
+Actions column:
+
+- **Cancel** removes a queued job from the queue.
+- **Stop** stops a report job that is running. A stopped
+  finalization leaves the shipment unfinalized.
+
+ePT asks you to confirm. The shipment goes back to the stage it
+was at before the job.
+
+## After finalize: tell participants
+
+Finalize makes the reports visible. It does not email anyone. To
+send the reports to participants, use **Analyze → View Finalized
+Shipments**.
 
 ## Tips
 
-- **Don't skip the review step.** *Generate Reports → review the
-  drafts → Finalize* is the supported flow. There is no "undo
-  finalize" button.
-- **Re-evaluate before finalizing**, not after. Re-evaluation
-  is blocked once the shipment is finalized.
-- **Comment and corrective action file changes are baked into
-  the final PDFs.** Make sure they are right before clicking
-  Finalize.
-- **The Download buttons only appear after the queue job
-  finishes** — if you don't see them yet, the build is still
-  running. Reload in a minute or two.
+- **Do not skip the review.** Generate the reports, check the
+  drafts, then finalize.
+- **Evaluate again before you finalize, not after.** ePT blocks
+  evaluation of a finalized shipment.
+- **The comment and the corrective action file go into the final
+  PDFs.** Check both before you click Finalize.

@@ -46,6 +46,7 @@ Les identifiants ci-dessous servent aux revues et aux tests. Ils n'impliquent pa
 | FR-16 | Les clients autorisés échangent des données | Utiliser les routes API implémentées pour les programmes et fonctions pris en charge |
 | FR-17 | Les opérateurs techniques maintiennent le système | Installer, migrer, mettre à jour, sauvegarder et restaurer l'application |
 | FR-18 | L'équipe du programme examine l'activité enregistrée | Consulter les historiques d'audit et de connexion pour les événements enregistrés |
+| FR-19 | Les administrateurs contrôlent les tâches d'arrière-plan | Exécuter au plus une tâche d'évaluation ou de rapports par expédition, voir quelle tâche est en attente ou en cours, annuler une tâche en attente, arrêter une tâche de rapports en cours, et voir quand la dernière tâche a échoué |
 
 ## Limites du processus {#workflow-boundaries}
 

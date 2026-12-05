@@ -6,111 +6,127 @@ tags: [reports, generate, distribution, draft, queue]
 
 # Generate Reports
 
-This is **Step 2** of the three-step reporting flow:
+This page is **step 2** of the three reporting steps:
 
-1. **Analyze → Evaluate Responses** — score the responses.
-2. **Analyze → Generate Reports** *(this page)* — build draft
-   reports for internal review.
-3. **Analyze → Finalize Reports** — re-build and lock the
-   reports. Participants only see them after this step.
+1. **Analyze → Evaluate Responses** scores the responses.
+2. **Analyze → Generate Reports** *(this page)* builds draft
+   reports for review.
+3. **Analyze → Finalize Reports** builds the reports again and
+   locks them. Participants see the reports only after this step.
 
-Reports built here are **drafts**. They are for the PT admin to
-check formatting, scores, comments, charts and any corrective
-action notes before publishing. **Participants do not see them
-until you finalize.**
+Reports built here are **drafts**. Check the formatting, scores,
+comments, charts and corrective action notes before you finalize.
+**Participants do not see the drafts.**
 
-## How the page works
+## Open a PT survey
 
-The top table lists every PT Survey. Click **View** in the Action
-column to expand the **Shipments Under PT Survey ...** panel
-**inline directly under the row** — same pattern as the Evaluate
-page.
+The top table lists every PT survey.
 
-- Click **View** again on the same row to collapse the panel.
-- Click **View** on a different row to swap the open panel —
-  only one survey is expanded at a time.
-- The system remembers the last survey you opened, so the panel
-  re-opens automatically when you come back.
+1. Find the survey.
+2. Click **View Shipments** in the Action column.
 
-The shipments panel shows the same numbers as the evaluate page —
-*No. of Samples / Participants / Responses*, *Response %*,
-*Number Passed*, *Shipment Status* — and an **Action** column
-whose buttons depend on where the shipment is in the flow.
+The **Shipments Under PT Survey** panel opens under the row, and
+the button changes to **Hide Shipments**. Click it to close the
+panel. Opening another survey closes the one that is open.
 
-## Action column — what you'll see when
+When you come back to this page, ePT opens the survey you opened
+last time. The first time, it opens the newest survey. If every
+panel is closed, the first **View Shipments** button pulses so you
+can find it.
 
-### Reports not yet built
+The panel shows the same columns as **Evaluate PT Survey**. The
+last two columns hold the buttons.
 
-- **Generate Reports** *(blue)* — starts report generation for
-  this shipment in the background queue. Disabled if the PT
-  Survey date is still in the future.
+## The View & Downloads column
 
-### Reports built, not finalized
+| Button | What it opens | When it shows |
+|---|---|---|
+| **Results** | Each participant's response and score | At least one participant responded |
+| **Draft Reports** *(amber)* | The draft reports. The page is marked DRAFT | Reports are generated, not finalized |
+| **Final Reports** *(green)* | The finalized reports | The shipment is finalized |
 
-- **View Reports** *(light blue eye)* — opens the draft reports
-  so you can review the PDFs before finalizing. This is the
-  whole point of the step — *look at the drafts first.*
-- **Regenerate Reports** *(orange refresh)* — re-builds the
-  reports. Use after changing comments, swapping a corrective
-  action file, re-evaluating, or any other change.
-- **Finalize** *(blue ✓)* — go to Step 3. Opens the finalize
-  page where you confirm and lock the reports.
+## The Actions column
 
-### Already finalized
+| Shipment stage | Buttons |
+|---|---|
+| Evaluated, no reports yet | **Generate Reports** |
+| Reports generated | **Finalize**, **Regenerate Reports** |
+| Finalized | None. Use **Analyze → Finalize Reports** for downloads |
 
-- **View** *(blue eye)* — read-only view of the finalized
-  shipment. Once finalized, this page no longer offers
-  regenerate or finalize buttons. Use **Analyze → Finalize
-  Reports** for download links and follow-up actions.
+- **Generate Reports** queues a report job for the shipment.
+- **Regenerate Reports** builds the drafts again with the latest
+  evaluation, comment and corrective action file.
+- **Finalize** opens the finalize page. There you record who
+  approved the results, then finalize.
 
-## Background queue — fire and forget
+**Generate Reports** is disabled until the shipment is evaluated.
+Evaluate it on **Analyze → Evaluate Responses** first.
 
-Report generation runs in the background. When you click
-**Generate Reports** or **Regenerate Reports**:
+## Report jobs run in the background
 
-1. The shipment is added to a queue.
-2. The page shows a progress bar that checks every couple of
-   seconds.
-3. **You don't have to wait.** Go elsewhere, come back later, or
-   close the tab — the queue keeps running. When you return,
-   the buttons show the new state.
-4. While a job is running, the buttons for that shipment are
-   disabled to stop you from starting the same job twice.
+After you click **Generate Reports** or **Regenerate Reports**,
+the job runs on the server. You do not need to wait on the page.
+You can leave and come back later.
 
-For very large surveys (thousands of participants), generation
-can take several minutes. Start jobs for several shipments in a
-row and check back later.
+While the job runs, the **Shipment Status** column shows its
+progress, for example *Generating · 37% (480/1,309)*. The row
+refreshes on its own when the job ends.
 
-## When Generate Reports is disabled
+A survey with thousands of participants can take several minutes.
+Different shipments can generate at the same time.
 
-- **The shipment is not evaluated yet.** Evaluate it on
-  **Analyze → Evaluate Responses** first.
-- **A job is queued or running.** Every button is disabled until
-  it finishes. Wait, then refresh the page.
-- **The shipment is finalized.** Its reports are final and cannot
-  be generated again.
+If the job fails, the status column shows a red **Report
+generation failed** badge. Hover over it to see the error. Fix
+the cause, then click **Generate Reports** again. **Configure →
+Job Tracking** shows the details.
+
+## When a job is already queued or running
+
+A shipment runs one job at a time. While a job runs, **Draft
+Reports** is hidden and **Finalize** is disabled.
+
+If you click **Generate Reports** or **Regenerate Reports** while a
+job is in progress, ePT does not start a second job:
+
+- If the shipment is being evaluated, ePT refuses. Generate the
+  reports when the evaluation finishes.
+- If the evaluation is only queued, ePT asks to remove it from the
+  queue and generate the reports instead.
+- If a report job is queued or running, ePT asks to stop it, or
+  remove it from the queue, and start it again.
+
+Click **OK** to replace the job. Click **Cancel** to keep it.
+
+## Cancel or stop a job
+
+A shipment with a job in progress shows one more button in the
+Actions column:
+
+- **Cancel** removes a queued job from the queue.
+- **Stop** stops a report job that is running. You can generate
+  the reports again later.
+
+ePT asks you to confirm. The shipment goes back to the stage it
+was at before the job.
+
+You cannot stop an evaluation that has started. Wait until it
+finishes.
 
 ## What gets produced
 
-Each run writes:
+Each job writes:
 
-- **Per-participant reports** — one PDF per participant, with
-  their result, scores, comments and any corrective action
-  attachment.
-- **Summary report** — a shipment-wide summary PDF with overall
-  stats, charts and pass / fail breakdowns.
+- **Per-participant reports**: one PDF per participant, with the
+  result, scores, comments and corrective action note.
+- **Summary report**: one PDF for the shipment, with overall
+  statistics, charts and the pass and fail breakdown.
 
-These are stored under the shipment's reports folder until you
-finalize. After finalize, participants can download their copy
-from their dashboard.
+Participants can download their report from their dashboard after
+you finalize.
 
 ## Tips
 
-- **Generate first, then review, then finalize.** That is why
-  this step exists — finalize cannot be undone.
-- **Regenerate after every change.** Editing a comment, swapping
-  a corrective action file, or re-evaluating does not rebuild
-  the PDFs on its own. Click Regenerate for fresh drafts.
-- **Don't start the same shipment twice in a row.** If a job is
-  already running the buttons are disabled — wait for it to
-  finish before trying again.
+- **Generate, review, then finalize.** You cannot undo Finalize.
+- **Regenerate after every change.** Editing a comment, replacing
+  a corrective action file or evaluating again does not rebuild
+  the PDFs. Click **Regenerate Reports** for new drafts.
