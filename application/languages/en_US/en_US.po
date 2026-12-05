@@ -27775,3 +27775,27 @@ msgstr ""
 
 msgid "You do not have the privilege to replace summary reports."
 msgstr ""
+
+msgid "Choose which participants get a shipment: use filters or preset lists, copy from another shipment, and save a preset"
+msgstr ""
+
+msgid "Customize the public home page: hero text, banner image, resource cards, logos and FAQ"
+msgstr ""
+
+msgid "Manage Data Manager / PT Login accounts: add, edit, reset passwords, change emails and link to participants"
+msgstr ""
+
+msgid "Manage PT Country Coordinators: add, bulk import, reset passwords, export, and see the participants in each region"
+msgstr ""
+
+msgid "The shipments inside a PT Survey, and how to manage them"
+msgstr ""
+
+msgid "Build the reports again and lock them. Participants see only finalized reports"
+msgstr ""
+
+msgid "Step-by-step walkthrough from a PT Survey to a shipment that is ready to ship"
+msgstr ""
+
+msgid "The two kinds of enrollment in ePT, and how to do each one"
+msgstr ""

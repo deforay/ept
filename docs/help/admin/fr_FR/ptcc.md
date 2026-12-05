@@ -1,6 +1,6 @@
 ---
 title: PT Country Coordinators (PTCC)
-summary: Manage PT Country Coordinators — add, bulk import, reset passwords, export, and see the participants in each region
+summary: Manage PT Country Coordinators: add, bulk import, reset passwords, export, and see the participants in each region
 tags: [ptcc, coordinator, tb, password, export]
 ---
 

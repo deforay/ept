@@ -30680,3 +30680,27 @@ msgstr "ePT không thể đưa các email báo cáo vào hàng đợi. Hãy th�
 
 msgid "You do not have the privilege to replace summary reports."
 msgstr "Bạn không có quyền thay thế báo cáo tổng hợp."
+
+msgid "Choose which participants get a shipment: use filters or preset lists, copy from another shipment, and save a preset"
+msgstr "Chọn đơn vị tham gia nhận vòng ngoại kiểm: dùng bộ lọc hoặc danh sách thiết lập sẵn, sao chép từ vòng ngoại kiểm khác và lưu danh sách thiết lập sẵn"
+
+msgid "Customize the public home page: hero text, banner image, resource cards, logos and FAQ"
+msgstr "Tùy chỉnh trang chủ công khai: văn bản tiêu đề, hình ảnh banner, thẻ tài nguyên, logo và Câu hỏi thường gặp"
+
+msgid "Manage Data Manager / PT Login accounts: add, edit, reset passwords, change emails and link to participants"
+msgstr "Quản lý tài khoản người quản lý dữ liệu / đăng nhập PT: thêm, sửa, đặt lại mật khẩu, đổi email và gán cho đơn vị tham gia"
+
+msgid "Manage PT Country Coordinators: add, bulk import, reset passwords, export, and see the participants in each region"
+msgstr "Quản lý điều phối viên PT quốc gia: thêm, nhập hàng loạt, đặt lại mật khẩu, xuất và xem các đơn vị tham gia trong từng khu vực"
+
+msgid "The shipments inside a PT Survey, and how to manage them"
+msgstr "Các vòng ngoại kiểm trong một Khảo sát PT và cách quản lý"
+
+msgid "Build the reports again and lock them. Participants see only finalized reports"
+msgstr "Tạo lại và khóa báo cáo. Đơn vị tham gia chỉ thấy các báo cáo đã hoàn tất"
+
+msgid "Step-by-step walkthrough from a PT Survey to a shipment that is ready to ship"
+msgstr "Hướng dẫn từng bước, từ Khảo sát PT đến một vòng ngoại kiểm sẵn sàng gửi đi"
+
+msgid "The two kinds of enrollment in ePT, and how to do each one"
+msgstr "Hai loại đăng ký trong ePT và cách thực hiện từng loại"

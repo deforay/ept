@@ -31758,3 +31758,27 @@ msgstr "ePT n’a pas pu mettre les e-mails des rapports en file d’attente. R�
 
 msgid "You do not have the privilege to replace summary reports."
 msgstr "Vous n’avez pas le droit de remplacer les rapports de synthèse."
+
+msgid "Choose which participants get a shipment: use filters or preset lists, copy from another shipment, and save a preset"
+msgstr "Choisir les participants qui reçoivent une expédition : utiliser des filtres ou des listes prédéfinies, copier depuis une autre expédition et enregistrer une liste prédéfinie"
+
+msgid "Customize the public home page: hero text, banner image, resource cards, logos and FAQ"
+msgstr "Personnaliser la page d'accueil publique : texte d'en-tête, image de bannière, fiches de ressources, logos et FAQ"
+
+msgid "Manage Data Manager / PT Login accounts: add, edit, reset passwords, change emails and link to participants"
+msgstr "Gérer les comptes de gestionnaire de données / connexion PT : ajouter, modifier, réinitialiser les mots de passe, changer les e-mails et associer aux participants"
+
+msgid "Manage PT Country Coordinators: add, bulk import, reset passwords, export, and see the participants in each region"
+msgstr "Gérer les coordinateurs PT de pays : ajouter, importer en masse, réinitialiser les mots de passe, exporter et voir les participants de chaque région"
+
+msgid "The shipments inside a PT Survey, and how to manage them"
+msgstr "Les expéditions d'une enquête PT, et comment les gérer"
+
+msgid "Build the reports again and lock them. Participants see only finalized reports"
+msgstr "Produire de nouveau les rapports et les verrouiller. Les participants ne voient que les rapports finalisés"
+
+msgid "Step-by-step walkthrough from a PT Survey to a shipment that is ready to ship"
+msgstr "Guide pas à pas, de l'enquête PT à une expédition prête à être expédiée"
+
+msgid "The two kinds of enrollment in ePT, and how to do each one"
+msgstr "Les deux types d'inscription dans ePT, et comment faire chacun"

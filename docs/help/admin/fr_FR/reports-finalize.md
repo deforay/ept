@@ -1,6 +1,6 @@
 ---
 title: Finalize Reports
-summary: Re-build and lock the reports — only finalized reports are visible to participants
+summary: Build the reports again and lock them. Participants see only finalized reports
 tags: [reports, finalize, distribution, publish, queue]
 ---
 

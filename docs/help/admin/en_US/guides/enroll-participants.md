@@ -1,12 +1,12 @@
 ---
 title: How to enroll participants
-summary: The two kinds of enrollment in ePT — and how to do each one
+summary: The two kinds of enrollment in ePT, and how to do each one
 audience: admin
 estimated_minutes: 5
 tags: [guide, enrollment, participants, workflow]
 steps:
   - id: 1
-    title: Two kinds of enrollment — what's the difference?
+    title: The two kinds of enrollment
     target_pages: []
   - id: 2
     title: Add the participant to the system (if new)
@@ -27,7 +27,7 @@ explains the difference, then walks you through both.
 
 It takes about 5 minutes.
 
-## Step 1: Two kinds of enrollment — what's the difference?
+## Step 1: The two kinds of enrollment
 
 There are two enrollments to keep straight:
 
