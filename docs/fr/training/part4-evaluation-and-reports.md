@@ -50,7 +50,7 @@ ePT télécharge un classeur Excel avec la liste des participants, les résultat
 
 - Montrez en direct le parcours complet : évaluer → générer → finaliser.
 - Insistez sur le fait que l'évaluation et la génération peuvent être répétées, mais que la finalisation est irréversible.
-- Montrez ce qui se passe quand vous cliquez sur **Générer les rapports** alors que l'évaluation est encore en attente. ePT nomme la tâche en cours et propose de la remplacer. Montrez ensuite **Annuler** sur la ligne.
+- Montrez ce qui se passe quand vous cliquez sur **Générer les rapports** alors que l'évaluation est encore en attente. ePT nomme la tâche en cours et propose de la remplacer. Montrez ensuite **Annuler** sous l'état de l'expédition.
 - Après la finalisation, connectez-vous avec un compte participant pour montrer que les rapports sont désormais téléchargeables (lien avec la [partie 3, étape 3.3](part3-participant.md#33-downloading-reports-after-finalization)).
 
 ---

@@ -48,6 +48,41 @@
         $cell.text(text);
     }
 
+    // Keep the Cancel or Stop button in step with the job the server reports
+    // (data.job, by the rule that draws the button). Returns true when the row
+    // must be redrawn because its job changed or ended. See cancelJobButtonHtml().
+    function syncCancelButton($cell, data) {
+        var job = data.job || null;
+        var $btn = $cell.closest('td').find('.run-status-cancel');
+        if ($btn.length === 0) {
+            // A cancellable job appeared after the row was drawn.
+            return job !== null && !(job.kind === 'evaluation' && job.state === 'running');
+        }
+        if (job === null || job.kind !== $btn.attr('data-kind') || String(job.id) !== $btn.attr('data-job-id')
+            || String(job.run) !== $btn.attr('data-run')) {
+            $btn.closest('.run-status-control').remove();
+            return true;
+        }
+        if (job.state === $btn.attr('data-state')) {
+            return false;
+        }
+        if (job.kind === 'evaluation') {
+            // A started evaluation cannot be stopped.
+            $btn.closest('.run-status-control').remove();
+            $cell.text($cell.data('labelEvaluating'));
+            return false;
+        }
+        if (job.state === 'running' && $btn.attr('data-label-running')) {
+            $btn.attr({ 'data-state': 'running', 'data-confirm': $btn.attr('data-confirm-running') })
+                .removeAttr('data-confirm-running');
+            $btn.find('.run-status-cancel-label').text($btn.attr('data-label-running'));
+            $btn.removeAttr('data-label-running');
+            $btn.find('i').attr('class', 'icon-stop');
+            return false;
+        }
+        return true;
+    }
+
     // The same row refresh the Generate button uses (see generateReports in reports.js).
     function refreshRows() {
         if (typeof currentHighlighted !== 'undefined' && currentHighlighted) {
@@ -82,6 +117,11 @@
                         // was in flight. Act only on a cell that is still on the page, or a
                         // late reply would reopen a panel the admin just closed.
                         if (!data || data.error || !$.contains(document.documentElement, $cell[0])) {
+                            return;
+                        }
+                        if (syncCancelButton($cell, data)) {
+                            delete seenRunning[sid];
+                            finishedCells.push($cell[0]);
                             return;
                         }
                         if (data.in_progress) {

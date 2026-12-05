@@ -9651,6 +9651,15 @@ a.rf-btn.is-warning:focus {
 
 /* Cancel or Stop for a queued or running job on a shipment row. Red marks it
    as the one action that throws work away. */
+.run-status-control {
+	margin-top: 6px;
+}
+
+.run-status-control a.rf-btn {
+	padding: 2px 10px;
+	font-size: 12px;
+}
+
 a.rf-btn.is-cancel {
 	border-color: #e3a8a3;
 	background: #fdf0ef;

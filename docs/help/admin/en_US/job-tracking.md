@@ -43,11 +43,12 @@ What **Cancel** does depends on the job:
 
 The **Evaluate**, **Generate Reports** and **Finalize** pages have
 the same control. A shipment with a job in progress shows
-**Cancel** or **Stop** in its Actions column. A running evaluation
-shows neither.
+**Cancel** or **Stop** under its status, in the **Shipment Status**
+column. A running evaluation shows neither.
 
-If the job started or finished before you confirmed, ePT changes
-nothing and tells you. Check the shipment status.
+If the job started, finished or was replaced before you confirmed,
+ePT changes nothing and tells you. Check the shipment status, then
+try again.
 
 ## Jobs that stop on their own
 

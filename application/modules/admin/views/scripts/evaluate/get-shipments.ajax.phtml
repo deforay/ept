@@ -196,10 +196,6 @@ if (isset($this->shipmentStatus['finalized']['status'])) {
 								$others[] = $othersItem($t->_('VL Range'), 'icon-resize-horizontal', $evaluateEnabled, 'javascript:void(0)', "getVLReferenceScores('" . $encodedShipmentId . "')");
 							}
 						}
-						// A queued or running job gets a Cancel or Stop button.
-						if ($isEphemeral && ($cancelButton = Application_Service_Shipments::cancelJobButtonHtml((int) $shipment['shipment_id'], (string) $shipment['shipment_code'], $encodedShipmentId)) !== '') {
-							$others[] = $cancelButton;
-						}
 						if ($showMailNonResponders) {
 							$others[] = $othersItem($t->_('Remind') . ' ' . (int) $nonResponse, 'icon-envelope', $evaluateEnabled, 'javascript:void(0)', "mailNonParticipants('" . $encodedShipmentId . "');", $t->_('Email the participants who have not responded'));
 						}

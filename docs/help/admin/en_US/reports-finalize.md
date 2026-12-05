@@ -117,12 +117,15 @@ Click **OK** to replace the job. Click **Cancel** to keep it.
 
 ## Cancel or stop a job
 
-A shipment with a job in progress shows one more button in the
-Actions column:
+A shipment with a job in progress shows a button under its status,
+in the **Shipment Status** column:
 
 - **Cancel** removes a queued job from the queue.
 - **Stop** stops a report job that is running. A stopped
   finalization leaves the shipment unfinalized.
+
+The button reads **Cancel** while the job waits in the queue. It
+changes to **Stop** when ePT starts the job.
 
 ePT asks you to confirm. The shipment goes back to the stage it
 was at before the job.
