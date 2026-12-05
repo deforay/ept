@@ -14,7 +14,8 @@ declare(strict_types=1);
  *   - temp_mail                30 days  (terminal rows: sent/failed/cancelled)
  *   - push_notification        90 days  (non-pending rows, by created_on)
  *   - notify                  180 days  (admin header notifications; read rows
- *                                        only, so an unread one is never lost)
+ *                                        only, so an unread one is never lost,
+ *                                        and never the latest 20)
  *   - audit_log               730 days  (statement-level audit trail)
  *   - user_login_history      730 days  (login audit; same window as audit_log
  *                                        so the audit modal's session join keeps
@@ -114,11 +115,16 @@ try {
         ],
         // Admin header notifications. The panel shows only the latest 10, and
         // the audit log is the record of what happened, so old read rows only
-        // grow the table. Unread rows stay until an admin has seen them.
+        // grow the table. Unread rows stay until an admin has seen them. The
+        // latest 20 always stay, so an instance that runs a round or two a year
+        // still shows its last activity instead of "No notifications yet". The
+        // derived table lets MySQL read the table it is deleting from.
         [
             'name'   => 'notify',
-            'count'  => "SELECT COUNT(*) FROM notify WHERE status = 'read' AND created_on < NOW() - INTERVAL 180 DAY",
-            'delete' => "DELETE FROM notify WHERE status = 'read' AND created_on < NOW() - INTERVAL 180 DAY",
+            'count'  => "SELECT COUNT(*) FROM notify WHERE status = 'read' AND created_on < NOW() - INTERVAL 180 DAY "
+                      . 'AND id NOT IN (SELECT id FROM (SELECT id FROM notify ORDER BY created_on DESC, id DESC LIMIT 20) AS keep_latest)',
+            'delete' => "DELETE FROM notify WHERE status = 'read' AND created_on < NOW() - INTERVAL 180 DAY "
+                      . 'AND id NOT IN (SELECT id FROM (SELECT id FROM notify ORDER BY created_on DESC, id DESC LIMIT 20) AS keep_latest)',
         ],
         // Audit-bearing tables — 2-year window anchored to the table's NEWEST
         // row, not NOW(). This keeps the last 2 years of *actual activity*: an
