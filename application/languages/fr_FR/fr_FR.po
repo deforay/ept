@@ -31608,3 +31608,9 @@ msgstr "Le contenu du fichier ne correspond pas à son type. Veuillez télévers
 
 msgid "The file could not be saved on the server."
 msgstr "Le fichier n’a pas pu être enregistré sur le serveur."
+
+msgid "View Shipments"
+msgstr "Voir les expéditions"
+
+msgid "Hide Shipments"
+msgstr "Masquer les expéditions"
