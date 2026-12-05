@@ -1762,13 +1762,14 @@ class ReportGenerator
     {
         $feedbackExpiryDate = null;
         $reportCompletedStatus = 'evaluated';
+        // Each link opens the page where these reports are downloaded.
+        $link = '/reports/generate-reports/shipment/sid/' . base64_encode($evalRow['shipment_id']);
 
         if ($evalRow['report_type'] == 'generateReport') {
             $reportCompletedStatus = 'reports generated';
-            $link = '/reports/generate-reports/shipment/sid/' . base64_encode($evalRow['shipment_id']);
         } elseif ($evalRow['report_type'] == 'finalized') {
             $reportCompletedStatus = 'finalized';
-            $link = '/reports/shipments';
+            $link = '/reports/finalize/view-finalized-shipment/sid/' . base64_encode($evalRow['shipment_id']);
             $feedbackExpiryDate = date('Y-m-d', strtotime('+' . Application_Service_FeedBack::openForDays($evalRow['shipment_id']) . ' days'));
         }
 
@@ -1850,14 +1851,21 @@ class ReportGenerator
                 $subject = 'Shipment report for ' . $evalRow['shipment_code'] . ' has been generated';
                 $message = Application_Service_EmailLayout::notice($adminDetails['first_name'], [
                     'Reports for shipment <b>' . Application_Service_EmailLayout::e($evalRow['shipment_code']) . '</b> have been generated.',
-                ], '/reports/generate-reports/shipment/sid/' . base64_encode($evalRow['shipment_id']), 'Open reports');
+                ], $link, 'Open reports');
 
                 $this->config->commonService->insertTempMail($adminDetails['primary_email'], null, null, $subject, $message, 'ePT System', 'ePT System Admin');
             }
         }
 
         // Add notification
-        $this->db->insert('notify', ['title' => 'Reports Generated', 'description' => 'Reports for Shipment ' . $evalRow['shipment_code'] . ' are ready for download', 'link' => $link]);
+        if ($evalRow['report_type'] == 'finalized') {
+            $notifyTitle = 'Shipment Finalized';
+            $notifyText = 'Shipment ' . $evalRow['shipment_code'] . ' has been finalized and its final reports are ready for download';
+        } else {
+            $notifyTitle = 'Reports Generated';
+            $notifyText = 'Reports for Shipment ' . $evalRow['shipment_code'] . ' are ready for download';
+        }
+        $this->db->insert('notify', ['title' => $notifyTitle, 'description' => $notifyText, 'link' => $link]);
 
         // Send participant notification emails
         $this->sendParticipantNotificationEmails($evalRow);
