@@ -68,6 +68,22 @@ class Reports_GenerateReportsController extends Zend_Controller_Action
 
         $id = (int) base64_decode($this->_getParam('sid'));
 
+        // Draft reports end when the shipment is finalized. An old link (a
+        // notification, an email, a bookmark) opens the finalized shipment page,
+        // where the final reports are downloaded. The DataTables POST from a
+        // stale tab gets nothing.
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $status = $db->fetchOne($db->select()->from('shipment', ['status'])->where('shipment_id = ?', $id));
+        if ($status === 'finalized') {
+            if ($request->isPost()) {
+                $this->getResponse()->setHttpResponseCode(409);
+                $this->_helper->json(['sEcho' => (int) $this->_getParam('sEcho', 0), 'iTotalRecords' => 0, 'iTotalDisplayRecords' => 0, 'aaData' => []]);
+                return;
+            }
+            $this->redirect('/reports/finalize/view-finalized-shipment/sid/' . base64_encode((string) $id));
+            return;
+        }
+
         if ($request->isPost()) {
             // DataTables AJAX call — echoes JSON and exits.
             $params = $this->getAllParams();

@@ -4660,6 +4660,13 @@ class Application_Service_Evaluation
             return 0;
         }
 
+        // Draft reports end at finalization. A stale draft tab or a direct POST
+        // must not queue a draft run, which would overwrite the final reports.
+        if (($params['type'] ?? '') === 'generateReport'
+            && $db->fetchOne($db->select()->from('shipment', ['status'])->where('shipment_id = ?', (int) $shipmentId)) === 'finalized') {
+            return ['busy' => true, 'canReplace' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('This shipment is finalized, so draft reports can no longer be generated. Open View Finalized Shipments to download the final reports.')];
+        }
+
         // Another job queued or running for the shipment: answer with the busy
         // question, or with replace=1 cancel or stop that job first. The same
         // request still waiting in the queue is requested again.
@@ -4786,6 +4793,14 @@ class Application_Service_Evaluation
     public function scheduleEvaluation($shipmentId, $requestedBy = false, bool $replace = false)
     {
         $id = (int) $shipmentId;
+        // Evaluation ends at finalization. A re-evaluation clears finalized_at and
+        // the worker deletes the shipment's report folder, so a stale tab or a
+        // direct POST must not queue one. Every caller already treats an array
+        // answer as "not queued".
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        if ($db->fetchOne($db->select()->from('shipment', ['status'])->where('shipment_id = ?', $id)) === 'finalized') {
+            return ['busy' => true, 'canReplace' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('This shipment is finalized, so it can no longer be evaluated. Open View Finalized Shipments to see its results and reports.')];
+        }
         $job = self::activeShipmentJob($id);
         if ($job !== null) {
             $busy = $this->busyAnswer($id, $job, 'evaluation');

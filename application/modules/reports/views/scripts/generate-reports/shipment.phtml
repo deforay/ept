@@ -1,8 +1,7 @@
 <?php
+// GenerateReportsController::shipmentAction() sends a finalized shipment to its
+// finalized page before this view renders.
 if (!empty($this->shipment)) {
-    if (isset($this->shipment[0]['status']) && $this->shipment[0]['status'] == 'finalized') {
-        header('Location: /reports/generate-reports');
-    }
     ?>
     <style>
         .generate-btn:hover {

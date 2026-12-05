@@ -166,6 +166,22 @@ class Admin_EvaluateController extends Zend_Controller_Action
         }
         $evalService = new Application_Service_Evaluation();
 
+        // Evaluation ends when the shipment is finalized. An old link (a
+        // notification, a bookmark, a stale tab) opens the finalized shipment
+        // page instead. scheduleEvaluation() refuses a finalized shipment too, for
+        // a Re-evaluate POST from a tab that was open before finalization.
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $status = $db->fetchOne($db->select()->from('shipment', ['status'])->where('shipment_id = ?', $id));
+        if ($status === 'finalized') {
+            if ($request->isPost()) {
+                $this->getResponse()->setHttpResponseCode(409);
+                $this->_helper->json(['sEcho' => (int) $this->_getParam('sEcho', 0), 'iTotalRecords' => 0, 'iTotalDisplayRecords' => 0, 'aaData' => []]);
+                return;
+            }
+            $this->redirect('/reports/finalize/view-finalized-shipment/sid/' . base64_encode((string) $id));
+            return;
+        }
+
         if ($request->isPost()) {
             // DataTables AJAX call — read-only, paginated; echoes JSON and returns.
             // IMPORTANT: disable layout + view render BEFORE anything else runs here.
