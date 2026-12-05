@@ -1948,7 +1948,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
             $row[] = self::escapeCell($aRow['shipments']);
             $row[] = self::escapeCell(ucwords($aRow['status']));
             $sendReportMail = '<a class="btn btn-warning btn-xs send-report-btn-' . ($aRow['shipment_id']) . '" href="javascript:void(0);" onclick="sendReportsInMail(\'' . ($aRow['shipment_id']) . '\')"><span><i class="icon-bullhorn"></i>&nbsp; ' . Pt_Commons_TranslateUtility::htmlTranslate('Send Reports via Email') . '</span></a>';
-            $view = '<a class="btn btn-primary btn-xs" href="javascript:void(0);" onclick="getShipmentInReports(\'' . ($aRow['distribution_id']) . '\')" style=" margin-left: 10px; "><span><i class="icon-search"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('View') . '</span></a>';
+            $view = ' ' . Application_Service_Shipments::shipmentsToggleHtml("getShipmentInReports('" . (int) $aRow['distribution_id'] . "')");
             if (isset($privileges) && !empty($privileges) && in_array('replace-finalized-summary-report', $privileges)) {
                 $replaceSummaryRportBtn = '<a class="btn btn-primary btn-xs" href="/reports/finalize/replace-summary-report/id/' . base64_encode($aRow['shipment_id']) . '" style=" margin-left: 10px; "><span><i class="icon-exchange"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Replace Summary Report') . '</span></a>';
             }
