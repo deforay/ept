@@ -30665,3 +30665,18 @@ msgstr "ePT không thể đưa việc tạo báo cáo vào hàng đợi. Hãy th
 
 msgid "Open the reports of finalized shipments, email them to participants and replace a summary report"
 msgstr "Mở báo cáo của các vòng ngoại kiểm đã hoàn tất, gửi báo cáo cho người tham gia qua email và thay thế báo cáo tổng hợp"
+
+msgid "Email the report links of shipment %s to every participant of that shipment?"
+msgstr "Gửi email liên kết báo cáo của vòng ngoại kiểm %s cho tất cả người tham gia vòng ngoại kiểm đó?"
+
+msgid "The report emails are queued."
+msgstr "Các email báo cáo đã được đưa vào hàng đợi."
+
+msgid "The report emails are already queued, or the shipment is not finalized."
+msgstr "Các email báo cáo đã có trong hàng đợi, hoặc vòng ngoại kiểm chưa được hoàn tất."
+
+msgid "ePT could not queue the report emails. Try again."
+msgstr "ePT không thể đưa các email báo cáo vào hàng đợi. Hãy thử lại."
+
+msgid "You do not have the privilege to replace summary reports."
+msgstr "Bạn không có quyền thay thế báo cáo tổng hợp."

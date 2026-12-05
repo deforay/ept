@@ -10,7 +10,7 @@ $shipment = $this->shipment[0];
     <div id="allShipmentList">
 
         <legend>
-            <h4><?= $this->htmlTranslate("Replace The Summary Report For"); ?> <?php echo $shipment['shipment_code']; ?>
+            <h4><?= $this->htmlTranslate("Replace The Summary Report For"); ?> <?= $this->escape((string) $shipment['shipment_code']); ?>
                 (<?php echo $this->dateFormat($this->shipment[0]['distribution_date']); ?>)</h4>
         </legend>
 
@@ -33,7 +33,7 @@ $shipment = $this->shipment[0];
                 <br>
                 <div style="width: auto;">
                     <embed width="70%" height="600px" class="oldReport" name="plugin"
-                        src="/temporary/replace-report/<?php echo $shipment['shipment_code'] . '-summary.pdf'; ?>"
+                        src="/temporary/replace-report/<?= $this->escape(rawurlencode($shipment['shipment_code'] . '-summary.pdf')); ?>"
                         type="application/pdf">
                     <a href="javascript:void(0);" class="btn btn-sm btn-primary"
                         title="<?= $this->htmlTranslate("View / Expand Current File"); ?>"
@@ -62,7 +62,6 @@ $shipment = $this->shipment[0];
                         <input class="form-control" type="file" name="replaceSummaryReport" id="replaceSummaryReport"
                             title="<?= $this->htmlTranslate("Please upload the summary report PDF to replace"); ?>" />
                         <input type="hidden" name="schipmentId" value="<?php echo $this->id; ?>" />
-                        <input type="hidden" name="shipmentCode" value="<?php echo $shipment['shipment_code']; ?>" />
                     </div>
                     <div style="margin-top: 35px;margin-left: 22px;">
                         <button type="submit" class="btn btn-sm btn-primary"><?= $this->htmlTranslate("Upload"); ?></button>
@@ -86,12 +85,11 @@ $shipment = $this->shipment[0];
     function approveReport() {
         if (confirm("<?= $this->jsTranslate("Are you sure you want to replace the Summary Report for this shipment? This cannot be undone."); ?>")) {
             $.post("<?php echo $this->url(['module' => 'reports', 'controller' => 'finalize', 'action' => 'approve-replace-summary-report'], 'default', true); ?>", {
-                shipmentId: '<?php echo $this->shipment[0]['shipment_id']; ?>',
-                shipmentCode: '<?php echo $this->shipment[0]['shipment_code']; ?>'
+                shipmentId: <?= (int) $this->shipment[0]['shipment_id']; ?>
             },
                 function (data) {
                     if (data == 1) {
-                        alert("<?= $this->jsTranslate("Successfully replaced the summary report for shipment"); ?> (<?php echo $this->shipment[0]['shipment_code']; ?>).");
+                        alert("<?= $this->jsTranslate("Successfully replaced the summary report for shipment"); ?> (" + <?= json_encode((string) $this->shipment[0]['shipment_code'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?> + ").");
                         window.location.reload();
                     } else if (data == 'permission-issue') {
                         alert("<?= $this->jsTranslate("Incorrect folder permissions. Please reach out to technical support."); ?>")
@@ -99,6 +97,8 @@ $shipment = $this->shipment[0];
                         alert("<?= $this->jsTranslate("Incorrect file format. Please upload a PDF."); ?>")
                     } else if (data == 'file-not-found') {
                         alert("<?= $this->jsTranslate("File not found. Please upload the file first."); ?>")
+                    } else if (data == 'no-permission') {
+                        alert("<?= $this->jsTranslate("You do not have the privilege to replace summary reports."); ?>")
                     } else if (data == 'system-error') {
                         alert("<?= $this->jsTranslate("A system error occurred. Please check the logs and contact technical support."); ?>")
                     } else {

@@ -1892,14 +1892,9 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
             }
         }
 
-        $adminSession = new Zend_Session_Namespace('administrators');
-        $privileges = [];
-        if ($adminSession->privileges != '') {
-            $privileges = explode(',', $adminSession->privileges);
-        }
         $dbAdapter = Zend_Db_Table_Abstract::getDefaultAdapter();
         $sQuery = $dbAdapter->select()->from(['d' => 'distributions'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS *')])
-            ->joinLeft(['s' => 'shipment'], 's.distribution_id=d.distribution_id', ['shipments' => new Zend_Db_Expr("GROUP_CONCAT(DISTINCT s.shipment_code SEPARATOR ', ')"), 'shipment_id'])
+            ->joinLeft(['s' => 'shipment'], 's.distribution_id=d.distribution_id', ['shipments' => new Zend_Db_Expr("GROUP_CONCAT(DISTINCT s.shipment_code SEPARATOR ', ')")])
             ->where("s.status='finalized'")
             ->where('s.cancelled_at IS NULL')
             ->group('d.distribution_id');
@@ -1939,20 +1934,16 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
         ];
 
         foreach ($rResult as $aRow) {
-            $replaceSummaryRportBtn = '';
-
             $row = [];
             $row['DT_RowId'] = 'dist' . $aRow['distribution_id'];
             $row[] = Pt_Commons_DateUtility::humanReadableDateFormat($aRow['distribution_date']);
             $row[] = self::escapeCell($aRow['distribution_code']);
             $row[] = self::escapeCell($aRow['shipments']);
             $row[] = self::escapeCell(ucwords($aRow['status']));
-            $sendReportMail = '<a class="btn btn-warning btn-xs send-report-btn-' . ($aRow['shipment_id']) . '" href="javascript:void(0);" onclick="sendReportsInMail(\'' . ($aRow['shipment_id']) . '\')"><span><i class="icon-bullhorn"></i>&nbsp; ' . Pt_Commons_TranslateUtility::htmlTranslate('Send Reports via Email') . '</span></a>';
-            $view = ' ' . Application_Service_Shipments::shipmentsToggleHtml("getShipmentInReports('" . (int) $aRow['distribution_id'] . "')");
-            if (isset($privileges) && !empty($privileges) && in_array('replace-finalized-summary-report', $privileges)) {
-                $replaceSummaryRportBtn = '<a class="btn btn-primary btn-xs" href="/reports/finalize/replace-summary-report/id/' . base64_encode($aRow['shipment_id']) . '" style=" margin-left: 10px; "><span><i class="icon-exchange"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Replace Summary Report') . '</span></a>';
-            }
-            $row[] = $sendReportMail . $replaceSummaryRportBtn . $view;
+            // A survey can hold several finalized shipments. Emailing reports and
+            // replacing a summary act on one shipment, so those buttons sit on
+            // each shipment's row in the panel this button opens.
+            $row[] = Application_Service_Shipments::shipmentsToggleHtml("getShipmentInReports('" . (int) $aRow['distribution_id'] . "')");
             $output['aaData'][] = $row;
         }
 

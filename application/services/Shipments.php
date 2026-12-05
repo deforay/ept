@@ -5344,6 +5344,38 @@ class Application_Service_Shipments
         }
     }
 
+    /**
+     * Whether the signed-in admin may replace the summary report of a finalized
+     * shipment. The button is hidden without it, and FinalizeController refuses
+     * the request, so a known URL is not enough.
+     */
+    public static function canReplaceFinalizedSummary(): bool
+    {
+        $adminSession = new Zend_Session_Namespace('administrators');
+        $privileges = array_map('trim', explode(',', (string) ($adminSession->privileges ?? '')));
+        return in_array('replace-finalized-summary-report', $privileges, true);
+    }
+
+    /**
+     * The code of a finalized, not cancelled shipment, or null. The summary
+     * report replacement works out the file name from this, never from the
+     * code a form sends.
+     */
+    public static function finalizedShipmentCode(int $shipmentId): ?string
+    {
+        if ($shipmentId <= 0) {
+            return null;
+        }
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $code = $db->fetchOne(
+            $db->select()->from('shipment', ['shipment_code'])
+                ->where('shipment_id = ?', $shipmentId)
+                ->where("status = 'finalized'")
+                ->where('cancelled_at IS NULL')
+        );
+        return ($code === false || $code === null || $code === '') ? null : (string) $code;
+    }
+
     public function replaceSummaryReport($params)
     {
         try {

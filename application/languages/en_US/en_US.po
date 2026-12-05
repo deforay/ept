@@ -27760,3 +27760,18 @@ msgstr ""
 
 msgid "Open the reports of finalized shipments, email them to participants and replace a summary report"
 msgstr ""
+
+msgid "Email the report links of shipment %s to every participant of that shipment?"
+msgstr ""
+
+msgid "The report emails are queued."
+msgstr ""
+
+msgid "The report emails are already queued, or the shipment is not finalized."
+msgstr ""
+
+msgid "ePT could not queue the report emails. Try again."
+msgstr ""
+
+msgid "You do not have the privilege to replace summary reports."
+msgstr ""

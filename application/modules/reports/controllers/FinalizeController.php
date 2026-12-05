@@ -81,13 +81,17 @@ class Reports_FinalizeController extends Zend_Controller_Action
 
     public function sendReportMailAction()
     {
-        if ($this->hasParam('sid')) {
-            $id = (int)($this->_getParam('sid'));
-            $shipmentService = new Application_Service_Shipments();
-            $this->view->result = $shipmentService->sendReportMailForParticiapnts($id);
-        } else {
+        /** @var Zend_Controller_Request_Http $request */
+        $request = $this->getRequest();
+        $id = (int) $this->_getParam('sid');
+        // Emails go to every participant, so only a POST for a finalized
+        // shipment queues them. A link or a stray GET sends nothing.
+        if (!$request->isPost() || Application_Service_Shipments::finalizedShipmentCode($id) === null) {
             $this->view->result = false;
+            return;
         }
+        $shipmentService = new Application_Service_Shipments();
+        $this->view->result = $shipmentService->sendReportMailForParticiapnts($id);
     }
 
     public function approveReplaceSummaryReportAction()
@@ -95,13 +99,18 @@ class Reports_FinalizeController extends Zend_Controller_Action
         /** @var Zend_Controller_Request_Http $request */
         $request = $this->getRequest();
         $this->_helper->layout()->disableLayout();
-        if ($request->isPost()) {
-            $params = $this->getAllParams();
-            $shipmentService = new Application_Service_Shipments();
-            $this->view->result = $shipmentService->moveSummaryReport($params);
-        } else {
-            $this->view->result = false;
+        if (!Application_Service_Shipments::canReplaceFinalizedSummary()) {
+            // The page reads this answer to say why. A 403 would skip its handler.
+            $this->view->result = 'no-permission';
+            return;
         }
+        $code = Application_Service_Shipments::finalizedShipmentCode((int) $this->_getParam('shipmentId'));
+        if (!$request->isPost() || $code === null) {
+            $this->view->result = false;
+            return;
+        }
+        $shipmentService = new Application_Service_Shipments();
+        $this->view->result = $shipmentService->moveSummaryReport(['shipmentCode' => $code]);
     }
 
     public function viewFinalizedShipmentAction()
@@ -175,16 +184,27 @@ class Reports_FinalizeController extends Zend_Controller_Action
     {
         /** @var Zend_Controller_Request_Http $request */
         $request = $this->getRequest();
-        $shipmentService = new Application_Service_Shipments();
-        $evalService = new Application_Service_Evaluation();
-        if ($request->isPost()) {
-            $params = $this->getAllParams();
-            $shipmentService->replaceSummaryReport($params);
-            $this->redirect('/reports/finalize/replace-summary-report/id/' . base64_encode($params['schipmentId']));
-        } elseif ($this->hasParam('id')) {
-            $id = (int)base64_decode($this->_getParam('id'));
-            $this->view->shipment = $evalService->getShipmentToEvaluateReports($id, false);
-            $this->view->id = $id;
+        $finalizedList = '/reports/finalize/shipments';
+        if (!Application_Service_Shipments::canReplaceFinalizedSummary()) {
+            $this->redirect($finalizedList);
+            return;
         }
+        // The shipment code names the file, so it comes from the shipment
+        // itself, and only a finalized shipment's summary can be replaced.
+        $id = $request->isPost() ? (int) $this->_getParam('schipmentId') : (int) base64_decode((string) $this->_getParam('id'));
+        $code = Application_Service_Shipments::finalizedShipmentCode($id);
+        if ($code === null) {
+            $this->redirect($finalizedList);
+            return;
+        }
+        $shipmentService = new Application_Service_Shipments();
+        if ($request->isPost()) {
+            $shipmentService->replaceSummaryReport(['shipmentCode' => $code]);
+            $this->redirect('/reports/finalize/replace-summary-report/id/' . base64_encode((string) $id));
+            return;
+        }
+        $evalService = new Application_Service_Evaluation();
+        $this->view->shipment = $evalService->getShipmentToEvaluateReports($id, false);
+        $this->view->id = $id;
     }
 }
