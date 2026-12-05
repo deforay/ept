@@ -45,6 +45,7 @@ use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 $cliMode = php_sapi_name() === 'cli';
+$argv = $_SERVER['argv'] ?? [];
 
 if (in_array('--help', $argv, true) || in_array('-h', $argv, true)) {
     $doc = file_get_contents(__FILE__) ?: '';

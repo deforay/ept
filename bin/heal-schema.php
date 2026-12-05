@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$arguments = array_slice($argv, 1);
+$arguments = array_slice($_SERVER['argv'] ?? [], 1);
 if (array_diff($arguments, ['--apply', '--help']) !== []) {
     fwrite(STDERR, "Usage: php bin/heal-schema.php [--apply]\n");
     exit(1);

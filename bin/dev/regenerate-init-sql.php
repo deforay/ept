@@ -38,7 +38,8 @@ require_once __DIR__ . '/../../cli-bootstrap.php';
 $root = dirname(__DIR__, 2);
 $output = "$root/sql/init.sql";
 $keep = false;
-for ($i = 1; $i < $argc; $i++) {
+$argv = $_SERVER['argv'] ?? [];
+for ($i = 1, $argc = count($argv); $i < $argc; $i++) {
     $arg = $argv[$i];
     if ($arg === '--keep') {
         $keep = true;
