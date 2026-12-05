@@ -138,9 +138,20 @@ class CommonController extends Zend_Controller_Action
         /** @var Zend_Controller_Request_Http $request */
         $request = $this->getRequest();
         $this->_helper->layout()->disableLayout();
+        // Notifications belong to the admin header: only a signed-in admin may
+        // mark them read.
+        $admNs = new Zend_Session_Namespace('administrators');
+        if (empty($admNs->admin_id)) {
+            $this->getResponse()->setHttpResponseCode(401);
+            $this->view->result = 0;
+            return;
+        }
         if ($request->isPost()) {
-            $param = $request->getParams();
-            $id = $param['nid'];
+            $id = (string) $request->getPost('nid', '');
+            if ($id !== 'all' && !ctype_digit($id)) {
+                $this->view->result = 0;
+                return;
+            }
             $commonService = new Application_Service_Common();
             $this->view->result = $commonService->saveNotifyStatus($id);
         }
