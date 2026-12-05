@@ -107,11 +107,11 @@ final class Pt_Commons_Upload
     public static function check(?array $file, array $allowedExtensions): ?string
     {
         if ($file === null || ($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))) {
-            return self::say('The file did not upload completely. Please try again.');
+            return Pt_Commons_TranslateUtility::safeTranslate('The file did not upload completely. Please try again.');
         }
         $extension = self::extension((string) $file['name']);
         if (!in_array($extension, $allowedExtensions, true) || !isset(self::MIME_TYPES[$extension])) {
-            return self::say('This file type is not allowed.');
+            return Pt_Commons_TranslateUtility::safeTranslate('This file type is not allowed.');
         }
         return self::contentProblem((string) $file['tmp_name'], $extension, $allowedExtensions);
     }
@@ -128,7 +128,7 @@ final class Pt_Commons_Upload
             return null;
         }
         if (!is_dir($folder) && !mkdir($folder, 0755, true) && !is_dir($folder)) {
-            $error = self::say('The file could not be saved on the server.');
+            $error = Pt_Commons_TranslateUtility::safeTranslate('The file could not be saved on the server.');
             return null;
         }
         $extension = self::knownExtension(self::extension((string) $file['name']));
@@ -140,7 +140,7 @@ final class Pt_Commons_Upload
         $target = rtrim($folder, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $storedName;
         $source = self::uploadedTempPath((string) $file['tmp_name']);
         if ($source === null || !move_uploaded_file($source, $target)) {
-            $error = self::say('The file could not be saved on the server.');
+            $error = Pt_Commons_TranslateUtility::safeTranslate('The file could not be saved on the server.');
             return null;
         }
         return $storedName;
@@ -206,16 +206,11 @@ final class Pt_Commons_Upload
         return $path === $tmpName && is_uploaded_file($path) ? $path : null;
     }
 
-    private static function say(string $message): string
-    {
-        return Pt_Commons_TranslateUtility::safeTranslate($message);
-    }
-
     private static function contentProblem(string $path, string $extension, array $allowedExtensions = []): ?string
     {
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
         if ($mime === false || in_array($mime, self::NEVER, true)) {
-            return self::say('The file content does not match its type. Please upload the original file.');
+            return Pt_Commons_TranslateUtility::safeTranslate('The file content does not match its type. Please upload the original file.');
         }
         // An image saved from the web often carries the wrong extension. Any
         // real image of an allowed type is fine; store() names it by its type.
@@ -223,10 +218,10 @@ final class Pt_Commons_Upload
             $real = self::realImageExtension($path);
             return $real !== null && in_array($real, $allowedExtensions ?: [$extension], true)
                 ? null
-                : self::say('The file content does not match its type. Please upload the original file.');
+                : Pt_Commons_TranslateUtility::safeTranslate('The file content does not match its type. Please upload the original file.');
         }
         if (!in_array($mime, self::MIME_TYPES[$extension], true)) {
-            return self::say('The file content does not match its type. Please upload the original file.');
+            return Pt_Commons_TranslateUtility::safeTranslate('The file content does not match its type. Please upload the original file.');
         }
         return null;
     }
