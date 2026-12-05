@@ -9598,3 +9598,30 @@ a.rf-btn.is-warning:focus {
 .shipments-toggle.is-open .when-open {
 	display: inline;
 }
+
+/* With every shipments panel shut, the first row's button pulses a soft ring
+   so people see where the shipment actions are. */
+.shipments-toggle.is-hint {
+	animation: shipments-toggle-ripple 1.8s ease-out infinite;
+}
+
+@keyframes shipments-toggle-ripple {
+	0% {
+		box-shadow: 0 0 0 0 rgba(59, 111, 182, 0.55);
+	}
+
+	70% {
+		box-shadow: 0 0 0 9px rgba(59, 111, 182, 0);
+	}
+
+	100% {
+		box-shadow: 0 0 0 0 rgba(59, 111, 182, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.shipments-toggle.is-hint {
+		animation: none;
+		box-shadow: 0 0 0 3px rgba(59, 111, 182, 0.35);
+	}
+}

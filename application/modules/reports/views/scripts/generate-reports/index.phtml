@@ -113,6 +113,10 @@
                         if (openDid) {
                             getShipmentInReports(openDid);
                         }
+                        // A redraw drops the open panel, and a stale cookie opens nothing.
+                        if (!$('#distroTable .shipments-toggle.is-open').length) {
+                            markShipmentsOpen(null);
+                        }
                     }
 
                 });
@@ -190,11 +194,15 @@
 
 
     // Flips the open row's button to "Hide Shipments". Every other
-    // row goes back to "View Shipments".
+    // row goes back to "View Shipments". With every panel shut, the first
+    // row's button (usually the newest survey) pulses so people find it.
     function markShipmentsOpen(tr) {
-        $('#distroTable .shipments-toggle').removeClass('is-open');
+        var $toggles = $('#distroTable .shipments-toggle');
+        $toggles.removeClass('is-open is-hint');
         if (tr) {
             $(tr).find('.shipments-toggle').addClass('is-open');
+        } else {
+            $toggles.first().addClass('is-hint');
         }
     }
 
