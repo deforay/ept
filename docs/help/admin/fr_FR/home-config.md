@@ -1,6 +1,6 @@
 ---
 title: Home Page Settings
-summary: Customize the public home page — hero text, banner image, resource cards, logos, and FAQ
+summary: Customize the public home page: hero text, banner image, resource cards, logos and FAQ
 tags: [config, home, landing, hero, banner, faq]
 ---
 

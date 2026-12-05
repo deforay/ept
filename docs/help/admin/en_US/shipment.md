@@ -1,6 +1,6 @@
 ---
 title: Shipments
-summary: The list of shipments inside a PT Survey — what they are and how to manage them
+summary: The shipments inside a PT Survey, and how to manage them
 tags: [shipment, shipments, panel, samples]
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: How to add a shipment
-summary: Step-by-step walkthrough — from PT Survey to a shipment that is ready to ship
+summary: Step-by-step walkthrough from a PT Survey to a shipment that is ready to ship
 audience: admin
 estimated_minutes: 5
 tags: [guide, shipment, workflow, pt-survey]

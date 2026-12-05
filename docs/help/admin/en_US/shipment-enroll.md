@@ -1,6 +1,6 @@
 ---
 title: Enroll Participants
-summary: How to choose which participants get a shipment — filters, preset lists, copying from another shipment, and saving a preset
+summary: Choose which participants get a shipment: use filters or preset lists, copy from another shipment, and save a preset
 tags: [shipment, enroll, enrollment, participants, preset, ship-it]
 ---
 

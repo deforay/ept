@@ -87,6 +87,8 @@ _('batches');
 _('bounce');
 // admin/reports-generate-reports#summary
 _('Build draft per-participant and summary reports for internal review (not yet visible to participants)');
+// admin/reports-finalize#summary
+_('Build the reports again and lock them. Participants see only finalized reports');
 // admin/enrollments-bulk-enrollment#tags, admin/enrollments#tags, admin/participants-bulk-import#tags, admin/participants-manager-map#tags
 _('bulk-import');
 // admin/enrollments-bulk-enrollment#title
@@ -107,6 +109,8 @@ _('Certificate Templates');
 _('Change your own name, email addresses, phone, language and password');
 // participant/my-account#summary
 _('Check your login and lab details, change your password or login email');
+// admin/shipment-enroll#summary
+_('Choose which participants get a shipment: use filters or preset lists, copy from another shipment, and save a preset');
 // admin/email-participants#tags
 _('communication');
 // admin/covid19-settings#tags, admin/dts-settings#tags, admin/eid-assay-add#tags, admin/eid-assay#tags, admin/eid-settings#tags, admin/gene-types#tags, admin/global-config#tags, admin/home-config#tags, admin/mail-template#tags, admin/not-tested-reasons#tags, admin/partners#tags, admin/recency-settings#tags, admin/report-config#tags, admin/resource-links#tags, admin/scheme-test-results#tags, admin/tb-settings#tags, admin/test-platforms#tags, admin/testkit-add#tags, admin/testkit-edit#tags, admin/testkit-standard-kit#tags, admin/testkit#tags, admin/vl-assay-add#tags, admin/vl-assay-edit#tags, admin/vl-assay#tags, admin/vl-settings#tags
@@ -144,7 +148,7 @@ _('Create a new Viral Load assay / platform');
 // admin/reports-annual#tags
 _('csv');
 // admin/home-config#summary
-_('Customize the public home page — hero text, banner image, resource cards, logos, and FAQ');
+_('Customize the public home page: hero text, banner image, resource cards, logos and FAQ');
 // admin/custom-tests#title
 _('Custom Tests');
 // admin/custom-tests#tags
@@ -337,8 +341,6 @@ _('Home Page Settings');
 _('How often each DTS corrective action was given, and to which participants');
 // admin/shipment-add#summary
 _('How to add a shipment (sample panel) under a PT Survey');
-// admin/shipment-enroll#summary
-_('How to choose which participants get a shipment — filters, preset lists, copying from another shipment, and saving a preset');
 // participant/result-submission#summary
 _('How to find a shipment, enter your results and confirm them before the due date');
 // admin/custom-tests#tags
@@ -390,11 +392,11 @@ _('Mail Template');
 // admin/mail-template#tags
 _('mail template');
 // admin/data-managers#summary
-_('Manage Data Manager / PT Login accounts — add, edit, reset password, change email, and link to participants');
+_('Manage Data Manager / PT Login accounts: add, edit, reset passwords, change emails and link to participants');
 // admin/shipment-manage-enroll#title
 _('Manage Enrollment');
 // admin/ptcc#summary
-_('Manage PT Country Coordinators — add, bulk import, reset passwords, export, and see the participants in each region');
+_('Manage PT Country Coordinators: add, bulk import, reset passwords, export, and see the participants in each region');
 // admin/evaluate-shipment#tags
 _('manual-override');
 // admin/participants-manager-map#title
@@ -485,8 +487,6 @@ _('publish');
 _('questions');
 // admin/failed-emails#tags, admin/job-tracking#tags, admin/reports-finalize#tags, admin/reports-generate-reports#tags
 _('queue');
-// admin/reports-finalize#summary
-_('Re-build and lock the reports — only finalized reports are visible to participants');
 // admin/evaluate-shipment#tags, admin/evaluate#tags
 _('re-evaluate');
 // admin/log-viewer#summary
@@ -659,8 +659,6 @@ _('test platforms');
 _('The designs annual certificates print on, the details ePT adds and the checks on upload');
 // admin/feedback-questions#summary
 _('The library of questions you pick from when you build a feedback form');
-// admin/shipment#summary
-_('The list of shipments inside a PT Survey — what they are and how to manage them');
 // admin/global-config#tags
 _('theme');
 // admin/eid-settings#summary
@@ -669,6 +667,8 @@ _('The passing score for Early Infant Diagnosis PT');
 _('The result of every TB participant in each shipment');
 // admin/reports-vl-sample-analysis#summary
 _('The sample results of one VL shipment, per sample and per assay, with the viral load distribution of each assay');
+// admin/shipment#summary
+_('The shipments inside a PT Survey, and how to manage them');
 // admin/reports-participant-trends#tags
 _('trends');
 // admin/api-sync-history#tags, admin/log-viewer#tags

@@ -1,5 +1,5 @@
 ---
-title: Guides (internal — schema notes)
+title: Guides (internal schema notes)
 summary: How workflow guides are structured. NOT shown in the help drawer.
 internal: true
 ---

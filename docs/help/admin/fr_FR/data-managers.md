@@ -1,6 +1,6 @@
 ---
 title: Data Managers (Participant Logins)
-summary: Manage Data Manager / PT Login accounts — add, edit, reset password, change email, and link to participants
+summary: Manage Data Manager / PT Login accounts: add, edit, reset passwords, change emails and link to participants
 tags: [data-manager, pt-login, participant-login, password, mapping]
 ---
 
