@@ -31743,3 +31743,18 @@ msgstr "ePT n’a pas pu mettre la génération des rapports en file d’attente
 
 msgid "Open the reports of finalized shipments, email them to participants and replace a summary report"
 msgstr "Ouvrir les rapports des expéditions finalisées, les envoyer aux participants par e-mail et remplacer un rapport de synthèse"
+
+msgid "Email the report links of shipment %s to every participant of that shipment?"
+msgstr "Envoyer par e-mail les liens des rapports de l’expédition %s à tous les participants de cette expédition ?"
+
+msgid "The report emails are queued."
+msgstr "Les e-mails des rapports sont en file d’attente."
+
+msgid "The report emails are already queued, or the shipment is not finalized."
+msgstr "Les e-mails des rapports sont déjà en file d’attente, ou l’expédition n’est pas finalisée."
+
+msgid "ePT could not queue the report emails. Try again."
+msgstr "ePT n’a pas pu mettre les e-mails des rapports en file d’attente. Réessayez."
+
+msgid "You do not have the privilege to replace summary reports."
+msgstr "Vous n’avez pas le droit de remplacer les rapports de synthèse."
