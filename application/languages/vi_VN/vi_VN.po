@@ -30545,3 +30545,120 @@ msgstr "Bản nháp"
 
 msgid "These are draft reports for review. They become final when you finalize the shipment."
 msgstr "Đây là báo cáo nháp để xem xét. Báo cáo trở thành chính thức khi bạn hoàn tất vòng ngoại kiểm."
+
+msgid "Shipment %s is being evaluated."
+msgstr "Vòng ngoại kiểm %s đang được đánh giá."
+
+msgid "Evaluate it again when this evaluation finishes?"
+msgstr "Đánh giá lại khi lần đánh giá này kết thúc?"
+
+msgid "You can finalize it when the evaluation finishes."
+msgstr "Bạn có thể hoàn tất khi việc đánh giá kết thúc."
+
+msgid "You can generate reports when the evaluation finishes."
+msgstr "Bạn có thể tạo báo cáo khi việc đánh giá kết thúc."
+
+msgid "Shipment %s is already queued for evaluation."
+msgstr "Vòng ngoại kiểm %s đã có trong hàng đợi đánh giá."
+
+msgid "Shipment %s is queued for evaluation."
+msgstr "Vòng ngoại kiểm %s đang chờ đánh giá."
+
+msgid "Shipment %s is being finalized."
+msgstr "Vòng ngoại kiểm %s đang được hoàn tất."
+
+msgid "Shipment %s is queued for finalization."
+msgstr "Vòng ngoại kiểm %s đang chờ hoàn tất."
+
+msgid "Reports for shipment %s are being generated."
+msgstr "Báo cáo của vòng ngoại kiểm %s đang được tạo."
+
+msgid "Reports for shipment %s are queued."
+msgstr "Báo cáo của vòng ngoại kiểm %s đang chờ tạo."
+
+msgid "Stop that job and start it again?"
+msgstr "Dừng công việc này và chạy lại?"
+
+msgid "Stop that job and evaluate the shipment again instead?"
+msgstr "Dừng công việc này và thay vào đó đánh giá lại vòng ngoại kiểm?"
+
+msgid "Remove that job from the queue and evaluate the shipment again instead?"
+msgstr "Xóa công việc này khỏi hàng đợi và thay vào đó đánh giá lại vòng ngoại kiểm?"
+
+msgid "Stop that job and finalize the shipment instead?"
+msgstr "Dừng công việc này và thay vào đó hoàn tất vòng ngoại kiểm?"
+
+msgid "Remove that job from the queue and finalize the shipment instead?"
+msgstr "Xóa công việc này khỏi hàng đợi và thay vào đó hoàn tất vòng ngoại kiểm?"
+
+msgid "Stop that job and generate the reports instead?"
+msgstr "Dừng công việc này và thay vào đó tạo báo cáo?"
+
+msgid "Remove that job from the queue and generate the reports instead?"
+msgstr "Xóa công việc này khỏi hàng đợi và thay vào đó tạo báo cáo?"
+
+msgid "The job started or finished before ePT could replace it. Check the shipment status, then try again."
+msgstr "Công việc đã bắt đầu hoặc kết thúc trước khi ePT kịp thay thế. Hãy kiểm tra trạng thái vòng ngoại kiểm rồi thử lại."
+
+msgid "Nothing is queued or running for this shipment."
+msgstr "Không có công việc nào đang chờ hoặc đang chạy cho vòng ngoại kiểm này."
+
+msgid "You cannot stop an evaluation that has started. Wait until it finishes."
+msgstr "Bạn không thể dừng một lần đánh giá đã bắt đầu. Hãy chờ đến khi hoàn thành."
+
+msgid "The job started or finished before ePT could cancel it. Check the shipment status."
+msgstr "Công việc đã bắt đầu hoặc kết thúc trước khi ePT kịp hủy. Hãy kiểm tra trạng thái vòng ngoại kiểm."
+
+msgid "Remove the evaluation of shipment %s from the queue?"
+msgstr "Xóa việc đánh giá vòng ngoại kiểm %s khỏi hàng đợi?"
+
+msgid "Stop finalizing shipment %s? It stays unfinalized."
+msgstr "Dừng hoàn tất vòng ngoại kiểm %s? Vòng ngoại kiểm sẽ vẫn chưa được hoàn tất."
+
+msgid "Remove the finalization of shipment %s from the queue?"
+msgstr "Xóa việc hoàn tất vòng ngoại kiểm %s khỏi hàng đợi?"
+
+msgid "Stop generating reports for shipment %s? You can generate them again later."
+msgstr "Dừng tạo báo cáo cho vòng ngoại kiểm %s? Bạn có thể tạo lại sau."
+
+msgid "Remove the report generation for shipment %s from the queue?"
+msgstr "Xóa việc tạo báo cáo cho vòng ngoại kiểm %s khỏi hàng đợi?"
+
+msgid "Stop"
+msgstr "Dừng"
+
+msgid "Wait until the current job finishes, or cancel it."
+msgstr "Hãy chờ công việc hiện tại kết thúc hoặc hủy công việc đó."
+
+msgid "Evaluating"
+msgstr "Đang đánh giá"
+
+msgid "Queued for evaluation"
+msgstr "Đang chờ đánh giá"
+
+msgid "Evaluation failed"
+msgstr "Đánh giá thất bại"
+
+msgid "The last evaluation stopped with an error. Evaluate the shipment again. Job Tracking shows the details."
+msgstr "Lần đánh giá gần nhất đã dừng do lỗi. Hãy đánh giá lại vòng ngoại kiểm. Theo dõi công việc hiển thị chi tiết."
+
+msgid "Finalization failed"
+msgstr "Hoàn tất thất bại"
+
+msgid "Report generation failed"
+msgstr "Tạo báo cáo thất bại"
+
+msgid "The last report job stopped with an error. Job Tracking shows the details."
+msgstr "Công việc tạo báo cáo gần nhất đã dừng do lỗi. Theo dõi công việc hiển thị chi tiết."
+
+msgid "ePT could not cancel the job. Try again."
+msgstr "ePT không thể hủy công việc. Hãy thử lại."
+
+msgid "The shipment is queued for evaluation."
+msgstr "Vòng ngoại kiểm đang chờ đánh giá."
+
+msgid "ePT could not queue the evaluation. Try again."
+msgstr "ePT không thể đưa việc đánh giá vào hàng đợi. Hãy thử lại."
+
+msgid "ePT could not queue report generation. Try again."
+msgstr "ePT không thể đưa việc tạo báo cáo vào hàng đợi. Hãy thử lại."

@@ -117,7 +117,7 @@ if ($shipmentAttributesRaw !== '') {
 													class="icon-eye-open"></i> <?= $this->htmlTranslate("View"); ?></span></a>
 									<?php } ?>
 									<a class="btn btn-success btn-xs <?= ($buttonStatus) ? 'enabled' : 'disabled' ?>"
-										href="javascript:scheduleShipmentEvaluation('<?php echo base64_encode($shipment['shipment_id']); ?>');"><span><i
+										href="javascript:scheduleShipmentEvaluation('<?php echo base64_encode($shipment['shipment_id']); ?>', goToEvaluateList);"><span><i
 												class="icon-edit"></i> <?= $buttonText; ?></span></a>
 
 									<?php if ($nonResponse > 0) { ?>
@@ -155,7 +155,7 @@ if ($shipmentAttributesRaw !== '') {
 			<?= $this->auditHistoryLink('shipment', $this->shipment[0]['shipment_id'], (string) $this->shipment[0]['shipment_code']); ?>
 		</h2>
 		<div class="data-list-actions">
-			<a href="javascript:scheduleShipmentEvaluation('<?= base64_encode($this->shipment[0]['shipment_id']); ?>')"
+			<a href="javascript:scheduleShipmentEvaluation('<?= base64_encode($this->shipment[0]['shipment_id']); ?>', goToEvaluateList)"
 				onclick="$.blockUI()" class="btn btn-danger"><span><i
 						class="icon-refresh"></i>&nbsp;&nbsp;<?= $this->htmlTranslate("Re-Evaluate"); ?></span></a>
 			<a href="<?php echo $this->url(array('module' => 'admin', 'controller' => 'evaluate', 'action' => 'index'), 'default', true); ?>"
@@ -445,6 +445,15 @@ if ($shipmentAttributesRaw !== '') {
 	<?php } ?>
 	<script type="text/javascript" src="<?php echo $this->assetUrl('js/daterangepicker.js'); ?>"></script>
 	<script type="text/javascript" src="<?php echo $this->baseUrl('js/select2.min.js'); ?>"></script>
+	<script src="<?= $this->assetUrl('js/reports.js'); ?>"></script>
+	<script type="text/javascript">
+	    window.REPORTS_I18N = window.REPORTS_I18N || {
+	        queueFailed: "<?= $this->jsTranslate("ePT could not queue report generation. Try again."); ?>",
+	        cancelFailed: "<?= $this->jsTranslate("ePT could not cancel the job. Try again."); ?>",
+	        evaluationQueued: "<?= $this->jsTranslate("The shipment is queued for evaluation."); ?>",
+	        evaluationFailed: "<?= $this->jsTranslate("ePT could not queue the evaluation. Try again."); ?>"
+	    };
+	</script>
 
 	<script type="text/javascript" charset="utf-8">
 		var oTable = null;
@@ -633,17 +642,10 @@ if ($shipmentAttributesRaw !== '') {
 			});
 		});
 
-		function scheduleShipmentEvaluation(sid) {
-			$.blockUI();
-			$.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'evaluate', 'action' => 'schedule-evaluation'), 'default', true); ?>", {
-				sid: sid,
-				format: "html"
-			},
-				function (data) {
-					$.unblockUI();
-					alert("<?= $this->jsTranslate('Shipment has been added to the queue. It will be evaluated shortly.'); ?>");
-					document.location.href = "/admin/evaluate";
-				});
+		// scheduleShipmentEvaluation() is in public/js/reports.js. After queueing,
+		// this page goes back to the Evaluate list.
+		function goToEvaluateList() {
+			document.location.href = "/admin/evaluate";
 		}
 
 		// Universal + per-scheme listing filters — redraw the DataTable; fnServerParams reads the dropdown values.
@@ -801,7 +803,7 @@ if ($shipmentAttributesRaw !== '') {
 						// shipment's evaluated scores stay stale until it is re-run - offer the
 						// same re-evaluate queue the Re-Evaluate button above uses.
 						if (isApprove && window.confirm("<?= $this->jsTranslate('This response has been approved. Re-evaluate this shipment now to update participant scores?'); ?>")) {
-							scheduleShipmentEvaluation(currentShipmentSid);
+							scheduleShipmentEvaluation(currentShipmentSid, goToEvaluateList);
 							return;
 						}
 						alert(data.message || "<?= $this->jsTranslate('Done.'); ?>");

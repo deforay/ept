@@ -12,8 +12,10 @@
     window.REPORTS_I18N = {
         cannotGenerate: "<?= $this->jsTranslate("Reports cannot be generated for this shipment yet."); ?>\n\n<?= $this->jsTranslate("Please evaluate the shipment first and then generate the reports."); ?>",
         cannotFinalize: "<?= $this->jsTranslate("This shipment cannot be finalized yet."); ?>\n\n<?= $this->jsTranslate("Please generate the reports first, review them, and then finalize the shipment."); ?>",
-        queueFailed: "<?= $this->jsTranslate("Failed to queue report generation. Please try again."); ?>",
-        alreadyRunning: "<?= $this->jsTranslate("Reports for this shipment are being generated right now. Wait until they finish, then generate again if you changed anything."); ?>"
+        queueFailed: "<?= $this->jsTranslate("ePT could not queue report generation. Try again."); ?>",
+        cancelFailed: "<?= $this->jsTranslate("ePT could not cancel the job. Try again."); ?>",
+        evaluationQueued: "<?= $this->jsTranslate("The shipment is queued for evaluation."); ?>",
+        evaluationFailed: "<?= $this->jsTranslate("ePT could not queue the evaluation. Try again."); ?>"
     };
 </script>
 <div class="data-list">

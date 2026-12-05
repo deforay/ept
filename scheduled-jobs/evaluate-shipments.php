@@ -7,8 +7,9 @@ require_once __DIR__ . '/../cli-bootstrap.php';
 $isCli = php_sapi_name() === 'cli';
 $console = Pt_Commons_MiscUtility::console();
 
-$cliOptions = getopt("s:");
+$cliOptions = getopt("s:", ['force']);
 $shipmentsToEvaluate = $cliOptions['s'] ?? null;
+$force = isset($cliOptions['force']);
 
 
 if (empty($shipmentsToEvaluate)) {
@@ -16,8 +17,8 @@ if (empty($shipmentsToEvaluate)) {
 	exit(1);
 }
 
-$shipmentsToEvaluate = (is_array($shipmentsToEvaluate)) ?
-	implode(",", $shipmentsToEvaluate) : [$shipmentsToEvaluate];
+// -s can be given more than once.
+$shipmentsToEvaluate = array_map('intval', (array) $shipmentsToEvaluate);
 
 
 $conf = new Zend_Config_Ini(APPLICATION_PATH . '/configs/application.ini', APPLICATION_ENV);
@@ -34,6 +35,20 @@ try {
 	$jobCompletionAlertMails = $commonService->getConfig('job_completion_alert_mails');
 	$totalShipments = count($shipmentsToEvaluate);
 	$console->writeln("<info>Shipment Evaluation</info> Processing <comment>{$totalShipments}</comment> shipment(s)");
+
+	// Run from a terminal, refuse a shipment that has an evaluation or report job
+	// queued or running: evaluating under a report run changes the scores it is
+	// printing. The job queue sets EPT_JOB_ID, and its own job is the running one.
+	if (!$force && (int) getenv(Application_Model_DbTable_AuditLog::ENV_JOB_ID) === 0) {
+		foreach ($shipmentsToEvaluate as $shipmentId) {
+			$activeJob = Application_Service_Evaluation::activeShipmentJob($shipmentId);
+			if ($activeJob !== null) {
+				$what = $activeJob['kind'] === 'evaluation' ? 'An evaluation' : 'A report job (' . $activeJob['reportType'] . ')';
+				$console->getErrorOutput()->writeln("<error> BUSY </error> {$what} is {$activeJob['state']} for shipment {$shipmentId}. Wait for it to finish, cancel it, or run again with --force.");
+				exit(1);
+			}
+		}
+	}
 
 	foreach ($shipmentsToEvaluate as $index => $shipmentId) {
 		$console->writeln("");

@@ -196,6 +196,10 @@ if (isset($this->shipmentStatus['finalized']['status'])) {
 								$others[] = $othersItem($t->_('VL Range'), 'icon-resize-horizontal', $evaluateEnabled, 'javascript:void(0)', "getVLReferenceScores('" . $encodedShipmentId . "')");
 							}
 						}
+						// A queued or running job gets a Cancel or Stop button.
+						if ($isEphemeral && ($cancelButton = Application_Service_Shipments::cancelJobButtonHtml((int) $shipment['shipment_id'], (string) $shipment['shipment_code'], $encodedShipmentId)) !== '') {
+							$others[] = $cancelButton;
+						}
 						if ($showMailNonResponders) {
 							$others[] = $othersItem($t->_('Remind') . ' ' . (int) $nonResponse, 'icon-envelope', $evaluateEnabled, 'javascript:void(0)', "mailNonParticipants('" . $encodedShipmentId . "');", $t->_('Email the participants who have not responded'));
 						}
@@ -237,27 +241,6 @@ if (isset($this->shipmentStatus['finalized']['status'])) {
 		});
 	}
 
-	function scheduleShipmentEvaluation(sid) {
-		$.blockUI();
-		$.post(
-			"<?php echo $this->url(['module' => 'admin', 'controller' => 'evaluate', 'action' => 'schedule-evaluation'], 'default', true); ?>", {
-			sid: sid,
-			format: "html"
-		},
-			function (data) {
-				$.unblockUI();
-				alert("<?= Pt_Commons_TranslateUtility::jsTranslate("Shipment has been added to the queue. It will be evaluated shortly."); ?>");
-				// Refresh only the expanded child row so DataTables filters,
-				// search and paging survive; the host page defines getShipments.
-				if (typeof getShipments === 'function' && typeof currentHighlighted !== 'undefined' && currentHighlighted) {
-					getShipments(currentHighlighted, null, true);
-				} else {
-					window.location.href = "/admin/evaluate";
-				}
-			}
-		).fail(function () {
-			$.unblockUI();
-			alert("<?= Pt_Commons_TranslateUtility::jsTranslate("Error scheduling evaluation. Please try again."); ?>");
-	});
-	}
+	// scheduleShipmentEvaluation() lives in public/js/reports.js, which the
+	// Evaluate page loads. It asks before replacing a job that is already queued.
 </script>

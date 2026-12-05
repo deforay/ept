@@ -50,6 +50,15 @@
 </div><!-- /.data-list -->
 
 <script src="<?= $this->assetUrl('js/shipment-run-status.js'); ?>"></script>
+<script src="<?= $this->assetUrl('js/reports.js'); ?>"></script>
+<script type="text/javascript">
+    window.REPORTS_I18N = window.REPORTS_I18N || {
+        queueFailed: "<?= $this->jsTranslate("ePT could not queue report generation. Try again."); ?>",
+        cancelFailed: "<?= $this->jsTranslate("ePT could not cancel the job. Try again."); ?>",
+        evaluationQueued: "<?= $this->jsTranslate("The shipment is queued for evaluation."); ?>",
+        evaluationFailed: "<?= $this->jsTranslate("ePT could not queue the evaluation. Try again."); ?>"
+    };
+</script>
 <script type="text/javascript" charset="utf-8">
 
     $('#myModal').on('hidden.bs.modal', function () {

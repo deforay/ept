@@ -93,7 +93,9 @@ class Application_Model_DbTable_ScheduledJobs extends Zend_Db_Table_Abstract
         // and clear reports_generated_at / finalized_at so stale "View Reports" / "Finalized"
         // buttons disappear immediately. Files are removed when evaluate-shipments.php runs.
         $db->query(
-            "UPDATE shipment SET previous_status = `status`, `status` = 'queued', updated_on_admin = ?, reports_generated_at = NULL, finalized_at = NULL WHERE shipment_id = ?",
+            // Keep the status saved by an earlier queueing. Saving 'queued' over it
+            // would leave a cancel nothing to go back to.
+            "UPDATE shipment SET previous_status = IF(`status` IN ('queued', 'processing'), previous_status, `status`), `status` = 'queued', updated_on_admin = ?, reports_generated_at = NULL, finalized_at = NULL WHERE shipment_id = ?",
             [Pt_Commons_DateUtility::getCurrentDateTime(), $safeShipmentId]
         );
 

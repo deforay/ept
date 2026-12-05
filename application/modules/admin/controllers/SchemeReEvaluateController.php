@@ -82,10 +82,12 @@ class Admin_SchemeReEvaluateController extends Zend_Controller_Action
             // Queue it (status -> 'queued', scheduled_jobs row for evaluate-shipments.php)
             // rather than scoring inline here: the worker does the heavy lifting and honors
             // exit codes, so a bad eval surfaces as a failed job instead of a stuck request.
+            // A job queued or running for the shipment since the status was read
+            // comes back as a busy answer, and nothing was queued.
             $evalService = new Application_Service_Evaluation();
-            $evalService->scheduleEvaluation($shipmentId);
+            $queued = $evalService->scheduleEvaluation($shipmentId);
 
-            echo json_encode(['status' => 'queued']);
+            echo json_encode(is_array($queued) ? ['status' => 'skipped'] : ['status' => 'queued']);
         } catch (\Throwable $e) {
             Pt_Commons_LoggerUtility::logError('Scheme re-evaluation failed for shipment ' . $shipmentId . ': ' . $e->getMessage(), [
                 'file' => $e->getFile(),

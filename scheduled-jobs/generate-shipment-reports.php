@@ -317,6 +317,14 @@ class ReportJobOptions
  *       $generator->completeShipmentReports();
  *   }
  */
+/**
+ * Thrown when an admin cancels or re-queues the run this process is working
+ * on. The run stops without writing any status: the cancel already set it.
+ */
+final class RunCancelledException extends RuntimeException
+{
+}
+
 class ReportGenerator
 {
     private Zend_Db_Adapter_Abstract $db;
@@ -494,6 +502,24 @@ class ReportGenerator
             return false; // Skip - couldn't acquire lock
         }
 
+        // Claim the queue row. An admin may have cancelled it since it was fetched,
+        // and only a row still 'pending' may start.
+        if (!empty($evalRow['id'])) {
+            $claimed = $this->db->update('queue_report_generation', [
+                'status' => ($evalRow['report_type'] ?? '') === 'finalized' ? 'finalizing' : 'generating',
+                'last_updated_on' => new Zend_Db_Expr('now()'),
+                'processing_started_at' => new Zend_Db_Expr('now()'),
+                'last_heartbeat' => new Zend_Db_Expr('now()'),
+            ], ['id = ?' => (int) $evalRow['id'], "status = 'pending'"]);
+            if ($claimed === 0) {
+                if (is_resource($shipmentLock)) {
+                    flock($shipmentLock, LOCK_UN);
+                    fclose($shipmentLock);
+                }
+                return false;
+            }
+        }
+
         $evalRow['report_approver'] = $this->resolveReportApprover($evalRow);
         $this->currentShipment = $evalRow;
         $this->currentShipmentLock = $shipmentLock;
@@ -564,6 +590,7 @@ class ReportGenerator
         $evalRow = $this->currentShipment;
         $totParticipantsRes = $this->currentParticipantCounts;
         $resultStatus = $evalRow['report_type'];
+        $this->assertRunNotCancelled($evalRow);
 
         if ($this->opts->skipSummaryReport) {
             if ($this->opts->isCli) {
@@ -587,6 +614,7 @@ class ReportGenerator
 
         $evalRow = $this->currentShipment;
         $totParticipantsRes = $this->currentParticipantCounts;
+        $this->assertRunNotCancelled($evalRow);
 
         // Create ZIP archive
         $this->createZipArchive($evalRow);
@@ -601,6 +629,43 @@ class ReportGenerator
         }
 
         // Clear current shipment state
+        $this->currentShipment = null;
+        $this->currentParticipantCounts = null;
+        $this->currentGeneTypes = null;
+        $this->currentShipmentLock = null;
+    }
+
+    /**
+     * Stop when an admin has cancelled this run or queued it again. Both leave
+     * the queue row out of 'generating'/'finalizing' (as 'cancelled' or
+     * 'pending'). 'failed' does not stop the run: reset-stale-jobs.php can mark
+     * a slow but live run failed, and the run then records its real result.
+     * Terminal runs of one shipment have no queue row and are never cancelled.
+     */
+    private function assertRunNotCancelled(array $evalRow): void
+    {
+        if (empty($evalRow['id'])) {
+            return;
+        }
+        $status = $this->db->fetchOne(
+            $this->db->select()->from('queue_report_generation', ['status'])->where('id = ?', (int) $evalRow['id'])
+        );
+        if ($status === 'cancelled' || $status === 'pending') {
+            throw new RunCancelledException("An admin cancelled the report job for shipment {$evalRow['shipment_code']}.");
+        }
+    }
+
+    /**
+     * Leave a cancelled run. The cancel already set the queue row and the
+     * shipment, and a new run may be queued on the same row, so nothing is
+     * written here. Only the lock and this process's state are released.
+     */
+    public function abandonCancelledRun(): void
+    {
+        if (is_resource($this->currentShipmentLock)) {
+            flock($this->currentShipmentLock, LOCK_UN);
+            fclose($this->currentShipmentLock);
+        }
         $this->currentShipment = null;
         $this->currentParticipantCounts = null;
         $this->currentGeneTypes = null;
@@ -633,17 +698,21 @@ class ReportGenerator
         }
 
         try {
+            // Only a run that is still this process's own is marked failed. If an
+            // admin cancelled or re-queued it meanwhile, the cancel set the
+            // shipment's status and a new job may already be waiting.
+            $stillOurs = true;
             if ($queueId > 0) {
-                $this->db->update('queue_report_generation', [
+                $stillOurs = $this->db->update('queue_report_generation', [
                     'status' => 'failed',
                     'error_message' => $message,
                     'last_updated_on' => new Zend_Db_Expr('now()'),
                     'completed_at' => new Zend_Db_Expr('now()'),
                     'last_heartbeat' => null,
                     'previous_status' => null,
-                ], 'id=' . $queueId);
+                ], ['id = ?' => $queueId, "status IN ('generating', 'finalizing', 'failed')"]) > 0;
             }
-            if ($shipmentId > 0) {
+            if ($shipmentId > 0 && $stillOurs) {
                 $this->db->update('shipment', [
                     'status' => $restingStatus,
                     'report_in_queue' => 'no',
@@ -848,7 +917,9 @@ class ReportGenerator
             return;
         }
 
-        $chunkSize = 500;
+        // Sequential runs check for a cancel between batches, so the batch size
+        // bounds how long Stop takes here: about 15 seconds at 100 TB reports.
+        $chunkSize = 100;
         $progressBar = $this->startParticipantProgressBar($reportedCount);
 
         // The parallel path returns false when it could not start a single worker;
@@ -906,6 +977,7 @@ class ReportGenerator
             // Every batch: a batch of TB reports can take several minutes, and the
             // stale-job cleaner treats 5 minutes without a heartbeat as a crash.
             Pt_Commons_MiscUtility::updateHeartbeat('queue_report_generation', 'shipment_id', $evalRow['shipment_id'], 1);
+            $this->assertRunNotCancelled($evalRow);
 
             self::debugLog(
                 "Fetching participants for shipment {$evalRow['shipment_id']} (offset {$offset}, limit {$chunkSize})...",
@@ -1068,8 +1140,24 @@ class ReportGenerator
         $failedOffsets = [];
         $lastCount = $this->getPdfCount($evalRow['shipment_code']);
         $lastProgressRedrawAt = microtime(true);
+        $lastCancelCheckAt = microtime(true);
 
         while (count($processes) > 0) {
+            // About every 2 seconds. A cancelled run stops its workers first, so
+            // none keeps writing reports after the run has ended.
+            if ((microtime(true) - $lastCancelCheckAt) >= 2.0) {
+                $lastCancelCheckAt = microtime(true);
+                try {
+                    $this->assertRunNotCancelled($evalRow);
+                } catch (RunCancelledException $cancelled) {
+                    foreach ($processes as $procData) {
+                        $procData['process']->stop(5);
+                    }
+                    $processes = [];
+                    throw $cancelled;
+                }
+            }
+
             foreach ($processes as $key => $procData) {
                 $process = $procData['process'];
                 $offset = $procData['offset'];
@@ -1615,12 +1703,13 @@ class ReportGenerator
             $reportTypeStatus = 'finalizing';
         }
 
+        // The claim in setupShipment() started the row. This only refreshes it,
+        // and never brings back a row an admin has cancelled since.
         if (!empty($evalRow['id'])) {
             $this->db->update('queue_report_generation', [
                 'status' => $reportTypeStatus,
                 'last_updated_on' => new Zend_Db_Expr('now()'),
-                'processing_started_at' => new Zend_Db_Expr('now()'),
-            ], 'id=' . $evalRow['id']);
+            ], ['id = ?' => (int) $evalRow['id'], "status IN ('generating', 'finalizing')"]);
         }
 
         // Update shipment status to processing
@@ -1683,20 +1772,6 @@ class ReportGenerator
             $feedbackExpiryDate = date('Y-m-d', strtotime('+' . Application_Service_FeedBack::openForDays($evalRow['shipment_id']) . ' days'));
         }
 
-        // Send completion alert email
-        if (
-            isset($this->config->jobCompletionAlertStatus)
-            && $this->config->jobCompletionAlertStatus == 'yes'
-            && isset($this->config->jobCompletionAlertMails)
-            && !empty($this->config->jobCompletionAlertMails)
-        ) {
-            $emailSubject = 'ePT | Reports for ' . $evalRow['shipment_code'];
-            $emailContent = Application_Service_EmailLayout::notice(null, [
-                'Reports for shipment <b>' . Application_Service_EmailLayout::e($evalRow['shipment_code']) . '</b> have been generated.',
-            ], $link, 'Open reports');
-            $this->config->commonService->insertTempMail($this->config->jobCompletionAlertMails, null, null, $emailSubject, $emailContent);
-        }
-
         // Update queue record. Keep processing_started_at (the real run start) and stamp
         // completed_at so the job-tracking page can show start, end and duration.
         $update = [
@@ -1711,6 +1786,21 @@ class ReportGenerator
         }
 
         $feedbackExpiryDate = (isset($this->config->feedbackOption) && !empty($this->config->feedbackOption) && $this->config->feedbackOption == 'yes') ? $feedbackExpiryDate : null;
+
+        // Close the queue row first, and only while the run is still this
+        // process's own. An admin can cancel or re-queue it until this moment.
+        // If that happened, the shipment already has its status from the
+        // cancel, so nothing below may overwrite it. A row reset-stale-jobs.php
+        // marked 'failed' while this run was still going gets the real result.
+        if (!empty($evalRow['id'])) {
+            $stillOurs = $this->db->update('queue_report_generation', $update, [
+                'id = ?' => $evalRow['id'],
+                "status IN ('generating', 'finalizing', 'failed')",
+            ]);
+            if ($stillOurs === 0) {
+                throw new RunCancelledException("An admin cancelled the report job for shipment {$evalRow['shipment_code']} before it completed.");
+            }
+        }
 
         // Update shipment status and milestone timestamps
         $shipmentUpdate = [
@@ -1733,22 +1823,24 @@ class ReportGenerator
 
         $this->db->update('shipment', $shipmentUpdate, ['shipment_id = ?' => $evalRow['shipment_id']]);
 
+        // Send completion alert email
+        if (
+            isset($this->config->jobCompletionAlertStatus)
+            && $this->config->jobCompletionAlertStatus == 'yes'
+            && isset($this->config->jobCompletionAlertMails)
+            && !empty($this->config->jobCompletionAlertMails)
+        ) {
+            $emailSubject = 'ePT | Reports for ' . $evalRow['shipment_code'];
+            $emailContent = Application_Service_EmailLayout::notice(null, [
+                'Reports for shipment <b>' . Application_Service_EmailLayout::e($evalRow['shipment_code']) . '</b> have been generated.',
+            ], $link, 'Open reports');
+            $this->config->commonService->insertTempMail($this->config->jobCompletionAlertMails, null, null, $emailSubject, $emailContent);
+        }
+
         // Log the finished run. It runs from CLI, so there is no admin session.
         // Attribute the action to whoever initiated the job.
         if (!empty($evalRow['id']) && in_array($reportCompletedStatus, ['finalized', 'reports generated'], true)) {
             $this->auditCompletedRun($evalRow, $totParticipantsRes, $reportCompletedStatus === 'finalized');
-        }
-
-        // Update queue record, unless it has been queued again ('pending') since this
-        // run started: the request code refuses to re-queue a running job, and this
-        // keeps such a request from being marked done by the run before it. A row the
-        // stale-job cleaner marked 'failed' while this run was still going is set to
-        // its real result.
-        if (!empty($evalRow['id'])) {
-            $this->db->update('queue_report_generation', $update, [
-                'id = ?' => $evalRow['id'],
-                "status <> 'pending'",
-            ]);
         }
 
         // Send admin reminder email
@@ -1922,6 +2014,18 @@ try {
     Pt_Reports_ChartService::initialize();
     ReportGenerator::log('Chart renderer: ' . Pt_Reports_ChartService::getActiveRenderer(), $cliOpts->isCli);
 
+    // A terminal run of one shipment must not run alongside a queued or running
+    // evaluation or report job for it. --force overrides, as it does for the lock.
+    if ($cliOpts->isManualShipmentMode() && !$cliOpts->force) {
+        $activeJob = Application_Service_Evaluation::activeShipmentJob((int) $cliOpts->shipmentId);
+        if ($activeJob !== null) {
+            $what = $activeJob['kind'] === 'evaluation' ? 'An evaluation' : 'A report job (' . $activeJob['reportType'] . ')';
+            ReportGenerator::error("{$what} is {$activeJob['state']} for shipment {$cliOpts->shipmentId}. Wait for it to finish, cancel it, or run again with --force.", $cliOpts->isCli);
+            Pt_Reports_ChartService::shutdown();
+            exit(1);
+        }
+    }
+
     $shipments = $reportGenerator->getShipmentsToProcess();
     if (empty($shipments)) {
         Pt_Reports_ChartService::shutdown();
@@ -1945,6 +2049,9 @@ try {
             $reportGenerator->participantReports();              // Generate individual PDFs (uses subprocesses when --procs > 1)
             $reportGenerator->summaryReport();                   // Generate summary PDF (single-threaded, one per shipment)
             $reportGenerator->completeShipmentReports();         // ZIP, notifications, release lock
+        } catch (RunCancelledException $cancelled) {
+            ReportGenerator::warn($cancelled->getMessage() . ' This process stopped without changing any status.', $cliOpts->isCli);
+            $reportGenerator->abandonCancelledRun();
         } catch (Throwable $shipmentError) {
             ReportGenerator::error("{$shipmentError->getFile()}:{$shipmentError->getLine()} : {$shipmentError->getMessage()}", $cliOpts->isCli);
             ReportGenerator::log("<fg=gray>{$shipmentError->getTraceAsString()}</>", $cliOpts->isCli);

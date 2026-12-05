@@ -81,7 +81,12 @@ try {
                 continue;
             }
 
-            $db->update('scheduled_jobs', ['status' => "processing", 'started_on' => new Zend_Db_Expr('now()')], "job_id = " . $jobId);
+            // Claim the job. An admin may have cancelled it since the list was read,
+            // and only a job still 'pending' may start.
+            $claimed = $db->update('scheduled_jobs', ['status' => "processing", 'started_on' => new Zend_Db_Expr('now()')], "job_id = " . $jobId . " AND status = 'pending'");
+            if ($claimed === 0) {
+                continue;
+            }
 
             // Build the full command with escaped PHP path and validated job command
             $fullCommand = escapeshellarg($phpPath) . " " . $jobsDir . DIRECTORY_SEPARATOR . $validatedCommand;

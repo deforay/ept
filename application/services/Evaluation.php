@@ -4415,8 +4415,223 @@ class Application_Service_Evaluation
         return ['status' => 'success', 'message' => $translator->_('Approval saved.')];
     }
 
-    /** queueReportsGeneration(): reports for this shipment are being generated right now. */
-    public const QUEUE_ALREADY_RUNNING = -1;
+    /**
+     * A queued job older than this is treated as abandoned (the cron that runs
+     * it has stopped), so it no longer blocks new actions on the shipment.
+     */
+    private const ACTIVE_JOB_HOURS = 2;
+
+    /**
+     * The evaluation or report job that is queued or running for a shipment.
+     * A running job wins over a queued one.
+     *
+     * @return array{kind: string, state: string, id: int, reportType: string}|null
+     *   kind is 'evaluation' or 'reports', state is 'queued' or 'running', and
+     *   reportType is 'generateReport' or 'finalized' for report jobs
+     */
+    public static function activeShipmentJob(int $shipmentId): ?array
+    {
+        if ($shipmentId <= 0) {
+            return null;
+        }
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $hours = self::ACTIVE_JOB_HOURS;
+
+        // Generating and finalizing runs have a heartbeat, and reset-stale-jobs.php
+        // fails a run that stops beating, so those need no age limit.
+        $report = $db->fetchRow(
+            $db->select()->from('queue_report_generation', ['id', 'report_type', 'status'])
+                ->where('shipment_id = ?', $shipmentId)
+                ->where("status IN ('generating', 'finalizing') OR (status = 'pending' AND requested_on > NOW() - INTERVAL $hours HOUR)")
+                ->order(new Zend_Db_Expr("status = 'pending'"))
+                ->order('id DESC')
+                ->limit(1)
+        );
+
+        // ScheduledJobs::scheduleEvaluation() writes the id through escapeshellarg().
+        // Older rows have it bare.
+        $evaluation = $db->fetchRow(
+            $db->select()->from('scheduled_jobs', ['job_id', 'status'])
+                ->where('job IN (?)', [
+                    'evaluate-shipments.php -s ' . escapeshellarg((string) $shipmentId),
+                    'evaluate-shipments.php -s ' . $shipmentId,
+                ])
+                ->where("(status = 'processing' AND started_on > NOW() - INTERVAL $hours HOUR) OR (status = 'pending' AND requested_on > NOW() - INTERVAL $hours HOUR)")
+                ->order(new Zend_Db_Expr("status = 'pending'"))
+                ->order('job_id DESC')
+                ->limit(1)
+        );
+
+        $jobs = [];
+        if ($evaluation) {
+            $jobs[] = [
+                'kind' => 'evaluation',
+                'state' => $evaluation['status'] === 'processing' ? 'running' : 'queued',
+                'id' => (int) $evaluation['job_id'],
+                'reportType' => '',
+            ];
+        }
+        if ($report) {
+            $jobs[] = [
+                'kind' => 'reports',
+                'state' => $report['status'] === 'pending' ? 'queued' : 'running',
+                'id' => (int) $report['id'],
+                'reportType' => (string) $report['report_type'],
+            ];
+        }
+        usort($jobs, static fn (array $a, array $b): int => ($a['state'] === 'running' ? 0 : 1) <=> ($b['state'] === 'running' ? 0 : 1));
+
+        return $jobs[0] ?? null;
+    }
+
+    /**
+     * The answer to an action requested while another job is queued or running.
+     * The page shows the message. If canReplace is true it asks the question,
+     * and a yes sends the request again with replace=1.
+     *
+     * @param string $wanted 'evaluation', 'generateReport' or 'finalized'
+     * @return array{busy: true, canReplace: bool, message: string}
+     */
+    private function busyAnswer(int $shipmentId, array $job, string $wanted): array
+    {
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $code = (string) $db->fetchOne($db->select()->from('shipment', ['shipment_code'])->where('shipment_id = ?', $shipmentId));
+        // Each literal sits inside safeTranslate() so xgettext extracts it. The
+        // closure only puts the shipment code in.
+        $t = fn (string $translated): string => sprintf($translated, $code);
+        $answer = fn (bool $canReplace, string $message): array => ['busy' => true, 'canReplace' => $canReplace, 'message' => $message];
+
+        // A running evaluation cannot be stopped safely: it would leave some
+        // participants scored again and others not.
+        if ($job['kind'] === 'evaluation' && $job['state'] === 'running') {
+            if ($wanted === 'evaluation') {
+                return $answer(true, $t(Pt_Commons_TranslateUtility::safeTranslate('Shipment %s is being evaluated.')) . ' ' . $t(Pt_Commons_TranslateUtility::safeTranslate('Evaluate it again when this evaluation finishes?')));
+            }
+            return $answer(false, $t(Pt_Commons_TranslateUtility::safeTranslate('Shipment %s is being evaluated.')) . ' ' . ($wanted === 'finalized'
+                ? $t(Pt_Commons_TranslateUtility::safeTranslate('You can finalize it when the evaluation finishes.'))
+                : $t(Pt_Commons_TranslateUtility::safeTranslate('You can generate reports when the evaluation finishes.'))));
+        }
+        if ($job['kind'] === 'evaluation' && $wanted === 'evaluation') {
+            return $answer(false, $t(Pt_Commons_TranslateUtility::safeTranslate('Shipment %s is already queued for evaluation.')));
+        }
+
+        if ($job['kind'] === 'evaluation') {
+            $state = $t(Pt_Commons_TranslateUtility::safeTranslate('Shipment %s is queued for evaluation.'));
+        } elseif ($job['reportType'] === 'finalized') {
+            $state = $job['state'] === 'running' ? $t(Pt_Commons_TranslateUtility::safeTranslate('Shipment %s is being finalized.')) : $t(Pt_Commons_TranslateUtility::safeTranslate('Shipment %s is queued for finalization.'));
+        } else {
+            $state = $job['state'] === 'running' ? $t(Pt_Commons_TranslateUtility::safeTranslate('Reports for shipment %s are being generated.')) : $t(Pt_Commons_TranslateUtility::safeTranslate('Reports for shipment %s are queued.'));
+        }
+
+        $running = $job['state'] === 'running';
+        $sameRun = $job['kind'] === 'reports' && $job['reportType'] === $wanted;
+        if ($sameRun) {
+            $question = $t(Pt_Commons_TranslateUtility::safeTranslate('Stop that job and start it again?'));
+        } elseif ($wanted === 'evaluation') {
+            $question = $running ? $t(Pt_Commons_TranslateUtility::safeTranslate('Stop that job and evaluate the shipment again instead?')) : $t(Pt_Commons_TranslateUtility::safeTranslate('Remove that job from the queue and evaluate the shipment again instead?'));
+        } elseif ($wanted === 'finalized') {
+            $question = $running ? $t(Pt_Commons_TranslateUtility::safeTranslate('Stop that job and finalize the shipment instead?')) : $t(Pt_Commons_TranslateUtility::safeTranslate('Remove that job from the queue and finalize the shipment instead?'));
+        } else {
+            $question = $running ? $t(Pt_Commons_TranslateUtility::safeTranslate('Stop that job and generate the reports instead?')) : $t(Pt_Commons_TranslateUtility::safeTranslate('Remove that job from the queue and generate the reports instead?'));
+        }
+
+        return $answer(true, $state . ' ' . $question);
+    }
+
+    /**
+     * Cancel the job queued or running for a shipment, from the Cancel button on
+     * the shipment row. A running evaluation cannot be stopped.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function cancelShipmentJob(int $shipmentId): array
+    {
+        $job = self::activeShipmentJob($shipmentId);
+        if ($job === null) {
+            return ['ok' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('Nothing is queued or running for this shipment.')];
+        }
+        if ($job['kind'] === 'evaluation' && $job['state'] === 'running') {
+            return ['ok' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('You cannot stop an evaluation that has started. Wait until it finishes.')];
+        }
+        if (!$this->stopShipmentJob($shipmentId, $job)) {
+            return ['ok' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('The job started or finished before ePT could cancel it. Check the shipment status.')];
+        }
+        return ['ok' => true, 'message' => ''];
+    }
+
+    /**
+     * Cancel one queued job or stop one running report job, and put the shipment
+     * back in the state it rests in without that job. A running report worker
+     * sees the cancelled row and stops (ReportGenerator::assertRunNotCancelled()).
+     */
+    private function stopShipmentJob(int $shipmentId, array $job): bool
+    {
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $shipment = $db->fetchRow($db->select()->from('shipment', ['shipment_code', 'status', 'previous_status', 'evaluated_at', 'reports_generated_at'])
+            ->where('shipment_id = ?', $shipmentId));
+        if (!$shipment) {
+            return false;
+        }
+
+        // Each cancel is conditional on the job's status, and the shipment is only
+        // touched when it took effect. A job that started or finished in the
+        // meantime keeps its own outcome.
+        if ($job['kind'] === 'evaluation') {
+            $changed = $db->update('scheduled_jobs', ['status' => 'cancelled', 'completed_on' => new Zend_Db_Expr('NOW()')], [
+                'job_id = ?' => $job['id'],
+                "status = 'pending'",
+            ]);
+            // scheduleEvaluation() saved the status it replaced.
+            $previous = (string) ($shipment['previous_status'] ?? '');
+            $resting = ($previous !== '' && !in_array($previous, SHIPMENT_EPHEMERAL_STATUSES, true))
+                ? $previous
+                : (empty($shipment['evaluated_at']) ? 'shipped' : 'evaluated');
+            $shipmentUpdate = ['status' => $resting, 'previous_status' => null];
+            $action = 'Cancelled the queued evaluation of shipment - ';
+        } else {
+            $changed = $db->update('queue_report_generation', [
+                'status' => 'cancelled',
+                'last_updated_on' => new Zend_Db_Expr('NOW()'),
+                'completed_at' => new Zend_Db_Expr('NOW()'),
+                'last_heartbeat' => null,
+            ], [
+                'id = ?' => $job['id'],
+                "status IN ('pending', 'generating', 'finalizing')",
+            ]);
+            // Same resting states as a failed run (ReportGenerator::markShipmentFailed()).
+            // A generation run empties the reports folder when it starts, so a stopped
+            // one leaves no draft reports behind.
+            $shipmentUpdate = ['report_in_queue' => 'no', 'previous_status' => null, 'updated_on_admin' => new Zend_Db_Expr('NOW()')];
+            if ($job['reportType'] === 'finalized') {
+                $shipmentUpdate['status'] = 'reports generated';
+            } elseif ($job['state'] === 'running' || empty($shipment['reports_generated_at'])) {
+                $shipmentUpdate['status'] = 'evaluated';
+                $shipmentUpdate['reports_generated_at'] = null;
+            } else {
+                $shipmentUpdate['status'] = 'reports generated';
+            }
+            $action = $job['state'] === 'running'
+                ? ($job['reportType'] === 'finalized' ? 'Stopped finalizing shipment - ' : 'Stopped report generation for shipment - ')
+                : ($job['reportType'] === 'finalized' ? 'Cancelled the queued finalization of shipment - ' : 'Cancelled queued report generation for shipment - ');
+        }
+
+        if ($changed === 0) {
+            return false;
+        }
+        $db->update('shipment', $shipmentUpdate, ['shipment_id = ?' => $shipmentId]);
+
+        try {
+            $code = (string) $shipment['shipment_code'];
+            Application_Model_DbTable_AuditLog::record($action . $code, 'shipment', [
+                'entity' => ['type' => 'shipment', 'id' => $shipmentId, 'label' => $code],
+                'facts' => ['Status now' => $shipmentUpdate['status']],
+                'important' => true,
+            ]);
+        } catch (Throwable $e) {
+            Pt_Commons_LoggerUtility::logWarning('stopShipmentJob audit failed: ' . $e->getMessage());
+        }
+        return true;
+    }
 
     public function queueReportsGeneration($params)
     {
@@ -4430,17 +4645,23 @@ class Application_Service_Evaluation
             return 0;
         }
 
+        // Another job queued or running for the shipment: answer with the busy
+        // question, or with replace=1 cancel or stop that job first. The same
+        // request still waiting in the queue is requested again.
+        $job = self::activeShipmentJob((int) $shipmentId);
+        if ($job !== null && !($job['kind'] === 'reports' && $job['state'] === 'queued' && $job['reportType'] === $params['type'])) {
+            $busy = $this->busyAnswer((int) $shipmentId, $job, (string) $params['type']);
+            if (empty($params['replace']) || !$busy['canReplace']) {
+                return $busy;
+            }
+            if (!$this->stopShipmentJob((int) $shipmentId, $job)) {
+                return ['busy' => true, 'canReplace' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('The job started or finished before ePT could replace it. Check the shipment status, then try again.')];
+            }
+        }
+
         $existData = $db->fetchRow($db->select()->from('queue_report_generation')
             ->where('shipment_id = ?', $shipmentId)
             ->where('report_type = ?', $params['type']));
-
-        // A run in progress reuses this same row. Re-queueing now would reset it to
-        // 'pending' under the running workers, and the run would then mark the row
-        // done, so the new request was silently lost. Refuse instead, before anything
-        // is written; the admin generates again once the run has finished.
-        if ($existData && in_array($existData['status'], ['generating', 'finalizing'], true)) {
-            return self::QUEUE_ALREADY_RUNNING;
-        }
 
         // Finalizing is where the results are signed off, so it is where the approval gets
         // recorded. Reports read it from here instead of the report-generation timestamp.
@@ -4540,10 +4761,29 @@ class Application_Service_Evaluation
         }
     }
 
-    public function scheduleEvaluation($shipmentId, $requestedBy = false)
+    /**
+     * Queue an evaluation. If another job is queued or running for the shipment,
+     * nothing is queued and the busy answer comes back instead (see busyAnswer()).
+     * With $replace, that job is cancelled or stopped first, where it can be.
+     *
+     * @return int|array{busy: true, canReplace: bool, message: string} the new job id, or the busy answer
+     */
+    public function scheduleEvaluation($shipmentId, $requestedBy = false, bool $replace = false)
     {
+        $id = (int) $shipmentId;
+        $job = self::activeShipmentJob($id);
+        if ($job !== null) {
+            $busy = $this->busyAnswer($id, $job, 'evaluation');
+            if (!$replace || !$busy['canReplace']) {
+                return $busy;
+            }
+            // A running evaluation is not stopped. The new one queues behind it.
+            if (!($job['kind'] === 'evaluation' && $job['state'] === 'running') && !$this->stopShipmentJob($id, $job)) {
+                return ['busy' => true, 'canReplace' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('The job started or finished before ePT could replace it. Check the shipment status, then try again.')];
+            }
+        }
         $scheduledDb = new Application_Model_DbTable_ScheduledJobs();
-        return $scheduledDb->scheduleEvaluation($shipmentId, $requestedBy);
+        return $scheduledDb->scheduleEvaluation($id, $requestedBy);
     }
 
     public function getEvaluateReportsInPdf($shipmentId, $sLimit, $sOffset)
@@ -4965,7 +5205,6 @@ class Application_Service_Evaluation
 
         try {
             if ($queueType === 'report_generation') {
-                // Get the job details first
                 $job = $db->fetchRow(
                     $db->select()
                         ->from('queue_report_generation')
@@ -4975,46 +5214,23 @@ class Application_Service_Evaluation
                 if (!$job) {
                     return ['success' => false, 'message' => 'Job not found'];
                 }
-
-                // Check if job can be cancelled (only pending or processing jobs)
-                $cancellableStatuses = ['pending', 'generating', 'finalizing'];
-                if (!in_array($job['status'], $cancellableStatuses)) {
+                if (!in_array($job['status'], ['pending', 'generating', 'finalizing'], true)) {
                     return ['success' => false, 'message' => 'Job cannot be cancelled - already completed or not in progress'];
                 }
 
-                // Update queue status to cancelled
-                $db->update(
-                    'queue_report_generation',
-                    [
-                        'status' => 'cancelled',
-                        'previous_status' => $job['status'],
-                        'last_updated_on' => new Zend_Db_Expr('NOW()'),
-                        'processing_started_at' => null,
-                        'last_heartbeat' => null,
-                    ],
-                    'id = ' . (int) $jobId
-                );
-
-                // Reset shipment report_in_queue flag so it can be re-queued
-                $db->update(
-                    'shipment',
-                    ['report_in_queue' => 'no'],
-                    'shipment_id = ' . (int) $job['shipment_id']
-                );
-
-                // Try to remove lock file if it exists
-                $lockFile = '/tmp/ept-generate-shipment-reports-' . $job['shipment_id'] . '.lock';
-                if (file_exists($lockFile)) {
-                    @unlink($lockFile);
-                }
-
-                $code = (string) $db->fetchOne($db->select()->from('shipment', ['shipment_code'])->where('shipment_id = ?', (int) $job['shipment_id']));
-                Application_Model_DbTable_AuditLog::record('Cancelled report generation for shipment - ' . $code, 'shipment', [
-                    'entity' => ['type' => 'shipment', 'id' => (int) $job['shipment_id'], 'label' => $code],
-                    'facts' => ['Report type' => $job['report_type'] ?? '', 'Job status' => $job['status']],
+                // The same cancel as the shipment row's Cancel button. It leaves the
+                // lock file alone: the worker sees the cancel, stops, and releases
+                // its own lock. Deleting the file under a live worker let a second
+                // run start beside it.
+                $stopped = $this->stopShipmentJob((int) $job['shipment_id'], [
+                    'kind' => 'reports',
+                    'state' => $job['status'] === 'pending' ? 'queued' : 'running',
+                    'id' => (int) $job['id'],
+                    'reportType' => (string) $job['report_type'],
                 ]);
-
-                return ['success' => true, 'message' => 'Job cancelled successfully'];
+                return $stopped
+                    ? ['success' => true, 'message' => 'Job cancelled successfully']
+                    : ['success' => false, 'message' => 'Job cannot be cancelled - already completed or not in progress'];
             } elseif ($queueType === 'scheduled_jobs') {
                 // Get the job details first
                 $job = $db->fetchRow(
@@ -5030,6 +5246,18 @@ class Application_Service_Evaluation
                 // Check if job can be cancelled
                 if (!in_array($job['status'], ['pending', 'processing'])) {
                     return ['success' => false, 'message' => 'Job cannot be cancelled - already completed'];
+                }
+
+                // An evaluation can be cancelled only before it starts, and the
+                // shipment then goes back to the status it had.
+                if (preg_match('/^evaluate-shipments\.php\s+-s\s+\'?(\d+)\'?$/', (string) $job['job'], $m)) {
+                    if ($job['status'] !== 'pending') {
+                        return ['success' => false, 'message' => 'You cannot stop an evaluation that has started. Wait until it finishes.'];
+                    }
+                    $stopped = $this->stopShipmentJob((int) $m[1], ['kind' => 'evaluation', 'state' => 'queued', 'id' => (int) $jobId, 'reportType' => '']);
+                    return $stopped
+                        ? ['success' => true, 'message' => 'Job cancelled successfully']
+                        : ['success' => false, 'message' => 'Job cannot be cancelled - already completed'];
                 }
 
                 // Update job status to cancelled
