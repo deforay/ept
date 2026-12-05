@@ -27628,3 +27628,15 @@ msgstr ""
 
 msgid "Hide Shipments"
 msgstr ""
+
+msgid "Draft Reports"
+msgstr ""
+
+msgid "Final Reports"
+msgstr ""
+
+msgid "Draft"
+msgstr ""
+
+msgid "These are draft reports for review. They become final when you finalize the shipment."
+msgstr ""

@@ -163,9 +163,9 @@ if (isset($this->shipmentStatus['finalized']['status'])) {
 						if ($reported > 0) {
 							$views[] = $flowButton($t->_('Results'), 'icon-eye-open', 'is-results', $viewEnabled, $viewHref);
 							if ($isFinalized) {
-								$views[] = $flowButton($t->_('Reports'), 'icon-file-text', 'is-reports', true, '/reports/finalize/view-finalized-shipment/sid/' . $encodedShipmentId);
+								$views[] = $flowButton($t->_('Final Reports'), 'icon-file-text', 'is-final', true, '/reports/finalize/view-finalized-shipment/sid/' . $encodedShipmentId);
 							} elseif ($hasReportsGenerated && !$isEphemeral) {
-								$views[] = $flowButton($t->_('Reports'), 'icon-file-text', 'is-reports', true, '/reports/generate-reports/shipment/sid/' . $encodedShipmentId);
+								$views[] = $flowButton($t->_('Draft Reports'), 'icon-file-text', 'is-draft', true, '/reports/generate-reports/shipment/sid/' . $encodedShipmentId);
 							}
 						}
 
@@ -185,19 +185,19 @@ if (isset($this->shipmentStatus['finalized']['status'])) {
 									. '<i class="icon-plus" aria-hidden="true"></i> ' . $this->escape($t->_('Create Feedback Form')) . '</a>';
 								$others[] = $othersItem($finalReportTitle, 'icon-check', false, '', '', $finalizeReason);
 								$others[] = $othersItem($buttonText, 'icon-refresh', $evaluateEnabled, $evaluateHref, '', '', 'is-reevaluate');
-								$others[] = $othersItem($t->_('Regenerate Reports'), 'icon-refresh', true, 'javascript:void(0)', $generateOnClick, '', 'is-reports');
+								$others[] = $othersItem($t->_('Regenerate Reports'), 'icon-refresh', true, 'javascript:void(0)', $generateOnClick, '', 'is-draft');
 							} else {
 								$next = $flowButton($finalReportTitle, 'icon-check', 'is-finalize', $finalizeOn, $finalizeHref, '', $finalizeReason);
 								$others[] = $othersItem($buttonText, 'icon-refresh', $evaluateEnabled, $evaluateHref, '', '', 'is-reevaluate');
 								// Regenerating keeps its onclick when off, so a click still explains why.
-								$others[] = $othersItem($t->_('Regenerate Reports'), 'icon-refresh', true, 'javascript:void(0)', $generateOnClick, '', 'is-reports');
+								$others[] = $othersItem($t->_('Regenerate Reports'), 'icon-refresh', true, 'javascript:void(0)', $generateOnClick, '', 'is-draft');
 							}
 							if ($shipment['scheme_type'] === 'vl') {
 								$others[] = $othersItem($t->_('VL Range'), 'icon-resize-horizontal', $evaluateEnabled, 'javascript:void(0)', "getVLReferenceScores('" . $encodedShipmentId . "')");
 							}
 						}
 						if ($showMailNonResponders) {
-							$others[] = $othersItem($t->_('Remind') . ' ' . (int) $nonResponse, 'icon-envelope', $evaluateEnabled, 'javascript:void(0)', "mailNonParticipants('" . $encodedShipmentId . "');", $t->_('Email the participants who have not responded'), 'is-remind');
+							$others[] = $othersItem($t->_('Remind') . ' ' . (int) $nonResponse, 'icon-envelope', $evaluateEnabled, 'javascript:void(0)', "mailNonParticipants('" . $encodedShipmentId . "');", $t->_('Email the participants who have not responded'));
 						}
 						?>
 						<td style="text-align: center;">

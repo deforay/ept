@@ -9490,9 +9490,9 @@ a.rf-btn.is-finalize:focus {
 }
 
 /* Tinted outlines so each kind of button reads at a glance. Results is
-   teal. Reports and Regenerate Reports share violet because both concern
-   the report PDFs. Re-evaluate is blue and Remind is amber. Hover fills
-   the button with its own colour. */
+   teal and Re-evaluate is blue. Amber means draft: Draft Reports and
+   Regenerate Reports. Green means final, matching the Finalize button.
+   Hover fills the button with its own colour. */
 a.rf-btn.is-results {
 	border-color: #8fd0d8;
 	background: #e8f7f9;
@@ -9503,19 +9503,6 @@ a.rf-btn.is-results:hover,
 a.rf-btn.is-results:focus {
 	border-color: #0b6e7b;
 	background: #0b6e7b;
-	color: #fff;
-}
-
-a.rf-btn.is-reports {
-	border-color: #c7b5ec;
-	background: #f3eefc;
-	color: #5b3aa8;
-}
-
-a.rf-btn.is-reports:hover,
-a.rf-btn.is-reports:focus {
-	border-color: #5b3aa8;
-	background: #5b3aa8;
 	color: #fff;
 }
 
@@ -9532,16 +9519,29 @@ a.rf-btn.is-reevaluate:focus {
 	color: #fff;
 }
 
-a.rf-btn.is-remind {
-	border-color: #ecc98f;
-	background: #fff5e4;
-	color: #94560a;
+a.rf-btn.is-draft {
+	border-color: #ebc88a;
+	background: #fff6e5;
+	color: #8a5300;
 }
 
-a.rf-btn.is-remind:hover,
-a.rf-btn.is-remind:focus {
-	border-color: #94560a;
-	background: #94560a;
+a.rf-btn.is-draft:hover,
+a.rf-btn.is-draft:focus {
+	border-color: #8a5300;
+	background: #8a5300;
+	color: #fff;
+}
+
+a.rf-btn.is-final {
+	border-color: #a6d3b5;
+	background: #ebf6ef;
+	color: #22693f;
+}
+
+a.rf-btn.is-final:hover,
+a.rf-btn.is-final:focus {
+	border-color: #22693f;
+	background: #22693f;
 	color: #fff;
 }
 
@@ -9624,4 +9624,27 @@ a.rf-btn.is-warning:focus {
 		animation: none;
 		box-shadow: 0 0 0 3px rgba(59, 111, 182, 0.35);
 	}
+}
+
+/* The draft reports page (Generate Reports > Draft Reports). Amber matches
+   the Draft Reports button, so a draft never passes for a final report. */
+.draft-badge {
+	display: inline-block;
+	margin-left: 8px;
+	padding: 2px 9px;
+	border: 1px solid #ebc88a;
+	border-radius: 10px;
+	background: #fff6e5;
+	color: #8a5300;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	vertical-align: middle;
+}
+
+.draft-note {
+	margin: 4px 0 0;
+	color: #8a5300;
+	font-size: 13px;
 }

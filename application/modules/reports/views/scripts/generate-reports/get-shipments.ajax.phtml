@@ -86,9 +86,9 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 								$views[] = $flowButton($t->_('Results'), 'icon-eye-open', 'is-results', true, '/admin/evaluate/shipment/sid/' . $encodedShipmentId);
 							}
 							if ($isFinalized) {
-								$views[] = $flowButton($t->_('Reports'), 'icon-file-text', 'is-reports', true, '/reports/finalize/view-finalized-shipment/sid/' . $encodedShipmentId);
+								$views[] = $flowButton($t->_('Final Reports'), 'icon-file-text', 'is-final', true, '/reports/finalize/view-finalized-shipment/sid/' . $encodedShipmentId);
 							} elseif ($hasReportsGenerated && empty($btnStates['isEphemeral'])) {
-								$views[] = $flowButton($t->_('Reports'), 'icon-file-text', 'is-reports', true, '/reports/generate-reports/shipment/sid/' . $encodedShipmentId);
+								$views[] = $flowButton($t->_('Draft Reports'), 'icon-file-text', 'is-draft', true, '/reports/generate-reports/shipment/sid/' . $encodedShipmentId);
 							}
 
 							// Actions.
@@ -102,7 +102,7 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 									// stops the approval date silently defaulting to the moment of the click.
 									$actions[] = $flowButton($t->_('Finalize'), 'icon-check', 'is-finalize', $finalizeEnabled, '/reports/generate-reports/finalize/sid/' . $encodedShipmentId, '', $finalizeReason);
 									// Regenerating keeps its onclick when off, so a click still explains why.
-									$actions[] = $flowButton($t->_('Regenerate Reports'), 'icon-refresh', 'is-reports', true, 'javascript:void(0)', $generateOnClick);
+									$actions[] = $flowButton($t->_('Regenerate Reports'), 'icon-refresh', 'is-draft', true, 'javascript:void(0)', $generateOnClick);
 								}
 							}
 							?>
