@@ -21,64 +21,6 @@ class Application_Model_DbTable_Enrollments extends Zend_Db_Table_Abstract
         $aColumns = ['p.unique_identifier', 'p.first_name', 'iso_name', 's.scheme_name', 'e.enrolled_on'];
         $aSortColumns = ['p.unique_identifier', 'p.first_name', 'iso_name', 'MIN(s.scheme_name)', 'first_enrolled_on', 'list_count'];
 
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = '';
-        if (isset($parameters['iSortCol_0'])) {
-            $sOrder = '';
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                if ($parameters['bSortable_' . intval($parameters['iSortCol_' . $i])] == 'true') {
-                    $colIdx = intval($parameters['iSortCol_' . $i]);
-                    if (!isset($aSortColumns[$colIdx])) {
-                        continue;
-                    }
-                    $sOrder .= $aSortColumns[$colIdx] . '
-				 	' . Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]) . ', ';
-                }
-            }
-
-            $sOrder = substr_replace($sOrder, '', -2);
-        }
-
-        $sWhere = '';
-        if (isset($parameters['sSearch']) && $parameters['sSearch'] != '') {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                if ($sWhereSub == '') {
-                    $sWhereSub .= '(';
-                } else {
-                    $sWhereSub .= ' AND (';
-                }
-                $colSize = count($aColumns);
-
-                for ($i = 0; $i < $colSize; $i++) {
-                    if ($i < $colSize - 1) {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' OR ';
-                    } else {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' ';
-                    }
-                }
-                $sWhereSub .= ')';
-            }
-            $sWhere .= $sWhereSub;
-        }
-
-        /* Individual column filtering */
-        for ($i = 0; $i < count($aColumns); $i++) {
-            if (isset($parameters['bSearchable_' . $i]) && $parameters['bSearchable_' . $i] == 'true' && $parameters['sSearch_' . $i] != '') {
-                if ($sWhere == '') {
-                    $sWhere .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                } else {
-                    $sWhere .= ' AND ' . $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                }
-            }
-        }
-
         $sQuery = $this->getAdapter()->select()->from(['p' => 'participant'])
             ->join(['c' => 'countries'], 'c.id=p.country')
             ->joinLeft(['e' => 'enrollments'], 'p.participant_id = e.participant_id AND e.scheme_id NOT IN (' . self::INACTIVE_SCHEMES . ')')
@@ -93,28 +35,18 @@ class Application_Model_DbTable_Enrollments extends Zend_Db_Table_Abstract
             ->where("p.status='active'")
             ->group('p.participant_id');
 
-        if (isset($sWhere) && $sWhere != '') {
-            $sQuery = $sQuery->where($sWhere);
-        }
+        Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
         if (isset($parameters['scheme']) && $parameters['scheme'] != '') {
             $sQuery = $sQuery->where('s.scheme_id = ? ', $parameters['scheme']);
         }
 
-        if (!empty($sOrder)) {
-            $sQuery = $sQuery->order(new Zend_Db_Expr($sOrder));
-        }
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $aSortColumns);
 
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
         $rResult = $this->getAdapter()->fetchAll($sQuery);
         $translator = Zend_Registry::get('translate');
 
-        /* Data set length after filtering */
-        $sQuery = $sQuery->reset(Zend_Db_Select::LIMIT_COUNT);
-        $sQuery = $sQuery->reset(Zend_Db_Select::LIMIT_OFFSET);
-        $aResultFilterTotal = $this->getAdapter()->fetchAll($sQuery);
-        $iFilteredTotal = count($aResultFilterTotal);
+        $iFilteredTotal = Pt_Commons_DataTable::countRows($sQuery);
 
         /* Total data set length */
         $sQuery = $this->getAdapter()->select()->from(['p' => 'participant'], new Zend_Db_Expr("COUNT('p.participant_id')"))
@@ -131,7 +63,7 @@ class Application_Model_DbTable_Enrollments extends Zend_Db_Table_Abstract
          * Output
          */
         $output = [
-            'sEcho' => intval($parameters['sEcho']),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],
