@@ -789,7 +789,7 @@ class Application_Service_Dashboard
         $shipment = $this->getShipmentHeaderForDrilldown($shipmentId);
         if (!$shipment) {
             echo json_encode([
-                'sEcho' => intval($parameters['sEcho'] ?? 0),
+                'sEcho' => (int) ($parameters['sEcho'] ?? 0),
                 'iTotalRecords' => 0,
                 'iTotalDisplayRecords' => 0,
                 'aaData' => [],
@@ -816,26 +816,6 @@ class Application_Service_Dashboard
             'p.state',
             'p.district',
         ];
-
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = [];
-        if (isset($parameters['iSortCol_0'])) {
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                $colIdx = intval($parameters['iSortCol_' . $i]);
-                if (!isset($aColumns[$colIdx])) {
-                    continue;
-                }
-                if (($parameters['bSortable_' . $colIdx] ?? '') == 'true') {
-                    $sortDir = Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]);
-                    $sOrder[] = new Zend_Db_Expr(((string) $aColumns[$colIdx]) . ' ' . $sortDir);
-                }
-            }
-        }
 
         $sQuery = $this->db->select()
             ->from(['p' => 'participant'], [
@@ -867,42 +847,12 @@ class Application_Service_Dashboard
             $sQuery = $sQuery->where('p.status LIKE ?', $parameters['pstatus']);
         }
 
-        // DataTables global search box.
-        if (!empty($parameters['sSearch'])) {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                $sWhereSub .= ($sWhereSub === '' ? '(' : ' AND (');
-                // $aColumns is a fixed whitelist above, but $search is raw request
-                // input, so it is bound rather than concatenated.
-                $orParts = [];
-                foreach ($aColumns as $column) {
-                    $orParts[] = $this->db->quoteInto(((string) $column) . ' LIKE ?', '%' . $search . '%');
-                }
-                $sWhereSub .= implode(' OR ', $orParts) . ')';
-            }
-            $sQuery = $sQuery->where($sWhereSub);
-        }
-
-        // Per-column search boxes (bSearchable_N / sSearch_N), same pattern as
-        // Application_Model_DbTable_Participants::getAllParticipants().
-        for ($i = 0; $i < count($aColumns); $i++) {
-            if (($parameters['bSearchable_' . $i] ?? '') == 'true' && !empty($parameters['sSearch_' . $i])) {
-                $sQuery = $sQuery->where($aColumns[$i] . ' LIKE ?', '%' . $parameters['sSearch_' . $i] . '%');
-            }
-        }
-
-        if (!empty($sOrder)) {
-            $sQuery = $sQuery->order($sOrder);
-        }
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $aColumns);
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
 
         $rResult = $this->db->fetchAll($sQuery);
-
-        $countQuery = $sQuery->reset(Zend_Db_Select::LIMIT_COUNT)->reset(Zend_Db_Select::LIMIT_OFFSET);
-        $iFilteredTotal = count($this->db->fetchAll($countQuery));
+        $iFilteredTotal = Pt_Commons_DataTable::countRows($sQuery);
 
         // Unfiltered total for this shipment+status bucket (ignores the three
         // filters above, matches the "of N" DataTables shows before any filter
@@ -910,7 +860,7 @@ class Application_Service_Dashboard
         $iTotal = count($bucketIds);
 
         $output = [
-            'sEcho' => intval($parameters['sEcho'] ?? 0),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],

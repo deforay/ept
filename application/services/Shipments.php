@@ -872,61 +872,6 @@ class Application_Service_Shipments
         $searchColumns = ['shipment_code', 'sl.scheme_name', 'distribution_code', "DATE_FORMAT(distribution_date,'%d-%b-%Y')", "DATE_FORMAT(response_deadline,'%d-%b-%Y %H:%i')", 'number_of_samples', 's.status'];
         $orderColumns = ['shipment_code', 'distribution_date', 'response_deadline', 'number_of_samples', 'total_participants', 's.status'];
 
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = '';
-        if (isset($parameters['iSortCol_0'])) {
-            $sOrder = '';
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                $colIdx = intval($parameters['iSortCol_' . $i]);
-                if (!isset($orderColumns[$colIdx])) {
-                    continue;
-                }
-                if ($parameters['bSortable_' . $colIdx] == 'true') {
-                    $sOrder .= $orderColumns[$colIdx] . ' '
-                        . Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]) . ', ';
-                }
-            }
-
-            $sOrder = substr_replace($sOrder, '', -2);
-        }
-
-        $sWhere = '';
-        if (isset($parameters['sSearch']) && $parameters['sSearch'] != '') {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                if ($sWhereSub == '') {
-                    $sWhereSub .= '(';
-                } else {
-                    $sWhereSub .= ' AND (';
-                }
-                $likes = [];
-                foreach ($searchColumns as $column) {
-                    $likes[] = $column . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search);
-                }
-                $sWhereSub .= implode(' OR ', $likes) . ')';
-            }
-            $sWhere .= $sWhereSub;
-        }
-
-        /* Individual column filtering */
-        for ($i = 0; $i < count($aColumns); $i++) {
-            if (!empty($aColumns[$i])) {
-                if (isset($parameters["bSearchable_$i"]) && $parameters["bSearchable_$i"] == 'true' && $parameters["sSearch_$i"] != '') {
-                    if ($sWhere == '') {
-                        $sWhere .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                    } else {
-                        $sWhere .= ' AND ' . $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                    }
-                }
-            }
-        }
-
         $sQuery = $db->select()->from(['s' => 'shipment'])
             ->join(['d' => 'distributions'], 'd.distribution_id = s.distribution_id', ['distribution_code', 'distribution_date'])
             ->joinLeft(['spm' => 'shipment_participant_map'], 's.shipment_id = spm.shipment_id', ['total_participants' => new Zend_Db_Expr('count(map_id)'), 'reported_count' => new Zend_Db_Expr("SUM(response_status IN ('responded', 'nottested'))"), 'last_new_shipment_mailed_on', 'new_shipment_mail_count', 'shipment_test_report_date', 'response_status', 'notResponded' => new Zend_Db_Expr("SUM( CASE WHEN (spm.shipment_test_report_date IS NULL OR DATE(spm.shipment_test_report_date) = '0000-00-00' OR spm.response_status like 'noresponse') THEN 1 ELSE 0 END )")])
@@ -956,24 +901,20 @@ class Application_Service_Shipments
             }
         }
 
-        if (isset($sWhere) && $sWhere != '') {
-            $sQuery = $sQuery->where($sWhere);
+        foreach ([
+            Pt_Commons_DataTable::searchWhere($db, ['sSearch' => $parameters['sSearch'] ?? ''], $searchColumns),
+            Pt_Commons_DataTable::searchWhere($db, ['sSearch' => ''] + $parameters, $aColumns),
+        ] as $where) {
+            if ($where !== null) {
+                $sQuery->where($where);
+            }
         }
-
-        if (!empty($sOrder)) {
-            $sQuery = $sQuery->order($sOrder);
-        }
-
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $orderColumns);
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
         $rResult = $db->fetchAll($sQuery);
 
         /* Data set length after filtering */
-        $sQuery = $sQuery->reset(Zend_Db_Select::LIMIT_COUNT);
-        $sQuery = $sQuery->reset(Zend_Db_Select::LIMIT_OFFSET);
-        $aResultFilterTotal = $db->fetchAll($sQuery);
-        $iFilteredTotal = count($aResultFilterTotal);
+        $iFilteredTotal = Pt_Commons_DataTable::countRows($sQuery);
 
         /* Total data set length — scoped the same way as the grid, so the "of N"
            count never includes rows the current view deliberately hides. */
@@ -986,7 +927,7 @@ class Application_Service_Shipments
          * Output
          */
         $output = [
-            'sEcho' => intval($parameters['sEcho']),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],
@@ -4929,42 +4870,6 @@ class Application_Service_Shipments
             $orderColumns = ['p.unique_identifier', $participantName, 'distribution_code', 'distribution_date', 'shipment_code', 'response_deadline', 'sl.scheme_name', 'number_of_samples', 'spm.final_result', ''];
         }
 
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = '';
-        if (isset($parameters['iSortCol_0'])) {
-            $sOrder = '';
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                $colIdx = intval($parameters['iSortCol_' . $i]);
-                if (!isset($orderColumns[$colIdx])) {
-                    continue;
-                }
-                if (!empty($orderColumns[$colIdx])) {
-                    if ($parameters['bSortable_' . intval($parameters['iSortCol_' . $i])] == 'true') {
-                        $sOrder .= $orderColumns[$colIdx] . '
-                            ' . Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]) . ', ';
-                    }
-                }
-            }
-
-            $sOrder = substr_replace($sOrder, '', -2);
-        }
-
-        // Every word of the search must match one of the search columns.
-        $sWhere = '';
-        if (isset($parameters['sSearch']) && trim((string) $parameters['sSearch']) !== '') {
-            $terms = [];
-            foreach (preg_split('/\s+/', trim((string) $parameters['sSearch'])) as $search) {
-                $like = Pt_Commons_General::sqlLikeContains($search);
-                $terms[] = '(' . implode(' OR ', array_map(fn ($col) => "$col LIKE $like", $aColumns)) . ')';
-            }
-            $sWhere = implode(' AND ', $terms);
-        }
-
         // One row per response that received a corrective action. Corrective
         // actions are recorded for DTS only, and the lab sees them once the
         // shipment is finalized. Non-responders never count, even when an older
@@ -5004,20 +4909,14 @@ class Application_Service_Shipments
             $sQuery = $sQuery->where('DATE(s.shipment_date) <= ?', Pt_Commons_DateUtility::isoDateFormat($parameters['endDate']));
         }
 
-        if (isset($sWhere) && $sWhere != '') {
-            $sQuery = $sQuery->where($sWhere);
-        }
-
-        if (!empty($sOrder)) {
-            $sQuery = $sQuery->order($sOrder);
-        }
+        // The grid has no per-column search. Every word of the search box must match one of $aColumns.
+        Pt_Commons_DataTable::applySearch($sQuery, ['sSearch' => $parameters['sSearch'] ?? ''], $aColumns);
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $orderColumns);
         $sQuerySession = new Zend_Session_Namespace('capaExcel');
         $sQuerySession->capaQuery = clone $sQuery;
         $iFilteredTotal = (int) $db->fetchOne($db->select()->from(['x' => (clone $sQuery)->reset(Zend_Db_Select::ORDER)], [new Zend_Db_Expr('COUNT(*)')]));
         $iTotal = $iFilteredTotal;
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
 
         $rResult = $db->fetchAll($sQuery);
 
@@ -5025,7 +4924,7 @@ class Application_Service_Shipments
          * Output
          */
         $output = [
-            'sEcho' => intval($parameters['sEcho']),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],
