@@ -284,91 +284,20 @@ class Application_Model_DbTable_TempMail extends Zend_Db_Table_Abstract
             $statusWhere = "status IN ('failed', 'skipped')";
         }
 
-        /* Indexed column (used for fast and accurate table cardinality) */
         $sIndexColumn = $this->_primary;
-
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = '';
-        if (isset($parameters['iSortCol_0'])) {
-            $sOrder = '';
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                if ($parameters['bSortable_' . intval($parameters['iSortCol_' . $i])] == 'true') {
-                    $colIdx = intval($parameters['iSortCol_' . $i]);
-                    if (!isset($aColumns[$colIdx])) {
-                        continue;
-                    }
-                    $sOrder .= $aColumns[$colIdx] . '
-				 	' . Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]) . ', ';
-                }
-            }
-
-            $sOrder = substr_replace($sOrder, '', -2);
-        }
-
-        $sWhere = '';
-        if (isset($parameters['sSearch']) && $parameters['sSearch'] != '') {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                $quoted = $this->getAdapter()->quote('%' . $search . '%');
-                if ($sWhereSub == '') {
-                    $sWhereSub .= '(';
-                } else {
-                    $sWhereSub .= ' AND (';
-                }
-                $colSize = count($aColumns);
-
-                for ($i = 0; $i < $colSize; $i++) {
-                    if ($i < $colSize - 1) {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . $quoted . ' OR ';
-                    } else {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . $quoted . ' ';
-                    }
-                }
-                $sWhereSub .= ')';
-            }
-            $sWhere .= $sWhereSub;
-        }
-
-        /* Individual column filtering */
-        for ($i = 0; $i < count($aColumns); $i++) {
-            if (isset($parameters['bSearchable_' . $i]) && $parameters['bSearchable_' . $i] == 'true' && $parameters['sSearch_' . $i] != '') {
-                $quoted = $this->getAdapter()->quote('%' . $parameters['sSearch_' . $i] . '%');
-                if ($sWhere == '') {
-                    $sWhere .= $aColumns[$i] . ' LIKE ' . $quoted . ' ';
-                } else {
-                    $sWhere .= ' AND ' . $aColumns[$i] . ' LIKE ' . $quoted . ' ';
-                }
-            }
-        }
 
         $sQuery = $this->getAdapter()->select()->from(['a' => $this->_name]);
 
         if ($statusWhere != '') {
             $sQuery = $sQuery->where($statusWhere);
         }
-        if (isset($sWhere) && $sWhere != '') {
-            $sQuery = $sQuery->where($sWhere);
-        }
-        if (!empty($sOrder)) {
-            $sQuery = $sQuery->order($sOrder);
-        }
+        Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $aColumns);
 
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
         $rResult = $this->getAdapter()->fetchAll($sQuery);
 
-        /* Data set length after filtering */
-        $sQuery = $sQuery->reset(Zend_Db_Select::LIMIT_COUNT);
-        $sQuery = $sQuery->reset(Zend_Db_Select::LIMIT_OFFSET);
-        $aResultFilterTotal = $this->getAdapter()->fetchAll($sQuery);
-        $iFilteredTotal = count($aResultFilterTotal);
+        $iFilteredTotal = Pt_Commons_DataTable::countRows($sQuery);
 
         /* Total data set length (within the current status scope) */
         $sQuery = $this->getAdapter()->select()->from($this->_name, new Zend_Db_Expr("COUNT('" . $sIndexColumn . "')"));
@@ -382,7 +311,7 @@ class Application_Model_DbTable_TempMail extends Zend_Db_Table_Abstract
          * Output
          */
         $output = [
-            'sEcho' => intval($parameters['sEcho']),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],

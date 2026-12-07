@@ -144,8 +144,13 @@ class Application_Model_DbTable_CertificateBatches extends Zend_Db_Table_Abstrac
      */
     public function getAllBatchesByGrid($parameters)
     {
-        $aColumns = ['cb.batch_name', 'cb.status', 'cb.excellence_count', 'cb.participation_count', 'cb.skipped_count', 'a.first_name', 'cb.created_on'];
-        $orderColumns = ['batch_name', 'status', 'excellence_count', 'participation_count', 'skipped_count', 'created_by_name', 'created_on'];
+        // Both lists follow the grid's display order: batch name, shipments,
+        // status, excellence, participation, skipped, created on, actions.
+        // Null marks a column that cannot be searched or sorted. The creator's
+        // name comes after the last display column, so only the global search
+        // box reaches it.
+        $aColumns = ['cb.batch_name', null, 'cb.status', 'cb.excellence_count', 'cb.participation_count', 'cb.skipped_count', 'cb.created_on', null, 'a.first_name'];
+        $orderColumns = ['batch_name', null, 'status', 'excellence_count', 'participation_count', 'skipped_count', 'created_on', null];
 
         $dbAdapter = $this->getAdapter();
 
@@ -177,31 +182,7 @@ class Application_Model_DbTable_CertificateBatches extends Zend_Db_Table_Abstrac
                 ['approved_by_name' => new Zend_Db_Expr("CONCAT(a2.first_name, ' ', a2.last_name)")]
             );
 
-        // Global search
-        if (isset($parameters['sSearch']) && $parameters['sSearch'] != '') {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                if ($sWhereSub == '') {
-                    $sWhereSub .= '(';
-                } else {
-                    $sWhereSub .= ' AND (';
-                }
-                $colSize = count($aColumns);
-                for ($i = 0; $i < $colSize; $i++) {
-                    if ($aColumns[$i] == '' || $aColumns[$i] == null) {
-                        continue;
-                    }
-                    if ($i < $colSize - 1) {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . $dbAdapter->quote('%' . $search . '%') . ' OR ';
-                    } else {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . $dbAdapter->quote('%' . $search . '%') . ' ';
-                    }
-                }
-                $sWhereSub .= ')';
-            }
-            $sQuery = $sQuery->where($sWhereSub);
-        }
+        Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
 
         // Status filter
         if (!empty($parameters['status'])) {
@@ -218,37 +199,10 @@ class Application_Model_DbTable_CertificateBatches extends Zend_Db_Table_Abstrac
             $sQuery = $sQuery->where('DATE(cb.created_on) <= ?', $dateTo);
         }
 
-        // Get total count before pagination
-        $countQuery = clone $sQuery;
-        $countQuery = $countQuery->reset(Zend_Db_Select::COLUMNS)
-            ->columns(new Zend_Db_Expr('COUNT(*) as total'));
-        $countResult = $dbAdapter->fetchRow($countQuery);
-        $iFilteredTotal = (int) ($countResult['total'] ?? 0);
+        $iFilteredTotal = Pt_Commons_DataTable::countRows($sQuery);
 
-        // Sorting
-        if (isset($parameters['iSortCol_0'])) {
-            $sOrder = '';
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                if ($parameters['bSortable_' . intval($parameters['iSortCol_' . $i])] == 'true') {
-                    $colIdx = intval($parameters['iSortCol_' . $i]);
-                    if (!isset($orderColumns[$colIdx])) {
-                        continue;
-                    }
-                    $sOrder .= $orderColumns[$colIdx] . ' ' . Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]) . ', ';
-                }
-            }
-            $sOrder = substr_replace($sOrder, '', -2);
-            if (!empty($sOrder)) {
-                $sQuery = $sQuery->order($sOrder);
-            }
-        } else {
-            $sQuery = $sQuery->order('cb.created_on DESC');
-        }
-
-        // Pagination
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sQuery = $sQuery->limit((int) $parameters['iDisplayLength'], (int) $parameters['iDisplayStart']);
-        }
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $orderColumns, 'cb.created_on DESC');
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
 
         $rResult = $dbAdapter->fetchAll($sQuery);
 
@@ -277,7 +231,7 @@ class Application_Model_DbTable_CertificateBatches extends Zend_Db_Table_Abstrac
 
         // Build output
         $output = [
-            'sEcho' => isset($parameters['sEcho']) ? intval($parameters['sEcho']) : 0,
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => $rResult,
