@@ -249,99 +249,33 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
         $isPtccList = isset($parameters['ptcc']) && $parameters['ptcc'] == 1;
         $compact = !$isPtccList && !empty($parameters['compact']);
         // Each compact column searches every field it shows.
-        $columnSearch = [];
         if ($isPtccList) {
             $aColumns = ['', 'u.first_name', 'u.last_name', 'u.mobile', 'u.primary_email', 'u.status', 'c.iso_name', 'state', 'district', ''];
             $participantSearchIdx = 9;
         } elseif ($compact) {
             $aColumns = ['', 'u.first_name', 'u.primary_email', '', ''];
-            $columnSearch = [
-                1 => ['u.first_name', 'u.last_name', 'u.institute', "CONCAT(u.first_name, ' ', u.last_name)"],
-                2 => ['u.primary_email', 'u.mobile'],
-            ];
             $participantSearchIdx = 3;
         } else {
             $aColumns = ['', 'u.first_name', 'u.last_name', 'u.institute', 'u.mobile', 'u.primary_email', 'u.status', ''];
             $participantSearchIdx = 7;
         }
 
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = '';
-        if (isset($parameters['iSortCol_0'])) {
-            $sOrder = '';
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                if ($parameters['bSortable_' . intval($parameters['iSortCol_' . $i])] == 'true') {
-                    $colIdx = intval($parameters['iSortCol_' . $i]);
-                    if (!isset($aColumns[$colIdx])) {
-                        continue;
-                    }
-                    // Blank values go last in either direction, so a sort by name
-                    // opens on named records rather than the few imported without one.
-                    // Bare names (state, district) are select aliases and stay as they are.
-                    if (str_contains($aColumns[$colIdx], '.')) {
-                        $sOrder .= "(NULLIF(TRIM({$aColumns[$colIdx]}), '') IS NULL), ";
-                    }
-                    $sOrder .= $aColumns[$colIdx] . '
-				 	' . Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]) . ', ';
-                }
-            }
-
-            $sOrder = substr_replace($sOrder, '', -2);
-        }
-
-        $sWhere = '';
-        if (isset($parameters['sSearch']) && $parameters['sSearch'] != '') {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                if ($sWhereSub == '') {
-                    $sWhereSub .= '(';
-                } else {
-                    $sWhereSub .= ' AND (';
-                }
-                $searchableColumns = $compact
-                    ? ['u.first_name', 'u.last_name', 'u.institute', 'u.mobile', 'u.primary_email', 'u.status']
-                    : array_values(array_filter($aColumns, fn ($c) => $c !== ''));
-                $colSize = count($searchableColumns);
-
-                for ($i = 0; $i < $colSize; $i++) {
-                    if ($i < $colSize - 1) {
-                        $sWhereSub .= $searchableColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' OR ';
-                    } else {
-                        $sWhereSub .= $searchableColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' ';
-                    }
-                }
-                $sWhereSub .= ')';
-            }
-            $sWhere .= $sWhereSub;
-        }
-
-        /* Individual column filtering */
-        for ($i = 0; $i < count($aColumns); $i++) {
-            if ($aColumns[$i] === '') {
-                continue;
-            }
-            if (isset($parameters['bSearchable_' . $i]) && $parameters['bSearchable_' . $i] == 'true' && $parameters['sSearch_' . $i] != '') {
-                // The participants column is searched separately after the query is built
-                if ($i == $participantSearchIdx) {
-                    continue;
-                }
-                if (isset($columnSearch[$i])) {
-                    $like = Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]);
-                    $sWhere .= ($sWhere == '' ? '' : ' AND ') . '(' . implode(' OR ', array_map(fn ($c) => $c . ' LIKE ' . $like, $columnSearch[$i])) . ') ';
-                    continue;
-                }
-                if ($sWhere == '') {
-                    $sWhere .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                } else {
-                    $sWhere .= ' AND ' . $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                }
-            }
+        // Blank values go last in either direction, so a sort by name opens on
+        // named records rather than the few imported without one. Bare names
+        // (state, district) are select aliases and stay as they are.
+        $orderColumns = array_map(
+            static fn (string $c): ?string => $c === '' ? null : (str_contains($c, '.') ? "(NULLIF(TRIM($c), '') IS NULL), $c" : $c),
+            $aColumns
+        );
+        $globalColumns = $compact
+            ? ['u.first_name', 'u.last_name', 'u.institute', 'u.mobile', 'u.primary_email', 'u.status']
+            : $aColumns;
+        // Per-column search. The participants column is searched separately after the query is built.
+        $columnSearch = $aColumns;
+        $columnSearch[$participantSearchIdx] = null;
+        if ($compact) {
+            $columnSearch[1] = ['u.first_name', 'u.last_name', 'u.institute', "CONCAT(u.first_name, ' ', u.last_name)"];
+            $columnSearch[2] = ['u.primary_email', 'u.mobile'];
         }
 
         $sQuery = $this->getAdapter()->select()
@@ -380,12 +314,17 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
             }
         }
 
-        if (isset($sWhere) && $sWhere != '') {
-            $sQuery = $sQuery->where($sWhere);
+        $db = $this->getAdapter();
+        $globalWhere = Pt_Commons_DataTable::searchWhere($db, ['sSearch' => $parameters['sSearch'] ?? ''], $globalColumns);
+        $columnWhere = Pt_Commons_DataTable::searchWhere($db, ['sSearch' => ''] + $parameters, $columnSearch);
+        foreach ([$globalWhere, $columnWhere] as $where) {
+            if ($where !== null) {
+                $sQuery->where($where);
+            }
         }
         // Apply participants filter via subquery using participant_manager_map
         if (isset($parameters['bSearchable_' . $participantSearchIdx]) && $parameters['bSearchable_' . $participantSearchIdx] == 'true' && ($parameters['sSearch_' . $participantSearchIdx] ?? '') != '') {
-            $searchValue = $parameters['sSearch_' . $participantSearchIdx];
+            $searchValue = Pt_Commons_DataTable::escapeLike((string) $parameters['sSearch_' . $participantSearchIdx]);
 
             // Subquery: get dm_ids linked to matching data managers
             $dmSubquery = $this->getAdapter()->select()
@@ -399,16 +338,8 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
             $sQuery = $sQuery->where('u.dm_id IN (?)', new Zend_Db_Expr('(' . $dmSubquery->assemble() . ')'));
         }
 
-        if (!empty($sOrder)) {
-            // An expression, so Zend does not split it at the commas and quote the
-            // blanks-last test as a column name. Columns come from $aColumns and
-            // the direction is sanitised above.
-            $sQuery = $sQuery->order(new Zend_Db_Expr($sOrder));
-        }
-
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $orderColumns);
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
 
         $rResult = $this->getAdapter()->fetchAll($sQuery);
 
@@ -475,7 +406,7 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
          * Output
          */
         $output = [
-            'sEcho' => intval($parameters['sEcho']),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],

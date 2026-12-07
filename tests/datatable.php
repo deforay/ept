@@ -94,6 +94,12 @@ same([], $orderSql([
 same(['p.unique_identifier ASC'], $orderSql([
     'iSortCol_0' => '0', 'iSortingCols' => '100000000', 'bSortable_0' => 'true',
 ]), 'order: a huge iSortingCols is bounded by the column list');
+same(['CONCAT(p.first_name, p.last_name) DESC'], array_map('strval', Pt_Commons_DataTable::order([
+    'iSortCol_0' => '0', 'iSortingCols' => '1', 'bSortable_0' => 'true', 'sSortDir_0' => 'desc',
+], [new Zend_Db_Expr('CONCAT(p.first_name, p.last_name)')])), 'order: a Zend_Db_Expr column is sorted');
+same([], Pt_Commons_DataTable::order([
+    'iSortCol_0' => '0', 'iSortingCols' => '1', 'bSortable_0' => 'true',
+], [new Zend_Db_Expr(' ')]), 'order: an empty Zend_Db_Expr column cannot be sorted');
 
 // ---- escapeLike / likeContains ---------------------------------------------
 
@@ -163,6 +169,25 @@ same(
     'search: global and per-column searches combine with AND'
 );
 same(null, Pt_Commons_DataTable::searchWhere($db, ['sSearch' => ['x'], 'bSearchable_0' => 'true', 'sSearch_0' => ['y']], ['c']), 'search: array values are ignored');
+same(
+    "(CONCAT_WS(' ', p.first_name, p.last_name) LIKE '%ann%' OR p.status LIKE '%ann%') AND CONCAT_WS(' ', p.first_name, p.last_name) LIKE '%b%'",
+    Pt_Commons_DataTable::searchWhere($db, ['sSearch' => 'ann', 'bSearchable_0' => 'true', 'sSearch_0' => 'b'], [new Zend_Db_Expr("CONCAT_WS(' ', p.first_name, p.last_name)"), 'p.status']),
+    'search: a Zend_Db_Expr column is searched'
+);
+same(
+    "(p.unique_identifier LIKE '%in%' OR c.iso_name LIKE '%in%' OR p.state LIKE '%in%') AND (c.iso_name LIKE '%India Karnataka%' OR p.state LIKE '%India Karnataka%')",
+    Pt_Commons_DataTable::searchWhere($db, ['sSearch' => 'in', 'bSearchable_1' => 'true', 'sSearch_1' => 'India Karnataka'], ['p.unique_identifier', ['c.iso_name', 'p.state']]),
+    'search: a column of several fields matches when any one field contains the text'
+);
+same(
+    "p.state LIKE '%x%'",
+    Pt_Commons_DataTable::searchWhere($db, ['bSearchable_0' => 'true', 'sSearch_0' => 'x'], [[null, 'p.state', '']]),
+    'search: empty fields in a column list are dropped'
+);
+same(null, Pt_Commons_DataTable::searchWhere($db, ['sSearch' => 'x'], [[null, ' ']]), 'search: a column list with no fields is not searchable');
+same([], Pt_Commons_DataTable::order([
+    'iSortCol_0' => '0', 'iSortingCols' => '1', 'bSortable_0' => 'true',
+], [['p.state', 'p.district']]), 'order: a column list cannot be sorted');
 
 // ---- apply (whole query) ---------------------------------------------------
 
