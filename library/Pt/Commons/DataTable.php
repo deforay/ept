@@ -54,12 +54,13 @@ final class Pt_Commons_DataTable
     /**
      * The ORDER BY terms for the request, one Zend_Db_Expr per sorted column.
      *
-     * $orderColumns maps the grid's column index to its SQL column. A null or
-     * empty entry marks a column that cannot be sorted. Indexes that are not
+     * $orderColumns maps the grid's column index to its SQL column, a string
+     * or a Zend_Db_Expr. A null or empty entry marks a column that cannot be
+     * sorted. Indexes that are not
      * in the list, and columns the request does not mark bSortable, are
      * skipped.
      *
-     * @param array<int, string|null> $orderColumns
+     * @param array<int, string|Zend_Db_Expr|null> $orderColumns
      * @return list<Zend_Db_Expr>
      */
     public static function order(array $request, array $orderColumns): array
@@ -77,8 +78,8 @@ final class Pt_Commons_DataTable
             }
 
             $columnIndex = (int) $request['iSortCol_' . $i];
-            $column = $orderColumns[$columnIndex] ?? null;
-            if (!is_string($column) || trim($column) === '') {
+            $column = self::columnSql($orderColumns[$columnIndex] ?? null);
+            if ($column === null) {
                 continue;
             }
 
@@ -100,31 +101,43 @@ final class Pt_Commons_DataTable
      * With $split, each word of the search box must match at least one
      * column. Without it, the whole text must match one column. Per-column
      * searches (sSearch_N) apply to $columns[N] when the request marks it
-     * bSearchable_N.
+     * bSearchable_N. A column is a string or a Zend_Db_Expr. A list of them
+     * makes one grid column that shows several fields: the text matches when
+     * any one field contains it. A null or empty entry marks a column that
+     * cannot be searched.
      *
-     * @param array<int, string|null> $columns
+     * @param array<int, string|Zend_Db_Expr|list<string|Zend_Db_Expr>|null> $columns
      */
     public static function searchWhere(Zend_Db_Adapter_Abstract $db, array $request, array $columns, bool $split = true): ?string
     {
-        $searchable = array_filter($columns, static fn ($column): bool => is_string($column) && trim($column) !== '');
+        // Each grid column becomes the list of SQL fields it searches.
+        $searchable = [];
+        foreach ($columns as $i => $column) {
+            $fields = array_values(array_filter(array_map(self::columnSql(...), is_array($column) ? $column : [$column]), static fn (?string $field): bool => $field !== null));
+            if ($fields !== []) {
+                $searchable[$i] = $fields;
+            }
+        }
         if ($searchable === []) {
             return null;
         }
 
+        $match = static fn (array $fields, string $like): string => implode(' OR ', array_map(static fn (string $field): string => $field . ' LIKE ' . $like, $fields));
         $clauses = [];
 
         foreach (self::searchTerms(self::stringParam($request, 'sSearch'), $split) as $term) {
             $like = self::likeContains($db, $term);
-            $clauses[] = '(' . implode(' OR ', array_map(static fn (string $column): string => $column . ' LIKE ' . $like, $searchable)) . ')';
+            $clauses[] = '(' . implode(' OR ', array_map(static fn (array $fields): string => $match($fields, $like), $searchable)) . ')';
         }
 
-        foreach ($searchable as $i => $column) {
+        foreach ($searchable as $i => $fields) {
             if (($request['bSearchable_' . $i] ?? null) !== 'true') {
                 continue;
             }
             $value = self::clip(self::stringParam($request, 'sSearch_' . $i));
             if ($value !== '') {
-                $clauses[] = $column . ' LIKE ' . self::likeContains($db, $value);
+                $clause = $match($fields, self::likeContains($db, $value));
+                $clauses[] = count($fields) > 1 ? '(' . $clause . ')' : $clause;
             }
         }
 
@@ -309,6 +322,16 @@ final class Pt_Commons_DataTable
         $value = $request[$key] ?? '';
 
         return is_scalar($value) ? (string) $value : '';
+    }
+
+    /** The SQL of a grid column, or null when the column is empty or not a column. */
+    private static function columnSql(mixed $column): ?string
+    {
+        if ($column instanceof Zend_Db_Expr) {
+            $column = (string) $column;
+        }
+
+        return is_string($column) && trim($column) !== '' ? $column : null;
     }
 
     private static function intParam(array $request, string $key): int

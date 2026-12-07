@@ -309,75 +309,18 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
         // location, email, data managers, shipments and actions. The
         // participant-side list keeps one column per field.
         $compact = !empty($parameters['compact']);
-        $columnSearch = [];
+        // Per-column search runs over the grid's own columns. Global search
+        // always covers every participant field, as the participant-side list does.
+        $columnSearch = $aColumns;
         $dmSearchIdx = 7;
         $shipmentSearchIdx = 8;
         if ($compact) {
             $aColumns = ['unique_identifier', new Zend_Db_Expr(self::participantNameExpr('p')), 'iso_name', 'email'];
             // The location column searches every place name it shows
-            $columnSearch = [2 => ['iso_name', 'p.state', 'p.district']];
+            $columnSearch = $aColumns;
+            $columnSearch[2] = ['iso_name', 'p.state', 'p.district'];
             $dmSearchIdx = 4;
             $shipmentSearchIdx = 5;
-        }
-
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = [];
-        if (isset($parameters['iSortCol_0'])) {
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                if ($parameters['bSortable_' . intval($parameters['iSortCol_' . $i])] == 'true') {
-                    $sortDir = Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]);
-                    $colIdx = intval($parameters['iSortCol_' . $i]);
-                    if (!isset($aColumns[$colIdx])) {
-                        continue;
-                    }
-                    $sOrder[] = new Zend_Db_Expr(((string) $aColumns[$colIdx]) . ' ' . $sortDir);
-                }
-            }
-        }
-
-        $sWhere = '';
-        if (isset($parameters['sSearch']) && $parameters['sSearch'] != '') {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                if ($sWhereSub == '') {
-                    $sWhereSub .= '(';
-                } else {
-                    $sWhereSub .= ' AND (';
-                }
-                $colSize = count($globalColumns);
-
-                for ($i = 0; $i < $colSize; $i++) {
-                    if ($i < $colSize - 1) {
-                        $sWhereSub .= $globalColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' OR ';
-                    } else {
-                        $sWhereSub .= $globalColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' ';
-                    }
-                }
-                $sWhereSub .= ')';
-            }
-            $sWhere .= $sWhereSub;
-        }
-
-        /* Individual column filtering */
-        for ($i = 0; $i < count($aColumns); $i++) {
-            if (isset($parameters['bSearchable_' . $i]) && $parameters['bSearchable_' . $i] == 'true' && $parameters['sSearch_' . $i] != '') {
-                if (isset($columnSearch[$i])) {
-                    $like = Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]);
-                    $sWhere .= ($sWhere == '' ? '' : ' AND ') . '(' . implode(' OR ', array_map(fn ($c) => $c . ' LIKE ' . $like, $columnSearch[$i])) . ') ';
-                    continue;
-                }
-                if ($sWhere == '') {
-                    $sWhere .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                } else {
-                    $sWhere .= ' AND ' . $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                }
-            }
         }
 
         $sQuery = $this->getAdapter()->select()->from(['p' => $this->_name], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS p.participant_id'), 'p.unique_identifier', 'p.institute_name', 'p.country', 'p.state', 'p.district', 'p.email', 'p.status', 'participantName' => new Zend_Db_Expr(self::participantNameExpr('p')), 'mapCount' => new Zend_Db_Expr('COUNT(spm.map_id)')])
@@ -421,13 +364,18 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
                 $sQuery = $sQuery->where('EXISTS (SELECT 1 FROM participant_manager_map pmm2 WHERE pmm2.participant_id = p.participant_id)');
             }
         }
-        if (isset($sWhere) && $sWhere != '') {
-            $sQuery = $sQuery->where($sWhere);
+        $db = $this->getAdapter();
+        $globalWhere = Pt_Commons_DataTable::searchWhere($db, ['sSearch' => $parameters['sSearch'] ?? ''], $globalColumns);
+        $columnWhere = Pt_Commons_DataTable::searchWhere($db, ['sSearch' => ''] + $parameters, $columnSearch);
+        foreach ([$globalWhere, $columnWhere] as $where) {
+            if ($where !== null) {
+                $sQuery->where($where);
+            }
         }
 
         // Apply Data Manager filter via subquery using shipment_participant_map
         if (isset($parameters['bSearchable_' . $dmSearchIdx]) && $parameters['bSearchable_' . $dmSearchIdx] == 'true' && ($parameters['sSearch_' . $dmSearchIdx] ?? '') != '') {
-            $searchValue = $parameters['sSearch_' . $dmSearchIdx];
+            $searchValue = Pt_Commons_DataTable::escapeLike((string) $parameters['sSearch_' . $dmSearchIdx]);
 
             // Subquery: get participant_ids linked to matching data managers
             $dmSubquery = $this->getAdapter()->select()
@@ -443,7 +391,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
         // Apply Shipment filter via subquery using shipment_participant_map
         if (isset($parameters['bSearchable_' . $shipmentSearchIdx]) && $parameters['bSearchable_' . $shipmentSearchIdx] == 'true' && ($parameters['sSearch_' . $shipmentSearchIdx] ?? '') != '') {
-            $searchValue = $parameters['sSearch_' . $shipmentSearchIdx];
+            $searchValue = Pt_Commons_DataTable::escapeLike((string) $parameters['sSearch_' . $shipmentSearchIdx]);
 
             // Subquery: get participant_ids linked to matching shipments
             $shipmentSubquery = $this->getAdapter()->select()
@@ -454,13 +402,8 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
             $sQuery = $sQuery->where('p.participant_id IN (?)', new Zend_Db_Expr('(' . $shipmentSubquery->assemble() . ')'));
         }
 
-        if (!empty($sOrder)) {
-            $sQuery = $sQuery->order($sOrder);
-        }
-
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $aColumns);
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
 
         $rResult = $this->getAdapter()->fetchAll($sQuery);
 
@@ -526,7 +469,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
          * Output
          */
         $output = [
-            'sEcho' => intval($parameters['sEcho']),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],
@@ -1034,61 +977,6 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
         $aColumns = ['first_name', 'iso_name', 'mobile', 'email', 'p.status'];
 
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = [];
-        if (isset($parameters['iSortCol_0'])) {
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                if ($parameters['bSortable_' . intval($parameters['iSortCol_' . $i])] == 'true') {
-                    $sortDir = Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]);
-                    $colIdx = intval($parameters['iSortCol_' . $i]);
-                    if (!isset($aColumns[$colIdx])) {
-                        continue;
-                    }
-                    $sOrder[] = new Zend_Db_Expr(((string) $aColumns[$colIdx]) . ' ' . $sortDir);
-                }
-            }
-        }
-
-        $sWhere = '';
-        if (isset($parameters['sSearch']) && $parameters['sSearch'] != '') {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                if ($sWhereSub == '') {
-                    $sWhereSub .= '(';
-                } else {
-                    $sWhereSub .= ' AND (';
-                }
-                $colSize = count($aColumns);
-
-                for ($i = 0; $i < $colSize; $i++) {
-                    if ($i < $colSize - 1) {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' OR ';
-                    } else {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' ';
-                    }
-                }
-                $sWhereSub .= ')';
-            }
-            $sWhere .= $sWhereSub;
-        }
-
-        /* Individual column filtering */
-        for ($i = 0; $i < count($aColumns); $i++) {
-            if (isset($parameters['bSearchable_' . $i]) && $parameters['bSearchable_' . $i] == 'true' && $parameters['sSearch_' . $i] != '') {
-                if ($sWhere == '') {
-                    $sWhere .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                } else {
-                    $sWhere .= ' AND ' . $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                }
-            }
-        }
-
         $sQuery = $this->getAdapter()->select()->from(['p' => 'participant'], new Zend_Db_Expr('SQL_CALC_FOUND_ROWS p.*'))
             ->join(['sp' => 'shipment_participant_map'], 'sp.participant_id=p.participant_id', ['sp.map_id', 'sp.created_on_user', 'sp.attributes', 'sp.final_result', 'sp.shipment_test_date', 'RESPONSE' => new Zend_Db_Expr("CASE WHEN (sp.is_excluded ='yes') THEN 'Excluded'  WHEN (sp.shipment_test_date not like '' AND sp.shipment_test_date not like '0000-00-00' AND sp.shipment_test_date not like 'NULL') THEN 'Responded' ELSE 'Not Responded' END")])
             ->join(['s' => 'shipment'], 'sp.shipment_id=s.shipment_id', ['shipmentStatus' => 's.status'])
@@ -1099,17 +987,11 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
             $sQuery = $sQuery->where('s.shipment_id = ? ', $parameters['shipmentId']);
         }
 
-        if (isset($sWhere) && $sWhere != '') {
-            $sQuery = $sQuery->where($sWhere);
-        }
+        Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
 
-        if (!empty($sOrder)) {
-            $sQuery = $sQuery->order($sOrder);
-        }
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $aColumns);
 
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
 
         $rResult = $this->getAdapter()->fetchAll($sQuery);
 
@@ -1119,7 +1001,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
          * Output
          */
         $output = [
-            'sEcho' => intval($parameters['sEcho']),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],
@@ -1153,61 +1035,6 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
         $aColumns = ['first_name', 'iso_name', 'mobile', 'email', 'p.status'];
 
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = [];
-        if (isset($parameters['iSortCol_0'])) {
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                if ($parameters['bSortable_' . intval($parameters['iSortCol_' . $i])] == 'true') {
-                    $sortDir = Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]);
-                    $colIdx = intval($parameters['iSortCol_' . $i]);
-                    if (!isset($aColumns[$colIdx])) {
-                        continue;
-                    }
-                    $sOrder[] = new Zend_Db_Expr(((string) $aColumns[$colIdx]) . ' ' . $sortDir);
-                }
-            }
-        }
-
-        $sWhere = '';
-        if (isset($parameters['sSearch']) && $parameters['sSearch'] != '') {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                if ($sWhereSub == '') {
-                    $sWhereSub .= '(';
-                } else {
-                    $sWhereSub .= ' AND (';
-                }
-                $colSize = count($aColumns);
-
-                for ($i = 0; $i < $colSize; $i++) {
-                    if ($i < $colSize - 1) {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' OR ';
-                    } else {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' ';
-                    }
-                }
-                $sWhereSub .= ')';
-            }
-            $sWhere .= $sWhereSub;
-        }
-
-        /* Individual column filtering */
-        for ($i = 0; $i < count($aColumns); $i++) {
-            if (isset($parameters['bSearchable_' . $i]) && $parameters['bSearchable_' . $i] == 'true' && $parameters['sSearch_' . $i] != '') {
-                if ($sWhere == '') {
-                    $sWhere .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                } else {
-                    $sWhere .= ' AND ' . $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                }
-            }
-        }
-
         $subQuery = $this->getAdapter()->select()->from(['p' => 'participant'], [new Zend_Db_Expr('p.participant_id')])
             ->join(['sp' => 'shipment_participant_map'], 'sp.participant_id=p.participant_id', [])
             ->join(['s' => 'shipment'], 'sp.shipment_id=s.shipment_id', [])
@@ -1220,17 +1047,11 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
         $sQuery = $this->getAdapter()->select()->from(['p' => 'participant'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS p.*')])
             ->joinLeft(['c' => 'countries'], 'c.id=p.country', ['c.iso_name'])->where("p.status='active'")->where('p.participant_id NOT IN ?', $subQuery);
 
-        if (isset($sWhere) && $sWhere != '') {
-            $sQuery = $sQuery->where($sWhere);
-        }
+        Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
 
-        if (!empty($sOrder)) {
-            $sQuery = $sQuery->order($sOrder);
-        }
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $aColumns);
 
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
 
         $rResult = $this->getAdapter()->fetchAll($sQuery);
 
@@ -1240,7 +1061,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
          * Output
          */
         $output = [
-            'sEcho' => intval($parameters['sEcho']),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],
@@ -1399,63 +1220,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
         $aColumns = ['unique_identifier', new Zend_Db_Expr(self::participantNameExpr('p')), 'institute_name', 'state', 'district', 'iso_name', 'mobile', 'phone', 'affiliation', 'email', 'status'];
 
-        /* Indexed column (used for fast and accurate table cardinality) */
         //  $sIndexColumn = "participant_id";
-
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = [];
-        if (isset($parameters['iSortCol_0'])) {
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                if ($parameters['bSortable_' . intval($parameters['iSortCol_' . $i])] == 'true') {
-                    $sortDir = Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]);
-                    $colIdx = intval($parameters['iSortCol_' . $i]);
-                    if (!isset($aColumns[$colIdx])) {
-                        continue;
-                    }
-                    $sOrder[] = new Zend_Db_Expr(((string) $aColumns[$colIdx]) . ' ' . $sortDir);
-                }
-            }
-        }
-
-        $sWhere = '';
-        if (isset($parameters['sSearch']) && $parameters['sSearch'] != '') {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                if ($sWhereSub == '') {
-                    $sWhereSub .= '(';
-                } else {
-                    $sWhereSub .= ' AND (';
-                }
-                $colSize = count($aColumns);
-
-                for ($i = 0; $i < $colSize; $i++) {
-                    if ($i < $colSize - 1) {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' OR ';
-                    } else {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' ';
-                    }
-                }
-                $sWhereSub .= ')';
-            }
-            $sWhere .= $sWhereSub;
-        }
-
-        /* Individual column filtering */
-        for ($i = 0; $i < count($aColumns); $i++) {
-            if (isset($parameters['bSearchable_' . $i]) && $parameters['bSearchable_' . $i] == 'true' && $parameters['sSearch_' . $i] != '') {
-                if ($sWhere == '') {
-                    $sWhere .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                } else {
-                    $sWhere .= ' AND ' . $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                }
-            }
-        }
 
         $sQuery = $this->getAdapter()->select()
             ->from(
@@ -1500,17 +1265,11 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
         if (isset($parameters['withStatus']) && $parameters['withStatus'] != '') {
             $sQuery = $sQuery->where('p.status = ? ', $parameters['withStatus']);
         }
-        if (isset($sWhere) && $sWhere != '') {
-            $sQuery = $sQuery->where($sWhere);
-        }
+        Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
 
-        if (!empty($sOrder)) {
-            $sQuery = $sQuery->order($sOrder);
-        }
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $aColumns);
 
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
 
         $rResult = $this->getAdapter()->fetchAll($sQuery);
 
@@ -1527,7 +1286,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
          * Output
          */
         $output = [
-            'sEcho' => intval($parameters['sEcho']),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],
@@ -1559,63 +1318,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
         $aColumns = ['unique_identifier', new Zend_Db_Expr(self::participantNameExpr('p')), 'p.institute_name', 'p.state', 'p.district', 'iso_name', 'mobile', 'phone', 'affiliation', 'email', 'status'];
 
-        /* Indexed column (used for fast and accurate table cardinality) */
         //  $sIndexColumn = "participant_id";
-
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = [];
-        if (isset($parameters['iSortCol_0'])) {
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                if ($parameters['bSortable_' . intval($parameters['iSortCol_' . $i])] == 'true') {
-                    $sortDir = Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]);
-                    $colIdx = intval($parameters['iSortCol_' . $i]);
-                    if (!isset($aColumns[$colIdx])) {
-                        continue;
-                    }
-                    $sOrder[] = new Zend_Db_Expr(((string) $aColumns[$colIdx]) . ' ' . $sortDir);
-                }
-            }
-        }
-
-        $sWhere = '';
-        if (isset($parameters['sSearch']) && $parameters['sSearch'] != '') {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                if ($sWhereSub == '') {
-                    $sWhereSub .= '(';
-                } else {
-                    $sWhereSub .= ' AND (';
-                }
-                $colSize = count($aColumns);
-
-                for ($i = 0; $i < $colSize; $i++) {
-                    if ($i < $colSize - 1) {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' OR ';
-                    } else {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' ';
-                    }
-                }
-                $sWhereSub .= ')';
-            }
-            $sWhere .= $sWhereSub;
-        }
-
-        /* Individual column filtering */
-        for ($i = 0; $i < count($aColumns); $i++) {
-            if (isset($parameters['bSearchable_' . $i]) && $parameters['bSearchable_' . $i] == 'true' && $parameters['sSearch_' . $i] != '') {
-                if ($sWhere == '') {
-                    $sWhere .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                } else {
-                    $sWhere .= ' AND ' . $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                }
-            }
-        }
 
         $sQuery = $this->getAdapter()->select()->from(['sp' => 'shipment_participant_map'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS sp.map_id'), 'sp.participant_id', 'sp.shipment_test_date', 'shipment_id', 'RESPONSE' => new Zend_Db_Expr("CASE WHEN (sp.is_excluded ='yes') THEN 'Excluded'  WHEN (sp.shipment_test_date not like '' AND sp.shipment_test_date!='0000-00-00' AND sp.shipment_test_date not like 'NULL') THEN 'Responded' ELSE 'Not Responded' END")])
             ->joinLeft(['p' => 'participant'], 'p.participant_id=sp.participant_id', ['p.participant_id', 'p.unique_identifier', 'p.institute_name', 'p.department_name', 'p.city', 'p.state', 'p.district', 'p.country', 'p.mobile', 'p.state', 'p.phone', 'p.affiliation', 'p.email', 'p.phone', 'p.status', 'participantName' => new Zend_Db_Expr(self::participantNameGroupConcatExpr('p'))])
@@ -1625,17 +1328,11 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
             ->where('sp.shipment_id = ?', $parameters['shipmentId'])
             ->group('sp.participant_id');
 
-        if (isset($sWhere) && $sWhere != '') {
-            $sQuery = $sQuery->where($sWhere);
-        }
+        Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
 
-        if (!empty($sOrder)) {
-            $sQuery = $sQuery->order($sOrder);
-        }
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $aColumns);
 
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
 
         $rResult = $this->getAdapter()->fetchAll($sQuery);
 
@@ -1652,7 +1349,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
          * Output
          */
         $output = [
-            'sEcho' => intval($parameters['sEcho']),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],
@@ -1685,63 +1382,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
         $aColumns = ['first_name', 'unique_identifier', new Zend_Db_Expr(self::participantNameExpr('p')), 'institute_name', 'state', 'district', 'iso_name', 'mobile', 'phone', 'affiliation', 'email', 'p.status'];
 
-        /* Indexed column (used for fast and accurate table cardinality) */
         //  $sIndexColumn = "participant_id";
-
-        $sLimit = '';
-        if (isset($parameters['iDisplayStart']) && $parameters['iDisplayLength'] != '-1') {
-            $sOffset = $parameters['iDisplayStart'];
-            $sLimit = $parameters['iDisplayLength'];
-        }
-
-        $sOrder = [];
-        if (isset($parameters['iSortCol_0'])) {
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                if ($parameters['bSortable_' . intval($parameters['iSortCol_' . $i])] == 'true') {
-                    $sortDir = Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]);
-                    $colIdx = intval($parameters['iSortCol_' . $i]);
-                    if (!isset($aColumns[$colIdx])) {
-                        continue;
-                    }
-                    $sOrder[] = new Zend_Db_Expr(((string) $aColumns[$colIdx]) . ' ' . $sortDir);
-                }
-            }
-        }
-
-        $sWhere = '';
-        if (isset($parameters['sSearch']) && $parameters['sSearch'] != '') {
-            $searchArray = explode(' ', $parameters['sSearch']);
-            $sWhereSub = '';
-            foreach ($searchArray as $search) {
-                if ($sWhereSub == '') {
-                    $sWhereSub .= '(';
-                } else {
-                    $sWhereSub .= ' AND (';
-                }
-                $colSize = count($aColumns);
-
-                for ($i = 0; $i < $colSize; $i++) {
-                    if ($i < $colSize - 1) {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' OR ';
-                    } else {
-                        $sWhereSub .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($search) . ' ';
-                    }
-                }
-                $sWhereSub .= ')';
-            }
-            $sWhere .= $sWhereSub;
-        }
-
-        /* Individual column filtering */
-        for ($i = 0; $i < count($aColumns); $i++) {
-            if (isset($parameters['bSearchable_' . $i]) && $parameters['bSearchable_' . $i] == 'true' && $parameters['sSearch_' . $i] != '') {
-                if ($sWhere == '') {
-                    $sWhere .= $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                } else {
-                    $sWhere .= ' AND ' . $aColumns[$i] . ' LIKE ' . Pt_Commons_General::sqlLikeContains($parameters['sSearch_' . $i]) . ' ';
-                }
-            }
-        }
 
         $subSql = $this->getAdapter()->select()->from(['sp' => 'shipment_participant_map'], ['sp.participant_id'])
             ->where('sp.shipment_id = ?', $parameters['shipmentId'])
@@ -1754,17 +1395,11 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
             // ->order('first_name')
             ->group('p.participant_id');
 
-        if (isset($sWhere) && $sWhere != '') {
-            $sQuery = $sQuery->where($sWhere);
-        }
+        Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
 
-        if (!empty($sOrder)) {
-            $sQuery = $sQuery->order($sOrder);
-        }
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $aColumns);
 
-        if (isset($sLimit) && isset($sOffset)) {
-            $sQuery = $sQuery->limit($sLimit, $sOffset);
-        }
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
 
         $rResult = $this->getAdapter()->fetchAll($sQuery);
 
@@ -1774,7 +1409,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
          * Output
          */
         $output = [
-            'sEcho' => intval($parameters['sEcho']),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iFilteredTotal,
             'aaData' => [],
@@ -3166,17 +2801,6 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
         ];
         $searchColumns = [$name, 'p.unique_identifier', 'p.institute_name', 'c.iso_name', 'p.state', 'p.district', 's.shipment_code'];
 
-        $sOrder = [];
-        if (isset($parameters['iSortCol_0'])) {
-            for ($i = 0; $i < intval($parameters['iSortingCols']); $i++) {
-                $colIdx = intval($parameters['iSortCol_' . $i]);
-                if (($parameters['bSortable_' . $colIdx] ?? '') !== 'true' || !isset($orderColumns[$colIdx])) {
-                    continue;
-                }
-                $sOrder[] = new Zend_Db_Expr($orderColumns[$colIdx] . ' ' . Pt_Commons_General::sanitizeSortDirection($parameters['sSortDir_' . $i]));
-            }
-        }
-
         $sQuery = $this->getAdapter()->select()
             ->from(['p' => 'participant'], [
                 new Zend_Db_Expr('SQL_CALC_FOUND_ROWS p.participant_id'),
@@ -3216,17 +2840,9 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
                 break;
         }
 
-        if (!empty($parameters['sSearch'])) {
-            foreach (explode(' ', $parameters['sSearch']) as $search) {
-                if ($search === '') {
-                    continue;
-                }
-                $like = Pt_Commons_General::sqlLikeContains($search);
-                $sQuery->where('(' . implode(' OR ', array_map(fn ($col) => "$col LIKE $like", $searchColumns)) . ')');
-            }
-        }
-
-        $sQuery->order(!empty($sOrder) ? $sOrder : [new Zend_Db_Expr('s.shipment_date DESC'), new Zend_Db_Expr("$name ASC")]);
+        // The grid has no per-column search, so only the search box applies.
+        Pt_Commons_DataTable::applySearch($sQuery, ['sSearch' => $parameters['sSearch'] ?? ''], $searchColumns);
+        Pt_Commons_DataTable::applyOrder($sQuery, $parameters, $orderColumns, "s.shipment_date DESC, $name ASC");
 
         // The Excel export runs this query again without the page limit.
         $sQuerySession = new Zend_Session_Namespace('participantResponseReportQuerySession');
@@ -3235,15 +2851,13 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
         // summary table load while these queries run.
         Zend_Session::writeClose(false);
 
-        if (isset($parameters['iDisplayStart']) && ($parameters['iDisplayLength'] ?? '-1') != '-1') {
-            $sQuery->limit((int) $parameters['iDisplayLength'], (int) $parameters['iDisplayStart']);
-        }
+        Pt_Commons_DataTable::applyPaging($sQuery, $parameters);
 
         $rResult = $this->getAdapter()->fetchAll($sQuery);
         $iTotal = $this->getAdapter()->fetchOne('SELECT FOUND_ROWS()');
 
         $output = [
-            'sEcho' => intval($parameters['sEcho'] ?? 0),
+            'sEcho' => (int) ($parameters['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
             'iTotalDisplayRecords' => $iTotal,
             'aaData' => [],
