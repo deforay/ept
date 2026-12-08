@@ -4772,24 +4772,26 @@ class Application_Service_Evaluation
     }
 
     /**
-     * Get all active jobs from both queues (unified view for job tracking page)
-     * @param array $params DataTables parameters
+     * The job tracking grid: report generation jobs, scheduled jobs, and one
+     * row for each day of queued email.
+     *
+     * The three sources are one UNION ALL query, so search, sorting and
+     * paging run in the database. Report progress is read only for the rows
+     * on the page.
+     *
+     * @param array $params DataTables parameters and the jobType, status,
+     *                      dateFrom and dateTo filters
      * @return array
      */
     public function getAllActiveJobs($params)
     {
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
 
-        // Parse DataTables parameters
-        $sOffset = isset($params['iDisplayStart']) ? (int) $params['iDisplayStart'] : 0;
-        $sLimit = isset($params['iDisplayLength']) && $params['iDisplayLength'] != '-1'
-            ? (int) $params['iDisplayLength'] : 25;
-
         $filterJobType = $params['jobType'] ?? '';
         $filterStatus = $params['status'] ?? '';
 
-        // Date range filter - default to last 6 months
-        // Handle DD-MMM-YYYY format from daterangepicker (e.g., "13-Jul-2025")
+        // The date range defaults to the last 6 months. The daterangepicker
+        // sends dates as DD-MMM-YYYY, for example 13-Jul-2025.
         $dateFrom = date('Y-m-d', strtotime('-6 months'));
         $dateTo = date('Y-m-d');
         if (!empty($params['dateFrom'])) {
@@ -4805,251 +4807,228 @@ class Application_Service_Evaluation
             }
         }
 
-        $allJobs = [];
-
-        // Query report generation jobs
+        $sources = [];
         if (empty($filterJobType) || $filterJobType === 'Report Generation') {
-            $reportJobsQuery = $db->select()
-                ->from(['qrg' => 'queue_report_generation'], [
-                    'job_id' => 'id',
-                    'queue_type' => new Zend_Db_Expr("'report_generation'"),
-                    'job_type' => new Zend_Db_Expr("'Report Generation'"),
-                    'status',
-                    'report_type',
-                    'error_message',
-                    'started_at' => 'processing_started_at',
-                    'completed_at',
-                    'last_heartbeat',
-                    'last_updated_on',
-                    'requested_on',
-                ])
-                ->joinLeft(['s' => 'shipment'], 'qrg.shipment_id = s.shipment_id', ['shipment_code', 'shipment_id'])
-                ->joinLeft(['sa' => 'system_admin'], 'qrg.requested_by = sa.admin_id', [
-                    'requested_by_name' => new Zend_Db_Expr("CONCAT(sa.first_name, ' ', sa.last_name)"),
-                ])
-                ->order('qrg.id DESC');
-
-            // Apply status filter
-            if (!empty($filterStatus)) {
-                if ($filterStatus === 'processing') {
-                    $reportJobsQuery->where("qrg.status IN ('generating', 'finalizing')");
-                } elseif ($filterStatus === 'completed') {
-                    $reportJobsQuery->where("qrg.status IN ('evaluated', 'reports generated', 'finalized')");
-                } else {
-                    $reportJobsQuery->where('qrg.status = ?', $filterStatus);
-                }
-            }
-
-            // Apply date range filter
-            $reportJobsQuery->where('DATE(COALESCE(qrg.processing_started_at, qrg.requested_on)) >= ?', $dateFrom);
-            $reportJobsQuery->where('DATE(COALESCE(qrg.processing_started_at, qrg.requested_on)) <= ?', $dateTo);
-
-            $reportJobsResult = $db->fetchAll($reportJobsQuery);
-
-            // Add progress for report generation jobs
-            foreach ($reportJobsResult as $job) {
-                if (isset($job['shipment_id'])) {
-                    $progress = $this->getJobProgress($job['shipment_id']);
-                    $job['progress'] = $progress['participant_reports']['percentage'];
-                    $job['progress_completed'] = $progress['participant_reports']['completed'];
-                    $job['progress_total'] = $progress['participant_reports']['total'];
-                    $job['summary_status'] = $progress['summary_report']['status'];
-                } else {
-                    $job['progress'] = 0;
-                    $job['progress_completed'] = 0;
-                    $job['progress_total'] = 0;
-                    $job['summary_status'] = 'unknown';
-                }
-                $allJobs[] = $job;
-            }
+            $sources[] = $this->reportJobsSelect($db, $filterStatus, $dateFrom, $dateTo);
         }
-
-        // Query scheduled jobs (excluding Send Emails which has its own tracking)
+        // Send Emails jobs are left out here. The email rows track them.
         if (empty($filterJobType) || !in_array($filterJobType, ['Report Generation', 'Send Emails'])) {
-            $scheduledJobsQuery = $db->select()
-                ->from(['sj' => 'scheduled_jobs'], [
-                    'job_id',
-                    'queue_type' => new Zend_Db_Expr("'scheduled_jobs'"),
-                    'job_type' => new Zend_Db_Expr("CASE
-						WHEN sj.job LIKE '%evaluate%' THEN 'Evaluation'
-						WHEN sj.job LIKE '%certificate%' THEN 'Certificate Generation'
-						WHEN sj.job LIKE '%send-reports-mail%' THEN 'Email Reports'
-						WHEN sj.job LIKE '%send-emails%' THEN 'Send Emails'
-						WHEN sj.job LIKE '%generate-tb-forms%' THEN 'TB Forms Generation'
-						WHEN sj.job LIKE '%bulk-reset-passwords%' THEN 'Bulk Password Reset'
-						ELSE 'Scheduled Job'
-					END"),
-                    'status',
-                    'report_type' => new Zend_Db_Expr('NULL'),
-                    'started_at' => 'started_on',
-                    'completed_at' => 'completed_on',
-                    'last_heartbeat' => new Zend_Db_Expr('NULL'),
-                    'requested_on',
-                    'job',
-                ])
-                ->joinLeft(['sa' => 'system_admin'], 'sj.requested_by = sa.admin_id', [
-                    'requested_by_name' => new Zend_Db_Expr("CONCAT(sa.first_name, ' ', sa.last_name)"),
-                ])
-                // Exclude send-emails jobs from scheduled_jobs since we track them via temp_mail
-                ->where("sj.job NOT LIKE '%send-emails%'")
-                ->order('sj.job_id DESC');
-
-            // Apply job type filter
-            if (!empty($filterJobType)) {
-                switch ($filterJobType) {
-                    case 'Evaluation':
-                        $scheduledJobsQuery->where("sj.job LIKE '%evaluate%'");
-                        break;
-                    case 'Certificate Generation':
-                        $scheduledJobsQuery->where("sj.job LIKE '%certificate%'");
-                        break;
-                    case 'Email Reports':
-                        $scheduledJobsQuery->where("sj.job LIKE '%send-reports-mail%'");
-                        break;
-                    case 'TB Forms Generation':
-                        $scheduledJobsQuery->where("sj.job LIKE '%generate-tb-forms%'");
-                        break;
-                    case 'Bulk Password Reset':
-                        $scheduledJobsQuery->where("sj.job LIKE '%bulk-reset-passwords%'");
-                        break;
-                }
-            }
-
-            // Apply status filter
-            if (!empty($filterStatus)) {
-                $scheduledJobsQuery->where('sj.status = ?', $filterStatus);
-            }
-
-            // Apply date range filter
-            $scheduledJobsQuery->where('DATE(sj.requested_on) >= ?', $dateFrom);
-            $scheduledJobsQuery->where('DATE(sj.requested_on) <= ?', $dateTo);
-
-            $scheduledJobsResult = $db->fetchAll($scheduledJobsQuery);
-
-            foreach ($scheduledJobsResult as $job) {
-                $job['shipment_code'] = $this->extractShipmentFromJob($job['job'] ?? '');
-                $job['shipment_id'] = null;
-                $job['progress'] = null;
-                $job['progress_completed'] = null;
-                $job['progress_total'] = null;
-                $job['summary_status'] = null;
-                $allJobs[] = $job;
-            }
+            $sources[] = $this->scheduledJobsSelect($db, $filterJobType, $filterStatus, $dateFrom, $dateTo);
         }
-
-        // Query email queue (temp_mail) for Send Emails tracking
         if (empty($filterJobType) || $filterJobType === 'Send Emails') {
-            // Group emails by date to show daily email batches
-            $emailStatsQuery = $db->select()
-                ->from(['tm' => 'temp_mail'], [
-                    'queue_date' => new Zend_Db_Expr('DATE(tm.queued_on)'),
-                    'total_emails' => new Zend_Db_Expr('COUNT(*)'),
-                    'sent_count' => new Zend_Db_Expr("SUM(CASE WHEN tm.status = 'sent' THEN 1 ELSE 0 END)"),
-                    'pending_count' => new Zend_Db_Expr("SUM(CASE WHEN tm.status IN ('pending', 'picked-to-process') THEN 1 ELSE 0 END)"),
-                    'failed_count' => new Zend_Db_Expr("SUM(CASE WHEN tm.status IN ('failed', 'not-sent') THEN 1 ELSE 0 END)"),
-                    'first_queued' => new Zend_Db_Expr('MIN(tm.queued_on)'),
-                    'last_activity' => new Zend_Db_Expr('MAX(COALESCE(tm.sent_at, tm.updated_at, tm.queued_on))'),
-                ])
-                ->group(new Zend_Db_Expr('DATE(tm.queued_on)'))
-                ->order('queue_date DESC');
-
-            // Apply date range filter
-            $emailStatsQuery->where('DATE(tm.queued_on) >= ?', $dateFrom);
-            $emailStatsQuery->where('DATE(tm.queued_on) <= ?', $dateTo);
-
-            // Apply status filter for email jobs. Each condition matches the
-            // status the loop below gives the day, so a filter shows the same
-            // rows the Status column labels that way.
-            if (!empty($filterStatus)) {
-                if ($filterStatus === 'pending') {
-                    $emailStatsQuery->having('pending_count > 0 AND sent_count = 0');
-                } elseif ($filterStatus === 'processing') {
-                    $emailStatsQuery->having('pending_count > 0 AND sent_count > 0');
-                } elseif ($filterStatus === 'failed') {
-                    $emailStatsQuery->having('pending_count = 0 AND failed_count > 0 AND sent_count = 0');
-                } elseif ($filterStatus === 'completed') {
-                    $emailStatsQuery->having('pending_count = 0 AND NOT (failed_count > 0 AND sent_count = 0)');
-                } else {
-                    // Any other status (cancelled, ...) never applies to an email day.
-                    $emailStatsQuery->having('1 = 0');
-                }
-            }
-
-            $emailStatsResult = $db->fetchAll($emailStatsQuery);
-
-            foreach ($emailStatsResult as $emailBatch) {
-                $total = (int) $emailBatch['total_emails'];
-                $sent = (int) $emailBatch['sent_count'];
-                $pending = (int) $emailBatch['pending_count'];
-                $failed = (int) $emailBatch['failed_count'];
-
-                // Determine status based on counts
-                $status = 'completed';
-                if ($pending > 0) {
-                    $status = $sent > 0 ? 'processing' : 'pending';
-                } elseif ($failed > 0 && $sent === 0) {
-                    $status = 'failed';
-                }
-
-                $progress = $total > 0 ? round(($sent / $total) * 100, 1) : 0;
-
-                $allJobs[] = [
-                    'job_id' => 'email_' . $emailBatch['queue_date'],
-                    'queue_type' => 'email_queue',
-                    'job_type' => 'Send Emails',
-                    'status' => $status,
-                    'report_type' => null,
-                    'started_at' => $emailBatch['first_queued'],
-                    'last_heartbeat' => $emailBatch['last_activity'],
-                    'requested_on' => $emailBatch['first_queued'],
-                    'job' => null,
-                    'shipment_code' => date('M j, Y', strtotime($emailBatch['queue_date'])),
-                    'shipment_id' => null,
-                    'requested_by_name' => 'System',
-                    'progress' => $progress,
-                    'progress_completed' => $sent,
-                    'progress_total' => $total,
-                    'summary_status' => $failed > 0 ? "{$failed} failed" : null,
-                ];
-            }
+            $sources[] = $this->emailDaysSelect($db, $filterStatus, $dateFrom, $dateTo);
         }
 
-        // Sort by started_at/requested_on descending
-        usort($allJobs, function ($a, $b) {
-            $aTime = $a['started_at'] ?? $a['requested_on'] ?? '';
-            $bTime = $b['started_at'] ?? $b['requested_on'] ?? '';
-            return strcmp($bTime, $aTime);
-        });
+        $jobs = $db->select()->from(['jobs' => $db->select()->union($sources, Zend_Db_Select::SQL_UNION_ALL)]);
+        $iTotal = Pt_Commons_DataTable::countRows($jobs);
 
-        $iTotal = count($allJobs);
-        $pagedJobs = array_slice($allJobs, $sOffset, $sLimit);
+        // Grid columns: Job Type, Reference, Status, Progress, Requested By,
+        // Started At, Ended At, Duration, Actions.
+        $searchColumns = ['jobs.job_type', 'jobs.shipment_code', 'jobs.status', null, 'jobs.requested_by_name'];
+        Pt_Commons_DataTable::applySearch($jobs, $params, $searchColumns);
+        $iFilteredTotal = Pt_Commons_DataTable::countRows($jobs);
+
+        // Started At shows the queue time until a job starts. Ended At falls
+        // back to the last update for a finished job without a completion time.
+        $startedAt = 'COALESCE(jobs.started_at, jobs.requested_on)';
+        $endedAt = "COALESCE(jobs.completed_at, IF(jobs.status IN ('reports generated', 'finalized', 'evaluated', 'completed', 'failed', 'cancelled'), jobs.last_updated_on, NULL))";
+        $orderColumns = ['jobs.job_type', 'jobs.shipment_code', 'jobs.status', null, 'jobs.requested_by_name', $startedAt, $endedAt];
+        $order = Pt_Commons_DataTable::order($params, $orderColumns) ?: [new Zend_Db_Expr("$startedAt DESC")];
+        // The tie-break keeps the paging stable between requests.
+        $order[] = new Zend_Db_Expr("FIELD(jobs.queue_type, 'report_generation', 'scheduled_jobs', 'email_queue')");
+        $order[] = new Zend_Db_Expr('jobs.sort_id DESC');
+        $jobs->order($order);
+        Pt_Commons_DataTable::applyPaging($jobs, $params);
+
+        $rows = $db->fetchAll($jobs);
+        $progressByShipment = [];
+        foreach ($rows as &$row) {
+            if ($row['queue_type'] === 'report_generation') {
+                $shipmentId = $row['shipment_id'];
+                if ($shipmentId !== null) {
+                    $progress = $progressByShipment[$shipmentId] ??= $this->getJobProgress($shipmentId);
+                    $row['progress'] = $progress['participant_reports']['percentage'];
+                    $row['progress_completed'] = $progress['participant_reports']['completed'];
+                    $row['progress_total'] = $progress['participant_reports']['total'];
+                    $row['summary_status'] = $progress['summary_report']['status'];
+                } else {
+                    $row['progress'] = 0;
+                    $row['progress_completed'] = 0;
+                    $row['progress_total'] = 0;
+                    $row['summary_status'] = 'unknown';
+                }
+            } elseif ($row['queue_type'] === 'email_queue') {
+                $row['progress'] = (float) $row['progress'];
+                $row['progress_completed'] = (int) $row['progress_completed'];
+                $row['progress_total'] = (int) $row['progress_total'];
+            }
+            unset($row['sort_id']);
+        }
+        unset($row);
 
         return [
-            'sEcho' => isset($params['sEcho']) ? (int) $params['sEcho'] : 0,
+            'sEcho' => (int) ($params['sEcho'] ?? 0),
             'iTotalRecords' => $iTotal,
-            'iTotalDisplayRecords' => $iTotal,
-            'aaData' => $pagedJobs,
+            'iTotalDisplayRecords' => $iFilteredTotal,
+            'aaData' => $rows,
         ];
     }
 
     /**
-     * Extract shipment reference from job command string
-     * @param string $jobCommand
-     * @return string|null
+     * Report generation jobs in the job tracking grid. The column list is the
+     * same in the three job sources, because UNION ALL matches columns by
+     * position.
      */
-    private function extractShipmentFromJob($jobCommand)
+    private function reportJobsSelect(Zend_Db_Adapter_Abstract $db, string $filterStatus, string $dateFrom, string $dateTo): Zend_Db_Select
     {
-        // Try to extract shipment ID from job command like "send-reports-mail.php -s 123"
-        if (preg_match('/-s\s+(\d+)/', $jobCommand, $matches)) {
-            $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-            $shipment = $db->fetchRow(
-                $db->select()
-                    ->from('shipment', ['shipment_code'])
-                    ->where('shipment_id = ?', $matches[1])
-            );
-            return $shipment['shipment_code'] ?? null;
+        $select = $db->select()
+            ->from(['qrg' => 'queue_report_generation'], [
+                'job_id' => 'qrg.id',
+                'queue_type' => new Zend_Db_Expr("'report_generation'"),
+                'job_type' => new Zend_Db_Expr("'Report Generation'"),
+                'status' => 'qrg.status',
+                'report_type' => 'qrg.report_type',
+                'error_message' => 'qrg.error_message',
+                'started_at' => 'qrg.processing_started_at',
+                'completed_at' => 'qrg.completed_at',
+                'last_heartbeat' => 'qrg.last_heartbeat',
+                'last_updated_on' => 'qrg.last_updated_on',
+                'requested_on' => 'qrg.requested_on',
+                'job' => new Zend_Db_Expr('NULL'),
+                'shipment_id' => 's.shipment_id',
+                'shipment_code' => 's.shipment_code',
+                'requested_by_name' => new Zend_Db_Expr("CONCAT(sa.first_name, ' ', sa.last_name)"),
+                'progress' => new Zend_Db_Expr('NULL'),
+                'progress_completed' => new Zend_Db_Expr('NULL'),
+                'progress_total' => new Zend_Db_Expr('NULL'),
+                'summary_status' => new Zend_Db_Expr('NULL'),
+                'sort_id' => 'qrg.id',
+            ])
+            ->joinLeft(['s' => 'shipment'], 'qrg.shipment_id = s.shipment_id', [])
+            ->joinLeft(['sa' => 'system_admin'], 'qrg.requested_by = sa.admin_id', [])
+            ->where('DATE(COALESCE(qrg.processing_started_at, qrg.requested_on)) >= ?', $dateFrom)
+            ->where('DATE(COALESCE(qrg.processing_started_at, qrg.requested_on)) <= ?', $dateTo);
+
+        if ($filterStatus === 'processing') {
+            $select->where("qrg.status IN ('generating', 'finalizing')");
+        } elseif ($filterStatus === 'completed') {
+            $select->where("qrg.status IN ('evaluated', 'reports generated', 'finalized')");
+        } elseif (!empty($filterStatus)) {
+            $select->where('qrg.status = ?', $filterStatus);
         }
-        return null;
+
+        return $select;
+    }
+
+    /** Scheduled jobs in the job tracking grid, except Send Emails jobs. */
+    private function scheduledJobsSelect(Zend_Db_Adapter_Abstract $db, string $filterJobType, string $filterStatus, string $dateFrom, string $dateTo): Zend_Db_Select
+    {
+        // A job command such as "send-reports-mail.php -s 123" names its shipment.
+        $commandShipmentId = "CAST(REGEXP_SUBSTR(REGEXP_SUBSTR(sj.job, '-s[[:space:]]+[0-9]+'), '[0-9]+') AS UNSIGNED)";
+
+        $select = $db->select()
+            ->from(['sj' => 'scheduled_jobs'], [
+                'job_id' => 'sj.job_id',
+                'queue_type' => new Zend_Db_Expr("'scheduled_jobs'"),
+                'job_type' => new Zend_Db_Expr("CASE
+                    WHEN sj.job LIKE '%evaluate%' THEN 'Evaluation'
+                    WHEN sj.job LIKE '%certificate%' THEN 'Certificate Generation'
+                    WHEN sj.job LIKE '%send-reports-mail%' THEN 'Email Reports'
+                    WHEN sj.job LIKE '%send-emails%' THEN 'Send Emails'
+                    WHEN sj.job LIKE '%generate-tb-forms%' THEN 'TB Forms Generation'
+                    WHEN sj.job LIKE '%bulk-reset-passwords%' THEN 'Bulk Password Reset'
+                    ELSE 'Scheduled Job'
+                END"),
+                'status' => 'sj.status',
+                'report_type' => new Zend_Db_Expr('NULL'),
+                'error_message' => new Zend_Db_Expr('NULL'),
+                'started_at' => 'sj.started_on',
+                'completed_at' => 'sj.completed_on',
+                'last_heartbeat' => new Zend_Db_Expr('NULL'),
+                'last_updated_on' => new Zend_Db_Expr('NULL'),
+                'requested_on' => 'sj.requested_on',
+                'job' => 'sj.job',
+                'shipment_id' => new Zend_Db_Expr('NULL'),
+                'shipment_code' => 'js.shipment_code',
+                'requested_by_name' => new Zend_Db_Expr("CONCAT(sa.first_name, ' ', sa.last_name)"),
+                'progress' => new Zend_Db_Expr('NULL'),
+                'progress_completed' => new Zend_Db_Expr('NULL'),
+                'progress_total' => new Zend_Db_Expr('NULL'),
+                'summary_status' => new Zend_Db_Expr('NULL'),
+                'sort_id' => 'sj.job_id',
+            ])
+            ->joinLeft(['js' => 'shipment'], "js.shipment_id = $commandShipmentId", [])
+            ->joinLeft(['sa' => 'system_admin'], 'sj.requested_by = sa.admin_id', [])
+            ->where("sj.job NOT LIKE '%send-emails%'")
+            ->where('DATE(sj.requested_on) >= ?', $dateFrom)
+            ->where('DATE(sj.requested_on) <= ?', $dateTo);
+
+        $commandByType = [
+            'Evaluation' => '%evaluate%',
+            'Certificate Generation' => '%certificate%',
+            'Email Reports' => '%send-reports-mail%',
+            'TB Forms Generation' => '%generate-tb-forms%',
+            'Bulk Password Reset' => '%bulk-reset-passwords%',
+        ];
+        if (isset($commandByType[$filterJobType])) {
+            $select->where('sj.job LIKE ?', $commandByType[$filterJobType]);
+        }
+        if (!empty($filterStatus)) {
+            $select->where('sj.status = ?', $filterStatus);
+        }
+
+        return $select;
+    }
+
+    /** One job tracking row for each day of queued email in temp_mail. */
+    private function emailDaysSelect(Zend_Db_Adapter_Abstract $db, string $filterStatus, string $dateFrom, string $dateTo): Zend_Db_Select
+    {
+        $total = 'COUNT(*)';
+        $sent = "SUM(tm.status = 'sent')";
+        $pending = "SUM(tm.status IN ('pending', 'picked-to-process'))";
+        $failed = "SUM(tm.status IN ('failed', 'not-sent'))";
+        // A day is pending until its first email goes out, and failed when
+        // none went out and some failed.
+        $status = "CASE
+            WHEN $pending > 0 AND $sent > 0 THEN 'processing'
+            WHEN $pending > 0 THEN 'pending'
+            WHEN $failed > 0 AND $sent = 0 THEN 'failed'
+            ELSE 'completed'
+        END";
+
+        $select = $db->select()
+            ->from(['tm' => 'temp_mail'], [
+                'job_id' => new Zend_Db_Expr("CONCAT('email_', DATE(tm.queued_on))"),
+                'queue_type' => new Zend_Db_Expr("'email_queue'"),
+                'job_type' => new Zend_Db_Expr("'Send Emails'"),
+                'status' => new Zend_Db_Expr($status),
+                'report_type' => new Zend_Db_Expr('NULL'),
+                'error_message' => new Zend_Db_Expr('NULL'),
+                'started_at' => new Zend_Db_Expr('MIN(tm.queued_on)'),
+                'completed_at' => new Zend_Db_Expr('NULL'),
+                'last_heartbeat' => new Zend_Db_Expr('MAX(COALESCE(tm.sent_at, tm.updated_at, tm.queued_on))'),
+                'last_updated_on' => new Zend_Db_Expr('NULL'),
+                'requested_on' => new Zend_Db_Expr('MIN(tm.queued_on)'),
+                'job' => new Zend_Db_Expr('NULL'),
+                'shipment_id' => new Zend_Db_Expr('NULL'),
+                'shipment_code' => new Zend_Db_Expr("DATE_FORMAT(DATE(tm.queued_on), '%b %e, %Y')"),
+                'requested_by_name' => new Zend_Db_Expr("'System'"),
+                'progress' => new Zend_Db_Expr("ROUND($sent * 100 / $total, 1)"),
+                'progress_completed' => new Zend_Db_Expr($sent),
+                'progress_total' => new Zend_Db_Expr($total),
+                'summary_status' => new Zend_Db_Expr("IF($failed > 0, CONCAT($failed, ' failed'), NULL)"),
+                'sort_id' => new Zend_Db_Expr('0'),
+            ])
+            ->where('DATE(tm.queued_on) >= ?', $dateFrom)
+            ->where('DATE(tm.queued_on) <= ?', $dateTo)
+            ->group(new Zend_Db_Expr('DATE(tm.queued_on)'));
+
+        // The filter matches the status the Status column shows for the day.
+        if (!empty($filterStatus)) {
+            $select->having("($status) = ?", $filterStatus);
+        }
+
+        return $select;
     }
 
     /**
