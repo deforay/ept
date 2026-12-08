@@ -13,10 +13,18 @@ set_include_path(implode(PATH_SEPARATOR, [
 
 require_once ROOT_PATH . '/vendor/autoload.php';
 
-// Create application, bootstrap, and run
-$application = new Zend_Application(
-    APPLICATION_ENV,
-    APPLICATION_PATH . '/configs/application.ini'
-);
+// MIGRATE_DB_NAME=<name> points every CLI script at another database on the
+// same server, without editing application.ini. Example:
+//   MIGRATE_DB_NAME=ept-malawi composer migrate
+// It covers heal-schema, the db-tools commands (db-tools.php reads this
+// bootstrap's db resource) and bin/migrate.php.
+$config = APPLICATION_PATH . '/configs/application.ini';
+$dbOverride = getenv('MIGRATE_DB_NAME');
+if (is_string($dbOverride) && $dbOverride !== '') {
+    $config = (new Zend_Config_Ini($config, APPLICATION_ENV))->toArray();
+    $config['resources']['db']['params']['dbname'] = $dbOverride;
+}
+
+$application = new Zend_Application(APPLICATION_ENV, $config);
 
 $application->bootstrap();
