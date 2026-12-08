@@ -72,6 +72,20 @@ final class Pt_Commons_LoggerUtility
             $context[$key] ??= $value;
         }
 
+        // Stamp error-level entries with the short commit of the running code.
+        // An upgrade can land mid-day, so one day's log can hold entries from
+        // two commits. The commit tells which code a file:line belongs to.
+        if (self::isAtLeastError($level)) {
+            try {
+                $commit = Pt_Commons_CommitSha::short();
+            } catch (Throwable) {
+                $commit = null;
+            }
+            if ($commit !== null) {
+                $context['commit'] ??= $commit;
+            }
+        }
+
         // A logging failure (e.g. the day's rotating file not yet writable by
         // this user) must never propagate — many callers log from inside catch
         // blocks specifically so they DON'T crash. Fall back to PHP's own
