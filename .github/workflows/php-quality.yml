@@ -97,5 +97,8 @@ jobs:
       - name: PHP-CS-Fixer (dry-run)
         run: composer cs-check
 
+      - name: Tests
+        run: composer test
+
       - name: Composer Audit
         run: composer audit
