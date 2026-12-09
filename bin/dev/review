@@ -254,11 +254,27 @@ trap 'rm -rf "$SCRATCH"' EXIT
 # reviewer that exits cleanly with nothing on stdout was stopped before it reviewed — some
 # CLIs exit 0 after refusing a command they needed — so that run must not reach the ledger.
 run_pass() {
-    "$REVIEW_AGENT" ${AGENT_ARGS[@]+"${AGENT_ARGS[@]}"} "$1" | tee "$2"
+    # The reviewer's stderr is kept in "$2.err" as well as shown, for the check below.
+    { "$REVIEW_AGENT" ${AGENT_ARGS[@]+"${AGENT_ARGS[@]}"} "$1" 2>&1 1>&3 | tee "$2.err" >&2; } 3>&1 | tee "$2"
     if [ ! -s "$2" ]; then
+        rm -f "$2.err"
         echo "The reviewer exited without printing a review, so nothing was reviewed." >&2
         exit 1
     fi
+    # A reviewer that cannot run commands cannot read the commit. It still prints a verdict
+    # ("could not read the commit") and exits 0, so its output alone looks like a review.
+    # REVIEW_BROKEN_PATTERN matches only the reviewer's own error lines, which start a line.
+    # The commands a reviewer runs (a diff, this script) print the same words, indented or
+    # after other text, so those do not match.
+    # Only stderr is searched, so a finding that quotes the words still counts.
+    local broken="${REVIEW_BROKEN_PATTERN:-$(read_env REVIEW_BROKEN_PATTERN)}"
+    [ -n "$broken" ] || broken='^([0-9][0-9TZ:.-]* +)?ERROR [^ ]+: error=failed to spawn|^Unable to run command:|^warning: .* is unavailable because failed to spawn'
+    if grep -iE "$broken" "$2.err" > /dev/null; then
+        rm -f "$2.err"
+        echo "The reviewer could not run commands, so it could not read the commit and nothing was reviewed." >&2
+        exit 1
+    fi
+    rm -f "$2.err"
 }
 
 FINDINGS="$SCRATCH/findings"
