@@ -1,9 +1,9 @@
 # Data model and core dictionary
 
-This reference describes core ePT 7.6.21 entities and selected business fields.
+This reference describes core ePT 7.7.9 entities and selected business fields.
 It is not a complete physical schema or a field dictionary for every scheme.
-The [physical column reference](physical-schema.md) records all 1,156 columns from a
-reference database at this version, including types, defaults and nullability.
+The [physical column reference](physical-schema.md) records all 1,184 columns of the
+schema at this version, including types, defaults and nullability.
 
 ## Logical relationships
 
@@ -42,7 +42,7 @@ joins, not a guarantee that every relationship has a database foreign-key constr
 | `system_config` | System settings and version metadata | Includes the applied application version |
 | `scheduled_jobs` | Background job queue | Tracks queued processing |
 | `temp_mail` | Outbound email queue | Tracks message processing |
-| `audit_log` | Recorded application activity | Holds actor and event information |
+| `audit_log` | Recorded application activity | Holds actor, on-behalf-of, entity, details and request information (entity and request columns since 7.7.3) |
 | `user_login_history` | Login activity | Supports account and session review |
 
 ## Core field dictionary
@@ -69,7 +69,7 @@ for a deployed database require a schema export from that database.
 | `shipment_participant_map.documentation_score` | Decimal | Documentation component | Separate from sample-result scoring |
 | `shipment_participant_map.is_excluded` | `yes` / `no`, nullable | Exclusion flag | Requires interpretation with the evaluation outcome |
 | `shipment_participant_map.attributes` | JSON | Response-level supporting fields | Keys differ by scheme |
-| `shipment_participant_map.started_at` | Datetime, nullable | Recorded start of supported submission flow | Added in migration 7.6.21 |
+| `shipment_participant_map.started_at` | Datetime, nullable | Recorded start of supported submission flow | Set at the first save and never overwritten |
 | `shipment_participant_map.late_submit_status` | Tiny integer, default 0 | Late-submission history flag | Can remain 1 after approval |
 
 Legacy or unevaluated rows can contain other initial values, including a seed default
