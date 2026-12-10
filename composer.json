@@ -69,6 +69,7 @@
         "cs-check": "@php vendor/bin/php-cs-fixer fix --dry-run --diff",
         "cs-fix": "@php vendor/bin/php-cs-fixer fix",
         "test": [
+            "@php tests/commit-sha.php",
             "@php tests/datatable.php",
             "@php tests/schema-healing.php"
         ],
