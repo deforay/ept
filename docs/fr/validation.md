@@ -1,6 +1,6 @@
 # Dossier de validation
 
-Ce référentiel propose une base d'acceptation pour ePT 7.6.21.
+Ce référentiel propose une base d'acceptation pour ePT 7.7.9.
 Il contient des définitions de tests et un format de preuve.
 Il ne consigne ni tests exécutés ni approbation du programme.
 
@@ -11,6 +11,10 @@ Il ne consigne ni tests exécutés ni approbation du programme.
 | `test-harness/bin/workbook` | Matrice des interprétations acceptées au Vietnam | Comportement d'algorithme sélectionné, sans base de données ni génération de rapports |
 | `test-harness/bin/dts` | Cas DTS du Vietnam et de l'algorithme actualisé à trois tests | Variantes sélectionnées, pas toutes les configurations nationales |
 | `test-harness/bin/custom-test` | Évaluation qualitative des tests personnalisés | Programme personnalisé existant sélectionné |
+| `test-harness/bin/algorithms` | Règles des algorithmes DTS de `Pt_Evaluation_Dts_Algorithm`, avec avertissements et actions correctives | Combinaisons attendues dans `test-harness/expectations/`, sans base de données |
+| `test-harness/bin/pdf-html` | HTML rendu dans les PDF de rapport par `Pt_Reports_BasePdf` | Motifs bloqués et autorisés seulement, pas le contenu des rapports |
+| `test-harness/bin/reports` | PDF de rapport avant et après une modification du code, pour des expéditions nommées | Montre les différences, pas l'exactitude de l'une ou l'autre version |
+| `composer test` | Contrôles de régression de `tests/` : SHA de commit, DataTable et réparation du schéma | Composants sélectionnés seulement |
 | `composer phpstan` | Analyse statique | Ne prouve pas l'exactitude du processus ou de la notation |
 | `composer cs-check` | Contrôle du style de code | Ne constitue pas une validation fonctionnelle |
 

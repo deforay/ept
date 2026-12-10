@@ -1,6 +1,6 @@
 # Inventaire des logiciels et licences
 
-Cet inventaire consigne les métadonnées de licence du code ePT 7.6.21 au 17 septembre 2026.
+Cet inventaire consigne les métadonnées de licence du code ePT 7.7.9 au 10 décembre 2026.
 Il décrit les paquets verrouillés. Il ne résulte pas d'une inspection des logiciels installés sur un serveur.
 
 ## Application et environnement d'exécution {#application-and-runtime}
@@ -25,7 +25,7 @@ Source : `composer.lock`. Les expressions de licence reproduisent les métadonn�
 | dflydev/dot-access-data | v3.0.3 | MIT | Exécution |
 | doctrine/lexer | 3.0.3 | MIT | Exécution |
 | dragonmantank/cron-expression | v3.6.1 | MIT | Exécution |
-| egulias/email-validator | 4.0.4 | MIT | Exécution |
+| egulias/email-validator | 4.0.5 | MIT | Exécution |
 | gregwar/captcha | v2.1.1 | MIT | Exécution |
 | laravel/serializable-closure | v2.1.0 | MIT | Exécution |
 | league/commonmark | 2.10.7 | BSD-3-Clause | Exécution |
@@ -39,7 +39,6 @@ Source : `composer.lock`. Les expressions de licence reproduisent les métadonn�
 | mpdf/psr-http-message-shim | v2.0.1 | MIT | Exécution |
 | mpdf/psr-log-aware-trait | v3.0.0 | MIT | Exécution |
 | myclabs/deep-copy | 1.14.0 | MIT | Exécution |
-| myclabs/php-enum | 1.8.5 | MIT | Exécution |
 | nette/schema | v1.4.0 | BSD-3-Clause, GPL-2.0-only, GPL-3.0-only | Exécution |
 | nette/utils | v4.1.6 | BSD-3-Clause, GPL-2.0-only, GPL-3.0-only | Exécution |
 | paragonie/random_compat | v9.99.100 | MIT | Exécution |
@@ -54,7 +53,7 @@ Source : `composer.lock`. Les expressions de licence reproduisent les métadonn�
 | psr/simple-cache | 3.0.0 | MIT | Exécution |
 | setasign/fpdf | 1.9.0 | MIT | Exécution |
 | setasign/fpdi | v2.6.9 | MIT | Exécution |
-| shardj/zf1-future | 1.26.0 | BSD-3-Clause | Exécution |
+| shardj/zf1-future | 1.28.0 | BSD-3-Clause | Exécution |
 | symfony/config | v8.1.11 | MIT | Exécution |
 | symfony/console | v8.1.11 | MIT | Exécution |
 | symfony/dependency-injection | v8.1.11 | MIT | Exécution |
@@ -64,8 +63,8 @@ Source : `composer.lock`. Les expressions de licence reproduisent les métadonn�
 | symfony/filesystem | v8.1.11 | MIT | Exécution |
 | symfony/finder | v8.1.11 | MIT | Exécution |
 | symfony/lock | v8.1.11 | MIT | Exécution |
-| symfony/mailer | v8.1.10 | MIT | Exécution |
-| symfony/mime | v8.1.10 | MIT | Exécution |
+| symfony/mailer | v8.1.12 | MIT | Exécution |
+| symfony/mime | v8.1.12 | MIT | Exécution |
 | symfony/polyfill-ctype | v1.37.0 | MIT | Exécution |
 | symfony/polyfill-deepclone | v1.43.2 | MIT | Exécution |
 | symfony/polyfill-intl-grapheme | v1.43.3 | MIT | Exécution |

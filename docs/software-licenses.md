@@ -1,6 +1,6 @@
 # Software and license inventory
 
-This inventory records license metadata in the ePT 7.6.21 checkout on 17 September 2026.
+This inventory records license metadata in the ePT 7.7.9 checkout on 10 December 2026.
 It describes locked packages, not an inspection of installed software on a server.
 
 ## Application and runtime
@@ -25,7 +25,7 @@ Source: `composer.lock`. License expressions are reproduced from package metadat
 | dflydev/dot-access-data | v3.0.3 | MIT | Runtime |
 | doctrine/lexer | 3.0.3 | MIT | Runtime |
 | dragonmantank/cron-expression | v3.6.1 | MIT | Runtime |
-| egulias/email-validator | 4.0.4 | MIT | Runtime |
+| egulias/email-validator | 4.0.5 | MIT | Runtime |
 | gregwar/captcha | v2.1.1 | MIT | Runtime |
 | laravel/serializable-closure | v2.1.0 | MIT | Runtime |
 | league/commonmark | 2.10.7 | BSD-3-Clause | Runtime |
@@ -39,7 +39,6 @@ Source: `composer.lock`. License expressions are reproduced from package metadat
 | mpdf/psr-http-message-shim | v2.0.1 | MIT | Runtime |
 | mpdf/psr-log-aware-trait | v3.0.0 | MIT | Runtime |
 | myclabs/deep-copy | 1.14.0 | MIT | Runtime |
-| myclabs/php-enum | 1.8.5 | MIT | Runtime |
 | nette/schema | v1.4.0 | BSD-3-Clause, GPL-2.0-only, GPL-3.0-only | Runtime |
 | nette/utils | v4.1.6 | BSD-3-Clause, GPL-2.0-only, GPL-3.0-only | Runtime |
 | paragonie/random_compat | v9.99.100 | MIT | Runtime |
@@ -54,7 +53,7 @@ Source: `composer.lock`. License expressions are reproduced from package metadat
 | psr/simple-cache | 3.0.0 | MIT | Runtime |
 | setasign/fpdf | 1.9.0 | MIT | Runtime |
 | setasign/fpdi | v2.6.9 | MIT | Runtime |
-| shardj/zf1-future | 1.26.0 | BSD-3-Clause | Runtime |
+| shardj/zf1-future | 1.28.0 | BSD-3-Clause | Runtime |
 | symfony/config | v8.1.11 | MIT | Runtime |
 | symfony/console | v8.1.11 | MIT | Runtime |
 | symfony/dependency-injection | v8.1.11 | MIT | Runtime |
@@ -64,8 +63,8 @@ Source: `composer.lock`. License expressions are reproduced from package metadat
 | symfony/filesystem | v8.1.11 | MIT | Runtime |
 | symfony/finder | v8.1.11 | MIT | Runtime |
 | symfony/lock | v8.1.11 | MIT | Runtime |
-| symfony/mailer | v8.1.10 | MIT | Runtime |
-| symfony/mime | v8.1.10 | MIT | Runtime |
+| symfony/mailer | v8.1.12 | MIT | Runtime |
+| symfony/mime | v8.1.12 | MIT | Runtime |
 | symfony/polyfill-ctype | v1.37.0 | MIT | Runtime |
 | symfony/polyfill-deepclone | v1.43.2 | MIT | Runtime |
 | symfony/polyfill-intl-grapheme | v1.43.3 | MIT | Runtime |
