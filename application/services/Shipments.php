@@ -4649,11 +4649,14 @@ class Application_Service_Shipments
         }
         // The exact sum, as the evaluations compare it: 79.6 does not pass a mark of 80.
         $grandTotal = (float) $shipmentScore + (float) $docScore;
+        $finalResult = $grandTotal < $this->overridePassMark((int) ($params['smid'] ?? 0)) ? 2 : 1;
         return [
             'shipment_score' => $shipmentScore,
             'documentation_score' => $docScore,
-            'final_result' => $grandTotal < $this->overridePassMark((int) ($params['smid'] ?? 0)) ? 2 : 1,
-            'failure_reason' => json_encode($kept),
+            'final_result' => $finalResult,
+            // A passing override clears the findings, so the report does not list
+            // reasons for a fail it no longer shows. The server clears them even if the page does not.
+            'failure_reason' => json_encode($finalResult === 1 ? [] : $kept),
         ];
     }
 
@@ -4672,7 +4675,7 @@ class Application_Service_Shipments
      * passPercentage for a built-in scheme, or the custom test's own passingScore,
      * as their evaluations use. 100 when none is set.
      */
-    private function overridePassMark(int $mapId): float
+    public function overridePassMark(int $mapId): float
     {
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
         $scheme = $db->fetchRow(

@@ -8,7 +8,7 @@
  *
  * Include it inside the response form:
  *   echo $this->partial('common/admin-evaluation-panel.phtml', [
- *       'scheme' => 'dts',                       // reads <scheme>.passPercentage
+ *       'scheme' => 'dts',
  *       'viewOnly' => $viewOnly,                 // values as text, no inputs
  *       'shipment' => $this->shipment,           // shipment_participant_map row
  *       'evalComments' => $this->evaluateData['evalComments'],
@@ -24,10 +24,8 @@ $show = $overrideOn ? '' : 'display: none;';
 $showReadOnly = $overrideOn ? 'display: none;' : '';
 $shipmentScore = (float) ($shipment['shipment_score'] ?? 0);
 $documentationScore = (float) ($shipment['documentation_score'] ?? 0);
-// Custom tests set their own pass marks, so they show none here.
-$passMark = in_array($this->scheme ?? '', ['dts', 'vl', 'eid', 'tb', 'recency', 'covid19'], true)
-    ? Pt_Commons_SchemeConfig::get($this->scheme . '.passPercentage')
-    : null;
+// The mark a manual override is checked against. Custom tests use their own passingScore.
+$passMark = (new Application_Service_Shipments())->overridePassMark((int) ($shipment['map_id'] ?? 0));
 // final_result: 1 Pass, 2 Fail, 3 Excluded, 4 Not Evaluated. The label is the
 // instance's own name for the result in r_results, since countries word it
 // differently (Pass or Satisfactory, for example).
@@ -339,7 +337,7 @@ $selected = static fn ($field, $value) => (($shipment[$field] ?? '') === $value)
 
 <input type="hidden" name="reqAccessFrom" value="admin" id="reqAccessFrom" />
 
-<div class="eval-panel">
+<div class="eval-panel" data-pass-mark="<?= $this->escape((string) $passMark); ?>">
     <h3 class="eval-panel-title"><?= $this->htmlTranslate('Evaluation result'); ?></h3>
     <div class="eval-summary">
         <?php if ($resultBadge !== null) { ?>
@@ -366,9 +364,7 @@ $selected = static fn ($field, $value) => (($shipment[$field] ?? '') === $value)
         <div class="eval-score scoreReadOnlyRow" style="<?= $showReadOnly; ?>">
             <span class="eval-score-label"><?= $this->htmlTranslate('Total score'); ?></span>
             <span class="eval-score-value"><?= $this->escape((string) round($shipmentScore + $documentationScore, 2)); ?></span>
-            <?php if ($passMark !== null && $passMark !== '') { ?>
-                <span class="eval-score-note"><?= sprintf($this->htmlTranslate('Pass mark %s'), $this->escape((string) $passMark)); ?></span>
-            <?php } ?>
+            <span class="eval-score-note"><?= sprintf($this->htmlTranslate('Pass mark %s'), $this->escape((string) $passMark)); ?></span>
         </div>
         <div class="eval-score scoreReadOnlyRow" style="<?= $showReadOnly; ?>">
             <span class="eval-score-label"><?= $this->htmlTranslate('Shipment Score'); ?></span>
@@ -512,5 +508,47 @@ $selected = static fn ($field, $value) => (($shipment[$field] ?? '') === $value)
             $('.manualOverrideRow').toggle(on);
             $('.scoreReadOnlyRow').toggle(!on);
         });
+
+        // A passing override drops every finding, as the save does (manualOverrideFields()).
+        var passMark = parseFloat($('[data-pass-mark]').first().data('pass-mark'));
+        function overrideScoresPass() {
+            var total = (parseFloat($('#shipmentScore').val()) || 0) + (parseFloat($('#documentationScore').val()) || 0);
+            return !isNaN(passMark) && total >= passMark;
+        }
+        $('#shipmentScore, #documentationScore').on('input change', function () {
+            if (overrideScoresPass()) {
+                $('input[name="manualCorrective[]"]').prop('checked', false);
+            }
+        });
+
+        // Ask before a passing override removes the findings from the report.
+        // false when the admin cancels.
+        function confirmClearedFindings() {
+            if ($('#manualOverride').val() !== 'yes' || !overrideScoresPass()
+                || $('input[name="manualCorrective[]"]').length === 0) {
+                return true;
+            }
+            return confirm('<?= $this->jsTranslate("Saving removes the findings and corrective actions from this participant's report. You can explain the override in Evaluation Comment or Optional Extra Comments."); ?>');
+        }
+        var form = $('#manualOverride').closest('form');
+        if (form.length) {
+            // Pages that submit natively (custom tests, through onsubmit).
+            form.on('submit', function (event) {
+                if (!confirmClearedFindings()) {
+                    event.preventDefault();
+                }
+            });
+            // Pages whose validateNow() calls form.submit(), which fires no submit event.
+            var nativeSubmit = form[0].submit;
+            form[0].submit = function () {
+                if (!confirmClearedFindings()) {
+                    if ($.unblockUI) {
+                        $.unblockUI();
+                    }
+                    return;
+                }
+                nativeSubmit.call(this);
+            };
+        }
     });
 </script>
