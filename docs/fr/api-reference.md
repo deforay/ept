@@ -1,6 +1,6 @@
 # Inventaire des routes API
 
-Cet inventaire décrit les contrôleurs présents dans ePT 7.6.21.
+Cet inventaire décrit les contrôleurs présents dans ePT 7.7.9.
 Il identifie les points d'entrée d'intégration. Il ne constitue ni un contrat client complet ni une évaluation de sécurité.
 Les routes Zend par défaut utilisent `/api/{controller}/{action}`.
 
@@ -13,7 +13,7 @@ Les routes Zend par défaut utilisent `/api/{controller}/{action}`.
 | Paramètres de lecture | Les contrôleurs appellent généralement `getAllParams()` |
 | Données d'écriture | Les contrôleurs décodent généralement `php://input` en JSON |
 | Résultats applicatifs | De nombreuses réponses JSON incluent `status`, `message` et parfois `data` |
-| Valeurs d'échec | Incluent `fail` et `auth-fail`, selon le service |
+| Valeurs d'échec | Incluent `fail`, `auth-fail` et `version-failed`, selon le service |
 | Téléchargements | Les actions de téléchargement des rapports rendent des vues et ne renvoient pas toujours uniquement du JSON |
 
 Le statut HTTP ne suffit pas à établir la réussite applicative.
@@ -29,7 +29,7 @@ Les entrées ci-dessous décrivent l'analyse par le contrôleur, pas des restric
 | `/api/login/change-password` | JSON en POST | Modifier le mot de passe d'un gestionnaire de données |
 | `/api/login/forget-password` | JSON en POST | Demander la récupération du mot de passe |
 | `/api/login/login-details` | Paramètres de requête | Obtenir les informations de connexion |
-| `/api/init/get` | Paramètres de requête | Obtenir les listes de référence |
+| `/api/init/get` | Paramètres de requête | Obtenir les listes de référence pour les laboratoires actifs du jeton |
 
 Exemple de corps de connexion avec des identifiants fictifs :
 
@@ -58,7 +58,9 @@ Le délai d'inactivité web ne correspond pas à la durée de validité du jeton
 | `/api/shipments/save-custom-tests` | Corps JSON | Soumettre les réponses des tests personnalisés |
 
 Le service partagé d'enregistrement des réponses attend un `authToken` et une collection `data`.
-Les enregistrements incluent `schemeType`, `shipmentId`, `participantId` et les champs propres au programme.
+Les enregistrements incluent `schemeType`, `shipmentId`, `participantId`, `mapId` et les champs propres au programme.
+Le gestionnaire de données du jeton doit gérer le laboratoire, `mapId` doit être la ligne de ce laboratoire pour l'expédition,
+et un gestionnaire en lecture seule ne peut pas enregistrer (`Application_Service_ApiServices::saveShipmentDetailsFromAPI()`).
 Les valeurs de sélection incluent `dts`, `vl`, `eid` et `custom-tests`.
 Cette dernière est une valeur de sélection API, distincte du libellé `generic` utilisé ailleurs.
 
@@ -84,7 +86,9 @@ Les schémas complets des corps de requête et les cas de rejet nécessitent une
 ## Limites des intégrations {#integration-boundaries}
 
 La méthode examinée du service aggregated-insights ne vérifie pas `authToken`.
-Les actions de téléchargement utilisent une gestion distincte des liens.
+Les actions de téléchargement utilisent une gestion distincte des liens : le lien doit appartenir à un gestionnaire de données
+qui gère le laboratoire, et l'expédition doit être finalisée. Sinon, l'action renvoie
+du JSON avec `status` `fail` (`ParticipantController::fetchReportMapForDownload()`).
 Affirmer que toutes les routes API exigent la même authentification n'est pas justifié.
 
 Cet inventaire ne contient pas d'actions dédiées aux réponses TB, recency ou COVID-19.
