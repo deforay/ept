@@ -16,7 +16,6 @@ class CommonController extends Zend_Controller_Action
             ->addActionContext('get-shipments-by-scheme', 'html')
             ->addActionContext('get-shipments-by-date', 'html')
             ->addActionContext('get-options-by-value', 'html')
-            ->addActionContext('get-finalised-shipments-by-scheme', 'html')
             ->addActionContext('testkit-list', 'html')
             ->addActionContext('update-report-download-datetime', 'html')
             ->addActionContext('get-corrective-actions', 'html')
@@ -255,19 +254,6 @@ class CommonController extends Zend_Controller_Action
         }
     }
 
-    public function getFinalisedShipmentsBySchemeAction()
-    {
-        /** @var Zend_Controller_Request_Http $request */
-        $request = $this->getRequest();
-        if ($request->isPost()) {
-            $schemeType = $this->_getParam('schemeType');
-            $startDate = $this->_getParam('startDate');
-            $endDate = $this->_getParam('endDate');
-            $reportService = new Application_Service_Reports();
-            $response = $reportService->getFinalisedShipmentsByScheme($schemeType, $startDate, $endDate);
-            $this->view->shipmentList = $response;
-        }
-    }
     public function testkitListAction()
     {
         $this->_helper->layout()->disableLayout();
