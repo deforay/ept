@@ -1,15 +1,15 @@
 # Référentiel des colonnes physiques
 
-Cet instantané consigne les métadonnées du schéma d'une base de référence au 17 septembre 2026.
-La version applicative enregistrée est 7.6.21. Le serveur de base indique MySQL 8.4.11.
-Il contient 108 tables et 1 156 colonnes. Aucune donnée de participant, de compte ou de réponse n'est incluse.
+Ce référentiel décrit le schéma d'ePT 7.7.9. Il part d'un instantané d'une base de référence
+au 17 septembre 2026 (MySQL 8.4.11), auquel s'ajoutent les modifications de tables et de colonnes des migrations 7.6.22 à 7.7.9.
+Il contient 108 tables et 1 184 colonnes. Aucune donnée de participant, de compte ou de réponse n'est incluse.
 
 Il s'agit d'un inventaire de colonnes, pas de DDL exécutable.
 Il omet les définitions complètes des index, les noms de contraintes, les collations, les déclencheurs, les routines et les événements.
 Un export du schéma seul reste nécessaire pour remettre un schéma physique complet.
 
-Source : requêtes en lecture seule sur `information_schema.COLUMNS`, `TABLES` et `KEY_COLUMN_USAGE`.
-La version provient de `system_config.app_version`.
+Source : requêtes en lecture seule sur `information_schema.COLUMNS`, `TABLES` et `KEY_COLUMN_USAGE`,
+puis le DDL de `database/migrations/` de 7.6.22 à 7.7.9. La version de l'instantané provenait de `system_config.app_version`.
 Les significations métier figurent dans le [dictionnaire principal](data-model.md).
 
 Les installations peuvent différer selon leur historique de migration ou leurs extensions locales.
@@ -31,25 +31,26 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | --- | ---: |
 | [announcements](#announcements) | 5 |
 | [announcements_notification](#announcements_notification) | 6 |
-| [audit_log](#audit_log) | 9 |
+| [audit_log](#audit_log) | 19 |
 | [certificate_batches](#certificate_batches) | 15 |
-| [certificate_templates](#certificate_templates) | 8 |
+| [certificate_templates](#certificate_templates) | 10 |
 | [contact_us](#contact_us) | 14 |
 | [countries](#countries) | 5 |
 | [covid19_identified_genes](#covid19_identified_genes) | 7 |
 | [covid19_recommended_test_types](#covid19_recommended_test_types) | 2 |
 | [custom_page_content](#custom_page_content) | 6 |
-| [data_manager](#data_manager) | 42 |
+| [data_manager](#data_manager) | 44 |
 | [distributions](#distributions) | 8 |
 | [dts_recommended_testkits](#dts_recommended_testkits) | 3 |
 | [dts_shipment_corrective_action_map](#dts_shipment_corrective_action_map) | 4 |
-| [email_participants](#email_participants) | 7 |
+| [email_participants](#email_participants) | 17 |
+| [enrollment_list_archive](#enrollment_list_archive) | 4 |
 | [enrollments](#enrollments) | 6 |
 | [generic_recommended_test_types](#generic_recommended_test_types) | 2 |
 | [global_config](#global_config) | 3 |
 | [home_banner](#home_banner) | 2 |
 | [home_sections](#home_sections) | 11 |
-| [mail_template](#mail_template) | 9 |
+| [mail_template](#mail_template) | 10 |
 | [notify](#notify) | 6 |
 | [participant](#participant) | 48 |
 | [participant_enrolled_programs_map](#participant_enrolled_programs_map) | 2 |
@@ -70,7 +71,6 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | [r_covid19_gene_types](#r_covid19_gene_types) | 6 |
 | [r_dbs_eia](#r_dbs_eia) | 2 |
 | [r_dbs_wb](#r_dbs_wb) | 2 |
-| [r_dts_corrective_actions](#r_dts_corrective_actions) | 3 |
 | [r_eid_detection_assay](#r_eid_detection_assay) | 4 |
 | [r_eid_extraction_assay](#r_eid_extraction_assay) | 4 |
 | [r_enrolled_programs](#r_enrolled_programs) | 2 |
@@ -79,7 +79,7 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | [r_modes_of_receipt](#r_modes_of_receipt) | 2 |
 | [r_network_tiers](#r_network_tiers) | 2 |
 | [r_participant_affiliates](#r_participant_affiliates) | 2 |
-| [r_participant_feedback_form](#r_participant_feedback_form) | 8 |
+| [r_participant_feedback_form](#r_participant_feedback_form) | 9 |
 | [r_participant_feedback_form_files_map](#r_participant_feedback_form_files_map) | 8 |
 | [r_participant_feedback_form_question_map](#r_participant_feedback_form_question_map) | 7 |
 | [r_possibleresult](#r_possibleresult) | 17 |
@@ -133,7 +133,7 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | [system_config](#system_config) | 3 |
 | [system_metadata](#system_metadata) | 2 |
 | [tb_instruments](#tb_instruments) | 10 |
-| [temp_mail](#temp_mail) | 17 |
+| [temp_mail](#temp_mail) | 18 |
 | [track_api_requests](#track_api_requests) | 12 |
 | [track_report_downloaded_history](#track_report_downloaded_history) | 5 |
 | [user_login_history](#user_login_history) | 10 |
@@ -167,11 +167,21 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | `statement` | `text` | YES | NULL |  |  |
 | `created_by` | `varchar(256)` | YES | NULL | MUL |  |
 | `created_by_role` | `varchar(32)` | YES | NULL |  |  |
+| `actor_id` | `int` | YES | NULL |  |  |
+| `on_behalf_of` | `varchar(256)` | YES | NULL | MUL |  |
 | `created_on` | `datetime` | NO | CURRENT_TIMESTAMP | MUL | DEFAULT_GENERATED |
 | `type` | `varchar(256)` | YES | NULL | MUL |  |
+| `entity_type` | `varchar(32)` | YES | NULL | MUL |  |
+| `entity_id` | `varchar(64)` | YES | NULL |  |  |
+| `entity_label` | `varchar(255)` | YES | NULL |  |  |
+| `details` | `json` | YES | NULL |  |  |
+| `important` | `tinyint(1)` | NO | 0 | MUL |  |
 | `ip_address` | `varchar(64)` | YES | NULL |  |  |
 | `user_agent` | `varchar(512)` | YES | NULL |  |  |
 | `session_hash` | `varchar(16)` | YES | NULL | MUL |  |
+| `request_id` | `char(16)` | YES | NULL | MUL |  |
+| `route` | `varchar(255)` | YES | NULL |  |  |
+| `channel` | `varchar(16)` | YES | NULL |  |  |
 
 ## certificate_batches {#certificate_batches}
 
@@ -180,7 +190,7 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | `batch_id` | `int` | NO | NULL | PRI | auto_increment |
 | `batch_name` | `varchar(100)` | NO | NULL |  |  |
 | `shipment_ids` | `text` | NO | NULL |  |  |
-| `status` | `enum('pending','generating','generated','approved','distributed','failed')` | YES | pending | MUL |  |
+| `status` | `enum('pending','generating','generated','approved','distributing','distributed','failed','cancelled','rejected')` | YES | pending | MUL |  |
 | `download_url` | `varchar(500)` | YES | NULL |  |  |
 | `folder_path` | `varchar(500)` | YES | NULL |  |  |
 | `excellence_count` | `int` | YES | 0 |  |  |
@@ -201,8 +211,10 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | `scheme_type` | `varchar(256)` | YES | NULL |  |  |
 | `participation_certificate` | `varchar(256)` | YES | NULL |  |  |
 | `p_detected_fields` | `text` | YES | NULL |  |  |
+| `p_layout` | `text` | YES | NULL |  |  |
 | `excellence_certificate` | `varchar(256)` | YES | NULL |  |  |
 | `e_detected_fields` | `text` | YES | NULL |  |  |
+| `e_layout` | `text` | YES | NULL |  |  |
 | `created_by` | `varchar(256)` | YES | NULL |  |  |
 | `updated_on` | `datetime` | NO | CURRENT_TIMESTAMP |  | DEFAULT_GENERATED |
 
@@ -278,7 +290,7 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | `dm_id` | `int` | NO | NULL | PRI | auto_increment |
 | `participant_ulid` | `mediumtext` | YES | NULL |  |  |
 | `primary_email` | `varchar(255)` | NO | NULL | UNI |  |
-| `primary_email_status` | `enum('unknown','valid','invalid_syntax','invalid_domain','hard_bounce')` | NO | unknown |  |  |
+| `primary_email_status` | `enum('unknown','valid','invalid_syntax','invalid_domain','hard_bounce','login_only')` | NO | unknown |  |  |
 | `password` | `text` | YES | NULL |  |  |
 | `password_reset_token` | `char(64)` | YES | NULL | UNI |  |
 | `password_reset_expires_at` | `datetime` | YES | NULL |  |  |
@@ -289,7 +301,7 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | `last_name` | `varchar(255)` | YES | NULL |  |  |
 | `phone` | `varchar(255)` | YES | NULL |  |  |
 | `secondary_email` | `varchar(255)` | YES | NULL |  |  |
-| `secondary_email_status` | `enum('unknown','valid','invalid_syntax','invalid_domain','hard_bounce')` | NO | unknown |  |  |
+| `secondary_email_status` | `enum('unknown','valid','invalid_syntax','invalid_domain','hard_bounce','login_only')` | NO | unknown |  |  |
 | `email_status_checked_at` | `datetime` | YES | NULL | MUL |  |
 | `last_bounce_at` | `datetime` | YES | NULL |  |  |
 | `last_bounce_reason` | `varchar(500)` | YES | NULL |  |  |
@@ -303,7 +315,7 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | `qc_access` | `varchar(255)` | YES | NULL |  |  |
 | `enable_adding_test_response_date` | `varchar(255)` | YES | NULL |  |  |
 | `enable_choosing_mode_of_receipt` | `varchar(255)` | YES | NULL |  |  |
-| `view_only_access` | `varchar(255)` | YES | NULL |  |  |
+| `view_only_access` | `varchar(255)` | YES | no |  |  |
 | `status` | `varchar(255)` | NO | inactive |  |  |
 | `created_on` | `datetime` | YES | NULL |  |  |
 | `created_by` | `varchar(255)` | YES | NULL |  |  |
@@ -315,6 +327,8 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | `api_token_generated_datetime` | `datetime` | YES | NULL |  |  |
 | `download_link` | `varchar(255)` | YES | NULL |  |  |
 | `new_email` | `varchar(255)` | YES | NULL |  |  |
+| `email_change_token_hash` | `char(64)` | YES | NULL | UNI |  |
+| `email_change_expires_at` | `datetime` | YES | NULL |  |  |
 | `last_date_for_email_reset` | `date` | YES | NULL |  |  |
 | `language` | `varchar(256)` | YES | en_US |  |  |
 
@@ -343,7 +357,7 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 
 | Colonne | Type SQL | Nullable | Valeur par défaut | Clé | Attributs supplémentaires |
 | --- | --- | --- | --- | --- | --- |
-| `shipment_map_id` | `int` | NO | NULL |  |  |
+| `shipment_map_id` | `int` | NO | NULL | MUL |  |
 | `corrective_action_id` | `int` | NO | NULL |  |  |
 | `action_taken` | `text` | YES | NULL |  |  |
 | `action_date` | `date` | YES | NULL |  |  |
@@ -356,9 +370,28 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | `subject` | `varchar(256)` | NO | NULL |  |  |
 | `content` | `text` | YES | NULL |  |  |
 | `receivers` | `text` | YES | NULL |  |  |
+| `manager_delivery` | `varchar(16)` | NO | combined |  |  |
+| `lab_filter` | `varchar(16)` | NO | all |  |  |
+| `cc_data_managers` | `tinyint(1)` | NO | 0 |  |  |
 | `shipment_code` | `varchar(256)` | YES | NULL |  |  |
+| `status` | `varchar(16)` | NO | queued | MUL |  |
+| `scheduled_at` | `datetime` | YES | NULL |  |  |
+| `dispatched_at` | `datetime` | YES | NULL |  |  |
+| `queued_count` | `int` | YES | NULL |  |  |
+| `failure_reason` | `text` | YES | NULL |  |  |
 | `date_initiated` | `datetime` | YES | CURRENT_TIMESTAMP |  | DEFAULT_GENERATED |
 | `initiated_by` | `varchar(256)` | YES | NULL |  |  |
+| `updated_by` | `varchar(256)` | YES | NULL |  |  |
+| `updated_at` | `datetime` | YES | NULL |  |  |
+
+## enrollment_list_archive {#enrollment_list_archive}
+
+| Colonne | Type SQL | Nullable | Valeur par défaut | Clé | Attributs supplémentaires |
+| --- | --- | --- | --- | --- | --- |
+| `scheme_id` | `varchar(32)` | NO | NULL | PRI |  |
+| `list_name` | `varchar(128)` | NO | NULL | PRI |  |
+| `archived_on` | `datetime` | NO | CURRENT_TIMESTAMP |  | DEFAULT_GENERATED |
+| `archived_by` | `int` | YES | NULL |  |  |
 
 ## enrollments {#enrollments}
 
@@ -366,7 +399,7 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | --- | --- | --- | --- | --- | --- |
 | `enrollment_id` | `varchar(64)` | NO | NULL |  |  |
 | `list_name` | `varchar(128)` | NO | default | PRI |  |
-| `scheme_id` | `varchar(32)` | NO | NULL |  |  |
+| `scheme_id` | `varchar(32)` | NO | NULL | PRI |  |
 | `participant_id` | `int` | NO | NULL | PRI |  |
 | `enrolled_on` | `datetime` | YES | CURRENT_TIMESTAMP |  | DEFAULT_GENERATED |
 | `status` | `varchar(255)` | NO | NULL |  |  |
@@ -415,6 +448,7 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | --- | --- | --- | --- | --- | --- |
 | `mail_temp_id` | `int` | NO | NULL | PRI | auto_increment |
 | `mail_purpose` | `varchar(255)` | NO | NULL |  |  |
+| `audience` | `varchar(16)` | NO | participant |  |  |
 | `from_name` | `varchar(255)` | YES | NULL |  |  |
 | `mail_from` | `varchar(255)` | YES | NULL |  |  |
 | `mail_cc` | `varchar(255)` | YES | NULL |  |  |
@@ -471,9 +505,9 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | `mobile` | `varchar(45)` | YES | NULL |  |  |
 | `phone` | `varchar(45)` | YES | NULL |  |  |
 | `email` | `varchar(255)` | YES | NULL |  |  |
-| `email_status` | `enum('unknown','valid','invalid_syntax','invalid_domain','hard_bounce')` | NO | unknown |  |  |
+| `email_status` | `enum('unknown','valid','invalid_syntax','invalid_domain','hard_bounce','login_only')` | NO | unknown |  |  |
 | `additional_email` | `varchar(255)` | YES | NULL |  |  |
-| `additional_email_status` | `enum('unknown','valid','invalid_syntax','invalid_domain','hard_bounce')` | NO | unknown |  |  |
+| `additional_email_status` | `enum('unknown','valid','invalid_syntax','invalid_domain','hard_bounce','login_only')` | NO | unknown |  |  |
 | `email_status_checked_at` | `datetime` | YES | NULL | MUL |  |
 | `last_bounce_at` | `datetime` | YES | NULL |  |  |
 | `last_bounce_reason` | `varchar(500)` | YES | NULL |  |  |
@@ -709,14 +743,6 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | `wb_id` | `int` | NO | NULL | PRI | auto_increment |
 | `wb_name` | `varchar(500)` | NO | NULL |  |  |
 
-## r_dts_corrective_actions {#r_dts_corrective_actions}
-
-| Colonne | Type SQL | Nullable | Valeur par défaut | Clé | Attributs supplémentaires |
-| --- | --- | --- | --- | --- | --- |
-| `action_id` | `int` | NO | NULL | PRI | auto_increment |
-| `corrective_action` | `mediumtext` | NO | NULL |  |  |
-| `description` | `mediumtext` | NO | NULL |  |  |
-
 ## r_eid_detection_assay {#r_eid_detection_assay}
 
 | Colonne | Type SQL | Nullable | Valeur par défaut | Clé | Attributs supplémentaires |
@@ -794,6 +820,7 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | `scheme_type` | `varchar(50)` | NO | NULL | MUL |  |
 | `form_content` | `text` | YES | NULL |  |  |
 | `form_show_to` | `varchar(50)` | YES | NULL |  |  |
+| `open_for_days` | `int` | YES | NULL |  |  |
 | `question_id` | `int` | NO | NULL | MUL |  |
 | `is_response_mandatory` | `varchar(50)` | YES | NULL |  |  |
 | `sort_order` | `int` | YES | NULL |  |  |
@@ -1831,6 +1858,7 @@ Les indicateurs SQL `YES` et `NO` restent inchangés.
 | Colonne | Type SQL | Nullable | Valeur par défaut | Clé | Attributs supplémentaires |
 | --- | --- | --- | --- | --- | --- |
 | `temp_id` | `int` | NO | NULL | PRI | auto_increment |
+| `email_participant_id` | `int` | YES | NULL | MUL |  |
 | `message` | `mediumtext` | YES | NULL |  |  |
 | `from_mail` | `varchar(255)` | YES | NULL |  |  |
 | `reply_to` | `varchar(128)` | YES | NULL |  |  |

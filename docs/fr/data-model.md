@@ -1,8 +1,8 @@
 # Modèle de données et dictionnaire principal
 
-Ce référentiel décrit les entités principales d'ePT 7.6.21 et une sélection de champs métier.
+Ce référentiel décrit les entités principales d'ePT 7.7.9 et une sélection de champs métier.
 Il ne constitue ni un schéma physique complet ni un dictionnaire de tous les champs de chaque programme.
-Le [référentiel des colonnes physiques](physical-schema.md) décrit les 1 156 colonnes d'une base de référence à cette version.
+Le [référentiel des colonnes physiques](physical-schema.md) décrit les 1 184 colonnes du schéma à cette version.
 Il inclut leurs types, valeurs par défaut et règles de nullabilité.
 
 ## Relations logiques {#logical-relationships}
@@ -42,7 +42,7 @@ Elles ne garantissent pas l'existence d'une contrainte de clé étrangère pour 
 | `system_config` | Paramètres système et métadonnées de version | Inclut la version applicative appliquée |
 | `scheduled_jobs` | File des tâches en arrière-plan | Suit les traitements en file |
 | `temp_mail` | File des e-mails sortants | Suit le traitement des messages |
-| `audit_log` | Activité applicative enregistrée | Contient les informations sur les acteurs et les événements |
+| `audit_log` | Activité applicative enregistrée | Contient l'acteur, la personne pour le compte de laquelle il agit, l'entité, les détails et la requête (colonnes d'entité et de requête depuis 7.7.3) |
 | `user_login_history` | Activité de connexion | Sert à examiner les comptes et les sessions |
 
 ## Dictionnaire des champs principaux {#core-field-dictionary}
@@ -69,7 +69,7 @@ La nullabilité et les valeurs par défaut d'une installation nécessitent un ex
 | `shipment_participant_map.documentation_score` | Décimal | Composante documentaire | Distincte de la notation des résultats des échantillons |
 | `shipment_participant_map.is_excluded` | `yes` / `no`, nullable | Indicateur d'exclusion | À interpréter avec le résultat de l'évaluation |
 | `shipment_participant_map.attributes` | JSON | Champs justificatifs de la réponse | Les clés varient selon le programme |
-| `shipment_participant_map.started_at` | Date et heure, nullable | Début enregistré du parcours de soumission pris en charge | Ajouté par la migration 7.6.21 |
+| `shipment_participant_map.started_at` | Date et heure, nullable | Début enregistré du parcours de soumission pris en charge | Fixé au premier enregistrement et jamais écrasé |
 | `shipment_participant_map.late_submit_status` | Petit entier, 0 par défaut | Indicateur historique de soumission tardive | Peut rester à 1 après approbation |
 
 Les lignes anciennes ou non évaluées peuvent contenir d'autres valeurs initiales, notamment 0 pour `final_result` dans le schéma initial.
