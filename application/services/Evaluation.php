@@ -851,78 +851,6 @@ class Application_Service_Evaluation
         ];
     }
 
-    public function viewEvaluation($shipmentId, $participantId, $scheme)
-    {
-        $participantService = new Application_Service_Participants();
-        $schemeService = new Application_Service_Schemes();
-
-        $participantData = $participantService->getParticipantDetails($participantId);
-        $shipmentData = $schemeService->getShipmentData($shipmentId, $participantId);
-
-        if ($scheme == 'eid') {
-            $possibleResults = $schemeService->getPossibleResults('eid');
-            $evalComments = $schemeService->getSchemeEvaluationComments('eid');
-            $results = $schemeService->getEidSamples($shipmentId, $participantId);
-        } elseif ($scheme == 'vl') {
-            $possibleResults = '';
-            $evalComments = $schemeService->getSchemeEvaluationComments('vl');
-            $results = $schemeService->getVlSamples($shipmentId, $participantId);
-        } elseif ($scheme == 'dts') {
-            $dtsModel = new Application_Model_Dts();
-            $possibleResults = $schemeService->getPossibleResults('dts');
-            $evalComments = $schemeService->getSchemeEvaluationComments('dts');
-            $results = $dtsModel->getDtsSamples($shipmentId, $participantId);
-        } elseif ($scheme == 'recency') {
-            $possibleResults = $schemeService->getPossibleResults('recency');
-            $evalComments = $schemeService->getSchemeEvaluationComments('recency');
-            $results = $schemeService->getRecencySamples($shipmentId, $participantId);
-        } elseif ($scheme == 'covid19') {
-            $possibleResults = $schemeService->getPossibleResults('covid19');
-            $evalComments = $schemeService->getSchemeEvaluationComments('covid19');
-            $results = $schemeService->getCovid19Samples($shipmentId, $participantId);
-        }
-
-        $controlRes = [];
-        $sampleRes = [];
-
-        if (isset($results) && !empty($results)) {
-            foreach ($results as $res) {
-                if ($res['control'] == 1) {
-                    $controlRes[] = $res;
-                } else {
-                    $sampleRes[] = $res;
-                }
-            }
-        }
-        $dtsPasspercentage = Pt_Commons_SchemeConfig::get('dts.passPercentage') ?? 100;
-        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-        $sql = $db->select()->from(['s' => 'shipment'])
-            ->join(['d' => 'distributions'], 'd.distribution_id=s.distribution_id')
-            ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['fullscore' => new Zend_Db_Expr('(if((sp.shipment_score+sp.documentation_score) >= ' . $db->quote($dtsPasspercentage) . ', 1, 0))')])
-            ->join(['p' => 'participant'], 'p.participant_id=sp.participant_id')
-            ->where('sp.shipment_id = ?', $shipmentId)
-            //->where("substring(sp.evaluation_status,4,1) != '0'")
-            ->group('sp.map_id');
-
-        $shipmentOverall = $db->fetchAll($sql);
-        $noOfParticipants = count($shipmentOverall);
-        $numScoredFull = 0;
-        foreach ($shipmentOverall as $shipment) {
-            $numScoredFull += $shipment['fullscore'];
-        }
-
-        return [
-            'participant' => $participantData,
-            'shipment' => $shipmentData,
-            'possibleResults' => $possibleResults,
-            'totalParticipants' => $noOfParticipants,
-            'fullScorers' => $numScoredFull,
-            'evalComments' => $evalComments,
-            'controlResults' => $controlRes,
-            'results' => $sampleRes,
-        ];
-    }
-
     public function updateShipmentResults($params)
     {
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
@@ -4087,20 +4015,6 @@ class Application_Service_Evaluation
         }
 
         return $dbAdapter->fetchRow($sQuery);
-    }
-
-    public function addShipmentEvaluationToQueue($shipmentId)
-    {
-        $authNameSpace = new Zend_Session_Namespace('administrators');
-        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-        $data = [
-            'shipment_id' => $shipmentId,
-            'initated_by' => $authNameSpace->admin_id,
-            'requested_on' => new Zend_Db_Expr('now()'),
-            'last_updated_on' => new Zend_Db_Expr('now()'),
-            'status' => 'pending',
-        ];
-        $db->insert('queue_report_generation', $data);
     }
 
     /**
