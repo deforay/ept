@@ -1,6 +1,6 @@
 # Référentiel des exigences fonctionnelles
 
-Ce référentiel décrit ePT 7.6.21 à partir de son implémentation et des guides de travail existants.
+Ce référentiel décrit ePT 7.7.9 à partir de son implémentation et des guides de travail existants.
 Il sert de base à la revue du programme. Il ne constitue pas un cahier des charges approuvé.
 Les contrôles d'acceptation figurent dans le [dossier de validation](validation.md).
 
@@ -42,7 +42,7 @@ Les identifiants ci-dessous servent aux revues et aux tests. Ils n'impliquent pa
 | FR-12 | Les administrateurs publient les rapports | Générer, examiner et finaliser les rapports avant leur diffusion aux participants |
 | FR-13 | Les gestionnaires de données obtiennent le retour d'évaluation | Télécharger les rapports individuels et de synthèse disponibles |
 | FR-14 | L'équipe du programme suit les cycles | Examiner les rapports de participation, de réponse et de performance |
-| FR-15 | L'équipe du programme communique | Mettre en file les notifications d'expédition et les autres messages pris en charge |
+| FR-15 | L'équipe du programme communique | Mettre en file les notifications d'expédition et les autres messages pris en charge, envoyés tout de suite ou à une heure programmée |
 | FR-16 | Les clients autorisés échangent des données | Utiliser les routes API implémentées pour les programmes et fonctions pris en charge |
 | FR-17 | Les opérateurs techniques maintiennent le système | Installer, migrer, mettre à jour, sauvegarder et restaurer l'application |
 | FR-18 | L'équipe du programme examine l'activité enregistrée | Consulter les historiques d'audit et de connexion pour les événements enregistrés |
@@ -93,5 +93,6 @@ Il approuve les critères d'acceptation et les écarts par rapport à ce référ
 ## Sources de l'implémentation {#implementation-sources}
 
 Sources : `application/services/Participants.php`, `Shipments.php`, `Evaluation.php`,
-`Reports.php`, `ApiServices.php`, les modèles des programmes et `scheduled-jobs/process-shipment-deadlines.php`.
+`Reports.php`, `ApiServices.php`, les modèles des programmes, `scheduled-jobs/process-shipment-deadlines.php`
+et `scheduled-jobs/dispatch-scheduled-emails.php`.
 Les procédures détaillées figurent dans le [parcours de formation](training/README.md).

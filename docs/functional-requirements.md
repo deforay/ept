@@ -1,6 +1,6 @@
 # Functional requirements baseline
 
-This reference describes ePT 7.6.21 from the implementation and existing workflow guides.
+This reference describes ePT 7.7.9 from the implementation and existing workflow guides.
 It is a baseline for programme review, not a signed user requirements specification.
 Acceptance checks appear in the [validation package](validation.md).
 
@@ -41,7 +41,7 @@ The IDs below identify review and test cases. They do not imply stakeholder appr
 | FR-12 | Administrators release reports | Generate, review and finalize reports before participant distribution |
 | FR-13 | Data managers obtain feedback | Download available individual and summary reports |
 | FR-14 | Programme staff monitor rounds | Review participation, response and performance reports |
-| FR-15 | Programme staff communicate | Queue shipment notifications and other supported participant messages |
+| FR-15 | Programme staff communicate | Queue shipment notifications and other supported participant messages, sent now or at a scheduled time |
 | FR-16 | Authorized clients exchange data | Use implemented API routes for supported schemes and participant functions |
 | FR-17 | Technical operators maintain the system | Install, migrate, update, back up and restore the application |
 | FR-18 | Programme staff review recorded activity | Consult application audit and login history where events are recorded |
@@ -92,5 +92,6 @@ The owner also approves acceptance criteria and any differences from this baseli
 ## Implementation sources
 
 Source areas: `application/services/Participants.php`, `Shipments.php`, `Evaluation.php`,
-`Reports.php`, `ApiServices.php`, scheme models, and `scheduled-jobs/process-shipment-deadlines.php`.
+`Reports.php`, `ApiServices.php`, scheme models, `scheduled-jobs/process-shipment-deadlines.php`
+and `scheduled-jobs/dispatch-scheduled-emails.php`.
 Detailed procedures appear in the [training curriculum](training/README.md).
