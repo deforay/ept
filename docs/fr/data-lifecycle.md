@@ -1,6 +1,6 @@
 # Référentiel de stockage et de conservation
 
-Ce référentiel décrit le stockage et le nettoyage implémentés dans ePT 7.6.21.
+Ce référentiel décrit le stockage et le nettoyage implémentés dans ePT 7.7.9.
 Les valeurs logicielles par défaut ne constituent pas une politique approuvée de conservation ou d'élimination du programme.
 
 ## Emplacements de stockage {#storage-locations}
@@ -12,6 +12,7 @@ Sauf indication contraire, les chemins sont relatifs au répertoire d'installati
 | Base MySQL | Comptes, participants, expéditions, réponses, paramètres et files | Nécessite une sauvegarde de la base et une restauration testée |
 | `application/configs/application.ini` | Configuration d'exécution et secrets de connexion | Nécessite une sauvegarde restreinte et la conservation des paramètres |
 | `application/configs/.env` | Secrets d'environnement lorsqu'ils sont configurés | Nécessite une sauvegarde restreinte |
+| `.env` | Paramètres d'environnement lus par les scripts CLI (`cli-bootstrap.php`), lorsqu'ils sont configurés | Nécessite une sauvegarde restreinte |
 | `public/uploads/` | Fichiers téléversés et fichiers justificatifs générés par l'application | À inclure dans les sauvegardes de fichiers |
 | `public/uploads/track-api/` | Corps compressés des requêtes et réponses API | Peuvent contenir des identifiants ou des jetons |
 | `downloads/` | Rapports générés | La reprise doit préserver les sorties requises ou prévoir leur régénération |
@@ -46,6 +47,7 @@ L'outil ne crée pas de nouvelle copie lorsque le fichier est inchangé.
 | `track_api_requests` | Métadonnées des requêtes | 90 jours selon `requested_on` |
 | `temp_mail` | Statuts terminaux `sent`, `failed`, `failure`, `fail`, `cancelled` | 30 jours selon l'horodatage disponible d'envoi, de mise à jour ou de mise en file |
 | `push_notification` | Statut nul ou différent de `pending` | 90 jours selon `created_on` |
+| `notify` | Notifications d'administration lues, sauf les 20 plus récentes | 180 jours selon `created_on` |
 | `audit_log` | Activité enregistrée ancienne | 730 jours avant le `created_on` le plus récent de la table |
 | `user_login_history` | Activité de connexion ancienne | 730 jours avant le dernier horodatage de connexion de la table |
 | `logs/*.log` | Fichiers journaux correspondants à la racine du répertoire | 30 jours selon la date de modification |

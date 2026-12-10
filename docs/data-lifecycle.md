@@ -1,6 +1,6 @@
 # Storage and retention reference
 
-This reference describes ePT 7.6.21 storage and cleanup implementation.
+This reference describes ePT 7.7.9 storage and cleanup implementation.
 Software defaults are not an approved programme retention or disposition policy.
 
 ## Storage locations
@@ -12,6 +12,7 @@ Paths are relative to the installation unless stated otherwise.
 | MySQL database | Accounts, participants, shipments, responses, settings and queue records | Requires a database backup and tested restore |
 | `application/configs/application.ini` | Runtime configuration and connection secrets | Requires restricted backup and preserved settings |
 | `application/configs/.env` | Environment secrets where configured | Requires restricted backup |
+| `.env` | Environment settings read by CLI scripts (`cli-bootstrap.php`), where configured | Requires restricted backup |
 | `public/uploads/` | Uploaded files and application-generated supporting files | Must be included in file backup scope |
 | `public/uploads/track-api/` | Compressed API request and response bodies | May contain credentials or tokens |
 | `downloads/` | Generated report outputs | Recovery must preserve or deliberately regenerate required outputs |
@@ -46,6 +47,7 @@ The snapshot tool skips unchanged files.
 | `track_api_requests` | Request metadata rows | 90 days by `requested_on` |
 | `temp_mail` | Terminal statuses `sent`, `failed`, `failure`, `fail`, `cancelled` | 30 days by available sent, updated or queued timestamp |
 | `push_notification` | Status is null or is not `pending` | 90 days by `created_on` |
+| `notify` | Read admin notifications, except the newest 20 | 180 days by `created_on` |
 | `audit_log` | Older recorded activity | 730 days before the table's newest `created_on` |
 | `user_login_history` | Older login activity | 730 days before the table's newest login timestamp |
 | `logs/*.log` | Matching top-level log files | 30 days by modification time |
