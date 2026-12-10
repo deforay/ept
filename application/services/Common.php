@@ -2550,10 +2550,6 @@ class Application_Service_Common
         return rmdir($dirname);
     }
 
-    public function svgRectPertangeToHeightConverter($score, $svgHeight = 100, $topOffset = 20)
-    {
-        return $svgHeight + $topOffset - $score;
-    }
     public static function flattenPdf($inputFilePath, $outputFilePath, $deleteOriginal = true)
     {
         $command = 'pdftk ' . escapeshellarg($inputFilePath) . ' output ' . escapeshellarg($outputFilePath) . ' flatten 2>&1';
