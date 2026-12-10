@@ -1,6 +1,6 @@
 # Validation package
 
-This reference provides a proposed acceptance baseline for ePT 7.6.21.
+This reference provides a proposed acceptance baseline for ePT 7.7.9.
 It contains test definitions and an evidence format. It does not record executed tests
 or programme approval.
 
@@ -11,6 +11,10 @@ or programme approval.
 | `test-harness/bin/workbook` | Vietnam accepted-interpretation matrix | Selected algorithm behaviour, without a database or report generation |
 | `test-harness/bin/dts` | Vietnam and updated-three-test DTS cases | Selected algorithm variants, not every national configuration |
 | `test-harness/bin/custom-test` | Qualitative custom-test evaluation | Selected existing custom scheme |
+| `test-harness/bin/algorithms` | DTS algorithm rules in `Pt_Evaluation_Dts_Algorithm`, with warnings and corrective actions | Expected combinations in `test-harness/expectations/`, without a database |
+| `test-harness/bin/pdf-html` | HTML that report PDFs render through `Pt_Reports_BasePdf` | Blocked and allowed patterns only, not report content |
+| `test-harness/bin/reports` | Report PDFs before and after a code change, for named shipments | Shows differences, not whether either version is correct |
+| `composer test` | Regression checks in `tests/`: commit SHA, DataTable and schema healing | Selected components only |
 | `composer phpstan` | Static analysis | Does not prove workflow or scoring correctness |
 | `composer cs-check` | Coding-style checks | Does not constitute functional validation |
 
