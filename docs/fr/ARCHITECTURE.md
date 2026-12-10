@@ -2,7 +2,7 @@
 
 Ce document décrit la structure générale et le flux d'exécution du code d'ePT.
 
-Version de référence examinée : ePT 7.6.21. Consultez les [contrôles de sécurité](security.md),
+Version de référence examinée : ePT 7.7.9. Consultez les [contrôles de sécurité](security.md),
 le [modèle de données](data-model.md) et l'[inventaire de l'API](api-reference.md) pour les références complémentaires.
 
 ## Composants du déploiement {#deployment-components}
@@ -64,7 +64,7 @@ flowchart TD
 
 - Charge la configuration depuis `application/configs/application.ini`.
 - Démarre la session, définit le fuseau horaire et initialise le jeton CSRF.
-- Configure les routes du captcha et des téléchargements.
+- Configure les routes du captcha, des téléchargements (`d/:filepath` et `dl/:token` signé) et du hub Scheme Config (`admin/scheme-config/:scheme`).
 - Définit un cache de métadonnées par défaut pour `Zend_Db_Table`.
 - Initialise la traduction (`application/languages`).
 
@@ -109,7 +109,8 @@ Authentification par session avec `Zend_Session_Namespace` :
 - L'accès au module admin exige la session `administrators`.
 - Le plugin de requête laisse passer les administrateurs authentifiés vers les actions `response` et `assay-formats` du portail participant. Les privilèges au niveau des contrôleurs doivent être examinés séparément.
 - Les utilisateurs non authentifiés sont redirigés vers la page de connexion.
-- Désactivé pour : contrôleur d'erreur, contrôleur d'authentification, captcha, shipment-form.
+- Vérification de connexion côté participant ignorée pour : les contrôleurs `shipment-form`, `auth`, `download`, `error`, `index`, `captcha` et `common`, et `participant/download-file`.
+- Un gestionnaire de données n'ouvre que les laboratoires qui lui sont associés. `Pt_Plugins_PreSetter::participantScopeAllowed()` vérifie chaque identifiant de laboratoire ou d'association d'expédition d'une requête côté participant.
 
 ### Validation des saisies {#input-validation}
 
@@ -147,9 +148,9 @@ Authentification par session avec `Zend_Session_Namespace` :
 
 `application/controllers/ErrorController.php` gère les erreurs de l'application :
 
-- **Erreurs 404** : `EXCEPTION_NO_ROUTE`, `EXCEPTION_NO_CONTROLLER`, `EXCEPTION_NO_ACTION`.
-- **Erreurs 500** : toutes les autres exceptions de l'application.
-- Journalise les erreurs avec des niveaux de priorité (NOTICE pour 404, CRIT pour 500).
+- **Erreurs 404** : `EXCEPTION_NO_ROUTE`, `EXCEPTION_NO_CONTROLLER`, `EXCEPTION_NO_ACTION`. Ces erreurs de route inexistante ne sont pas journalisées.
+- **Autres erreurs** : le code HTTP porté par une `Zend_Controller_Action_Exception` (400 à 599), sinon 500.
+- Journalise les erreurs avec des niveaux de priorité (NOTICE sous 500, CRIT à partir de 500), avec un court identifiant d'erreur affiché sur la page.
 - Affiche la pile d'appels selon le paramètre `displayExceptions`.
 
 ### Journalisation {#logging}
@@ -157,9 +158,9 @@ Authentification par session avec `Zend_Session_Namespace` :
 `library/Pt/Commons/LoggerUtility.php` assure la journalisation de l'application avec Monolog :
 
 - Gestionnaire de fichiers en rotation, avec une conservation de 30 jours.
-- Fichier journal : `/logs/logfile.log`, avec le format de date `Y-m-d`.
+- Fichiers journaux : `/logs/logfile.log`, et `/logs/client.log` pour les erreurs du navigateur, avec le format de date `Y-m-d`.
 - Repli sur stderr si le dossier des journaux n'est pas accessible en écriture.
-- Méthodes statiques : `logError()` et `logInfo()`.
+- Méthodes statiques : `logError()`, `logWarning()`, `logInfo()` et `logClientError()`.
 - Capture automatiquement le fichier et la ligne de l'appelant par la pile d'appels.
 
 ## Cache {#caching}
@@ -221,6 +222,9 @@ flowchart TD
 | `check-participant-emails.php` | Toutes les 4 heures, à la minute 15 | Validation des adresses e-mail des participants et des gestionnaires de données |
 | `process-bounces.php` | Toutes les 30 minutes | Traitement de la boîte de rejets configurée |
 | `process-shipment-deadlines.php` | Chaque minute | Clôture des expéditions éligibles et mise en file de l'évaluation |
+| `check-mail-setup.php` | Toutes les 10 minutes | Connexion au serveur de messagerie ; suspension de l'envoi tant qu'elle échoue |
+| `dispatch-scheduled-emails.php` | Chaque minute | Mise en file des messages Email Participants dont l'heure est venue |
+| `ptcc-auto-mapping.php` | Chaque jour à 02:20 | Association des PTCC aux laboratoires de leurs zones |
 
 Les calendriers utilisent le fuseau horaire configuré. Consultez [stockage et conservation](data-lifecycle.md)
 pour le périmètre du nettoyage et [dépannage](troubleshooting.md) pour les contrôles d'exécution.
@@ -270,7 +274,7 @@ pour l'exécuter quand même.
 
 `Application_Model_DbTable_TempMail` gère la table `temp_mail` :
 
-- Statuts : `pending` → `picked-to-process` → `sent`/`failed`/`not-sent`.
+- Statuts : `pending` → `picked-to-process` → `sent`/`failed`. `skipped` marque un message bloqué ou en attente depuis plus de 7 jours. Les anciennes lignes peuvent porter `not-sent`.
 - Types d'échec : `smtp-auth`, `connectivity`, `bad-recipient`, `rate-limit`, `content`, `other`.
 
 ### Envoi des e-mails {#email-sending}
@@ -304,7 +308,7 @@ email.bcc = ""
 
 ### Surveillance de l'état {#health-monitoring}
 
-`Application_Service_Common::getEmailHealthStatus()` suit les taux d'échec :
+`Application_Service_Common::getEmailQueueHealth()` suit les taux d'échec :
 
 - Période configurable (7 jours par défaut).
 - Niveaux de gravité : ok, avertissement (>5 %), critique (>15 %).
@@ -414,7 +418,6 @@ scheduled-jobs/
 
 database/
   migrations/             # SQL migration files
-  schema/                 # Database schema
 
 bin/
   migrate.php             # Migration runner
@@ -426,7 +429,8 @@ logs/                     # Application logs
 
 ## Tests {#testing}
 
-Le dépôt contient des bancs d'essai de l'évaluateur pour certains algorithmes DTS et pour les tests personnalisés qualitatifs.
+Le dépôt contient des bancs d'essai de l'évaluateur dans `test-harness/` pour certains algorithmes DTS et pour les tests personnalisés qualitatifs.
+`composer test` exécute les contrôles de régression de `tests/` : SHA de commit, DataTable et réparation du schéma.
 Il contient aussi des contrôles PHPStan et de style de code.
 Ces éléments n'établissent ni une couverture complète de l'application ni l'acceptation d'un déploiement.
 Consultez le [dossier de validation](validation.md) pour la couverture, les limites et les cas d'acceptation proposés.

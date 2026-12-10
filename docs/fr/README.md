@@ -80,7 +80,7 @@ Choisissez la carte qui vous correspond.
 
 ### Référentiels du système {#system-reference}
 
-Ces pages décrivent ePT 7.6.21. Les informations de déploiement, les politiques approuvées et les preuves de validation restent propres à chaque installation.
+Ces pages décrivent ePT 7.7.9. Les informations de déploiement, les politiques approuvées et les preuves de validation restent propres à chaque installation.
 
 | Votre objectif | Page |
 | --- | --- |

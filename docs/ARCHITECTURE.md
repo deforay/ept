@@ -2,7 +2,7 @@
 
 This document describes the high-level structure and execution flow of the ePT codebase.
 
-Reviewed baseline: ePT 7.6.21. See [security controls](security.md),
+Reviewed baseline: ePT 7.7.9. See [security controls](security.md),
 [the data model](data-model.md) and [the API inventory](api-reference.md) for supporting references.
 
 ## Deployment components
@@ -64,7 +64,7 @@ flowchart TD
 
 - Loads configuration from `application/configs/application.ini`.
 - Starts session, sets timezone, initializes CSRF token.
-- Configures routes for captcha and downloads.
+- Configures routes for captcha, downloads (`d/:filepath` and signed `dl/:token`) and the Scheme Config hub (`admin/scheme-config/:scheme`).
 - Sets a default metadata cache for `Zend_Db_Table`.
 - Initializes translation (`application/languages`).
 
@@ -109,7 +109,8 @@ Session-based authentication using `Zend_Session_Namespace`:
 - Admin module access requires `administrators` session.
 - The request plugin allows authenticated administrators through to frontend `response` and `assay-formats` actions. Controller-level privileges still require separate review.
 - Unauthenticated users redirected to login.
-- Disabled for: error controller, auth controller, captcha, shipment-form.
+- Frontend login check skipped for: `shipment-form`, `auth`, `download`, `error`, `index`, `captcha` and `common` controllers, and `participant/download-file`.
+- A data manager can open only the labs mapped to them. `Pt_Plugins_PreSetter::participantScopeAllowed()` checks every lab or shipment-map id in a frontend request.
 
 ### Input validation
 
@@ -147,9 +148,9 @@ Session-based authentication using `Zend_Session_Namespace`:
 
 `application/controllers/ErrorController.php` handles application errors:
 
-- **404 errors**: `EXCEPTION_NO_ROUTE`, `EXCEPTION_NO_CONTROLLER`, `EXCEPTION_NO_ACTION`.
-- **500 errors**: All other application exceptions.
-- Logs errors with priority levels (NOTICE for 404, CRIT for 500).
+- **404 errors**: `EXCEPTION_NO_ROUTE`, `EXCEPTION_NO_CONTROLLER`, `EXCEPTION_NO_ACTION`. These dead-route errors are not logged.
+- **Other errors**: the HTTP code a `Zend_Controller_Action_Exception` carries (400–599), otherwise 500.
+- Logs errors with priority levels (NOTICE below 500, CRIT for 500 and above), with a short error ID shown on the page.
 - Conditionally displays stack traces based on `displayExceptions` config.
 
 ### Logging
@@ -157,9 +158,9 @@ Session-based authentication using `Zend_Session_Namespace`:
 `library/Pt/Commons/LoggerUtility.php` provides application logging via Monolog:
 
 - Rotating file handler with 30-day retention.
-- Log file: `/logs/logfile.log` with date format `Y-m-d`.
+- Log files: `/logs/logfile.log`, and `/logs/client.log` for browser errors, with date format `Y-m-d`.
 - Fallback to stderr if logs directory not writable.
-- Static methods: `logError()` and `logInfo()`.
+- Static methods: `logError()`, `logWarning()`, `logInfo()` and `logClientError()`.
 - Auto-captures caller file/line information via backtrace.
 
 ## Caching
@@ -221,6 +222,9 @@ flowchart TD
 | `check-participant-emails.php` | Every 4 hours at minute 15 | Validate participant and data-manager email addresses |
 | `process-bounces.php` | Every 30 minutes | Process configured bounce inbox |
 | `process-shipment-deadlines.php` | Every minute | Close eligible shipments and queue evaluation |
+| `check-mail-setup.php` | Every 10 minutes | Sign in to the mail server; pause sending while it fails |
+| `dispatch-scheduled-emails.php` | Every minute | Queue Email Participants messages whose time has come |
+| `ptcc-auto-mapping.php` | Daily 02:20 | Map PTCCs to the labs in their areas |
 
 Schedules use the configured timezone. See [storage and retention](data-lifecycle.md)
 for cleanup scope and [troubleshooting](troubleshooting.md) for execution checks.
@@ -266,7 +270,7 @@ anyway.
 
 `Application_Model_DbTable_TempMail` manages the `temp_mail` table:
 
-- Statuses: `pending` → `picked-to-process` → `sent`/`failed`/`not-sent`.
+- Statuses: `pending` → `picked-to-process` → `sent`/`failed`. `skipped` marks mail that was blocked or waited more than 7 days. Older rows may carry `not-sent`.
 - Failure types: `smtp-auth`, `connectivity`, `bad-recipient`, `rate-limit`, `content`, `other`.
 
 ### Email sending
@@ -300,7 +304,7 @@ email.bcc = ""
 
 ### Health monitoring
 
-`Application_Service_Common::getEmailHealthStatus()` tracks failure rates:
+`Application_Service_Common::getEmailQueueHealth()` tracks failure rates:
 
 - Configurable window (default 7 days).
 - Severity levels: ok, warning (>5%), critical (>15%).
@@ -410,7 +414,6 @@ scheduled-jobs/
 
 database/
   migrations/             # SQL migration files
-  schema/                 # Database schema
 
 bin/
   migrate.php             # Migration runner
@@ -422,8 +425,9 @@ logs/                     # Application logs
 
 ## Testing
 
-The repository includes evaluator harnesses for selected DTS algorithms and qualitative
-custom tests. It also includes PHPStan and coding-style checks.
+The repository includes evaluator harnesses in `test-harness/` for selected DTS algorithms and qualitative
+custom tests. `composer test` runs the regression checks in `tests/`: commit SHA, DataTable and schema healing.
+It also includes PHPStan and coding-style checks.
 These do not establish full application coverage or deployment acceptance.
 See [the validation package](validation.md) for coverage, limitations and proposed acceptance cases.
 
