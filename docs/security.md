@@ -1,6 +1,6 @@
 # Security controls and operational requirements
 
-This reference describes reviewed implementation paths in ePT 7.6.21.
+This reference describes reviewed implementation paths in ePT 7.7.9.
 It records controls and limitations, not penetration-test results or certification.
 
 ## Application controls
@@ -19,7 +19,8 @@ It records controls and limitations, not penetration-test results or certificati
 | Input and output handling | Validation, parameterized database operations and escaping helpers exist | Their presence does not establish coverage of every path |
 
 `SecurityService::checkCSRF()` and `Pt_Plugins_PreSetter::preDispatch()` define the request
-and session behaviour. `Application_Model_DbTable_AuditLog` defines audit capture.
+and session behaviour. `Pt_Plugins_PreSetter::participantScopeAllowed()` limits a data manager
+to the labs mapped to them on frontend requests. `Application_Model_DbTable_AuditLog` defines audit capture.
 The API inventory describes [authentication and exchange limits](api-reference.md).
 
 ## Hosting responsibilities

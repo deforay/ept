@@ -1,6 +1,6 @@
 # Contrôles de sécurité et exigences opérationnelles
 
-Ce référentiel décrit les chemins d'implémentation examinés dans ePT 7.6.21.
+Ce référentiel décrit les chemins d'implémentation examinés dans ePT 7.7.9.
 Il présente les contrôles et leurs limites. Il ne constitue ni un rapport de test d'intrusion ni une certification.
 
 ## Contrôles applicatifs {#application-controls}
@@ -19,7 +19,8 @@ Il présente les contrôles et leurs limites. Il ne constitue ni un rapport de t
 | Traitement des entrées et sorties | Des mécanismes de validation, de requêtes paramétrées et d'échappement existent | Leur présence ne prouve pas la couverture de tous les chemins |
 
 `SecurityService::checkCSRF()` et `Pt_Plugins_PreSetter::preDispatch()` définissent le comportement
-des requêtes et des sessions. `Application_Model_DbTable_AuditLog` définit la capture des événements d'audit.
+des requêtes et des sessions. `Pt_Plugins_PreSetter::participantScopeAllowed()` limite un gestionnaire de données
+aux laboratoires qui lui sont associés pour les requêtes côté participant. `Application_Model_DbTable_AuditLog` définit la capture des événements d'audit.
 L'inventaire API décrit les [limites de l'authentification et des échanges](api-reference.md).
 
 ## Responsabilités d'hébergement {#hosting-responsibilities}

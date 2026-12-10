@@ -1,6 +1,6 @@
 # API route inventory
 
-This inventory describes the controllers present in ePT 7.6.21.
+This inventory describes the controllers present in ePT 7.7.9.
 It identifies integration entry points, not a complete client contract or a security assessment.
 Default Zend routes use `/api/{controller}/{action}`.
 
@@ -13,7 +13,7 @@ Default Zend routes use `/api/{controller}/{action}`.
 | Read parameters | Controllers generally call `getAllParams()` |
 | Write payloads | Controllers generally decode `php://input` as JSON |
 | Application outcomes | Many JSON responses include `status`, `message` and sometimes `data` |
-| Failure values | Include `fail` and `auth-fail`, depending on the service |
+| Failure values | Include `fail`, `auth-fail` and `version-failed`, depending on the service |
 | Downloads | Report download actions render views and are not uniformly JSON-only |
 
 HTTP status alone does not establish application success. Response envelopes and
@@ -28,7 +28,7 @@ The inputs below describe controller parsing, not enforced method restrictions.
 | `/api/login/change-password` | POST JSON | Change a data-manager password |
 | `/api/login/forget-password` | POST JSON | Request password recovery |
 | `/api/login/login-details` | Request parameters | Obtain login details |
-| `/api/init/get` | Request parameters | Obtain reference lists |
+| `/api/init/get` | Request parameters | Obtain reference lists for the token's active labs |
 
 Example login body, using illustrative credentials:
 
@@ -57,7 +57,9 @@ The web idle timeout is not the API token lifetime.
 | `/api/shipments/save-custom-tests` | JSON body | Submit custom-test responses |
 
 The shared response-save service expects an `authToken` and a `data` collection.
-Records include `schemeType`, `shipmentId`, `participantId` and scheme-specific fields.
+Records include `schemeType`, `shipmentId`, `participantId`, `mapId` and scheme-specific fields.
+The token's data manager must manage the lab, `mapId` must be that lab's row for the shipment,
+and a view-only data manager cannot save (`Application_Service_ApiServices::saveShipmentDetailsFromAPI()`).
 The dispatch values include `dts`, `vl`, `eid` and `custom-tests`.
 The last value is an API dispatch value, not the `generic` label used elsewhere.
 
@@ -83,7 +85,9 @@ Full payload schemas and negative cases require verification for each intended c
 ## Integration boundaries
 
 The aggregated-insights service does not perform an `authToken` check in its reviewed
-method. Download actions use separate link handling. A blanket claim that every API
+method. Download actions use separate link handling: the link must belong to a data manager
+who manages the lab, and the shipment must be finalized. Otherwise the action returns
+JSON with `status` `fail` (`ParticipantController::fetchReportMapForDownload()`). A blanket claim that every API
 route requires the same authentication is unsupported.
 
 There are no dedicated TB, recency or COVID-19 response controller actions in this
