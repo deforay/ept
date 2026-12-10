@@ -3437,26 +3437,6 @@ class Application_Service_Reports
         return $filename;
     }
 
-    public function getFinalisedShipmentsByScheme($schemeType, $startDate, $endDate)
-    {
-
-        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-        $sQuery = $db->select()->from(['s' => 'shipment'], ['s.shipment_id', 's.shipment_code', 's.scheme_type', 's.shipment_date',]);
-        if (isset($startDate) && $startDate != '') {
-            $sQuery->where('DATE(s.shipment_date) >= ?', $this->common->isoDateFormat($startDate));
-        }
-        if (isset($endDate) && $endDate != '') {
-            $sQuery->where('DATE(s.shipment_date) <= ?', $this->common->isoDateFormat($endDate));
-        }
-        if (isset($schemeType) && $schemeType != '') {
-            $sQuery->where('s.scheme_type = ?', $schemeType);
-        }
-        $sQuery->where("s.status = 'finalized'");
-        $sQuery->order('s.shipment_id');
-        $resultArray = $db->fetchAll($sQuery);
-        return $resultArray;
-    }
-
     public function getXtptIndicatorsReport($params)
     {
         $db = new Application_Model_Tb();
