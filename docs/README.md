@@ -80,7 +80,7 @@ Pick the card that describes you.
 
 ### System reference
 
-These pages use ePT 7.6.21 as their baseline. Deployment facts, approved policies and executed validation evidence remain installation-specific.
+These pages use ePT 7.7.9 as their baseline. Deployment facts, approved policies and executed validation evidence remain installation-specific.
 
 | Your goal | Read |
 | --- | --- |
