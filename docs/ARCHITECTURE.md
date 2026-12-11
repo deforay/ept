@@ -233,8 +233,8 @@ for cleanup scope and [troubleshooting](troubleshooting.md) for execution checks
 
 `Application_Model_DbTable_ScheduledJobs` manages the `scheduled_jobs` table:
 
-- Statuses: `pending` → `processing` → `completed`.
-- Jobs scheduled via: `scheduleCertificationGeneration()`, `scheduleEvaluation()`.
+- Statuses: `pending` → `processing` → `completed`. `execute-job-queue.php` marks a job with an invalid command `failed`. An admin can cancel a pending job, which sets it to `cancelled` (`Application_Service_Evaluation`).
+- Jobs scheduled via: `scheduleCertificationGeneration()`, `scheduleEvaluation()`, `scheduleCertificateDistribution()`.
 - `execute-job-queue.php` fetches pending jobs (FIFO) and executes via shell.
   It claims a job only while its status is still `pending`.
 
@@ -270,7 +270,7 @@ anyway.
 
 `Application_Model_DbTable_TempMail` manages the `temp_mail` table:
 
-- Statuses: `pending` → `picked-to-process` → `sent`/`failed`. `skipped` marks mail that was blocked or waited more than 7 days. Older rows may carry `not-sent`.
+- Statuses: `pending` → `picked-to-process` → `sent`/`failed`. `skipped` marks mail that was blocked or waited more than 7 days. Older rows may carry `not-sent`. Pausing an in-flight participant email moves its `pending` rows to `held`; resuming moves them back to `pending`. Cancelling it moves `pending` and `held` rows to `cancelled` (`Application_Service_Participants`, `Application_Model_DbTable_EmailParticipants::moveQueuedMessages()`).
 - Failure types: `smtp-auth`, `connectivity`, `bad-recipient`, `rate-limit`, `content`, `other`.
 
 ### Email sending
