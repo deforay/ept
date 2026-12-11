@@ -4539,7 +4539,9 @@ class Application_Service_Shipments
             $updateArray = array_merge($updateArray, $this->manualOverrideFields($params));
         }
         $updateArray['manual_override'] = (isset($params['manualOverride']) && $params['manualOverride'] != '') ? $params['manualOverride'] : 'no';
-        return $db->update('shipment_participant_map', $updateArray, ['map_id = ?' => $params['smid']]);
+        $updated = $db->update('shipment_participant_map', $updateArray, ['map_id = ?' => $params['smid']]);
+        $this->clearPassedOverrideCorrectiveActions($updateArray, (int) $params['smid']);
+        return $updated;
     }
 
     public function generateTbPdf($sid, $pid)
@@ -4661,6 +4663,20 @@ class Application_Service_Shipments
     }
 
     /**
+     * DTS keeps its corrective actions in dts_shipment_corrective_action_map, not in
+     * failure_reason. A passing override removes them too, so the CAPA page and the
+     * corrective action reports no longer list them. Other schemes have no rows there.
+     */
+    private function clearPassedOverrideCorrectiveActions(array $updateArray, int $mapId): void
+    {
+        if (($updateArray['manual_override'] ?? '') !== 'yes' || ($updateArray['final_result'] ?? null) !== 1) {
+            return;
+        }
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $db->delete('dts_shipment_corrective_action_map', ['shipment_map_id = ?' => $mapId]);
+    }
+
+    /**
      * Identifies one stored finding in the manual-override form: its position and a
      * hash of its content. A finding that changed since the form loaded (the response
      * was evaluated again) no longer matches, so it is dropped, not mixed up.
@@ -4719,6 +4735,7 @@ class Application_Service_Shipments
         }
         $updateArray['manual_override'] = (isset($params['manualOverride']) && $params['manualOverride'] != '') ? $params['manualOverride'] : 'no';
         $db->update('shipment_participant_map', $updateArray, ['map_id = ?' => $params['smid']]);
+        $this->clearPassedOverrideCorrectiveActions($updateArray, (int) $params['smid']);
     }
 
     public function checkTBRequiredFieldsValidations($params)
