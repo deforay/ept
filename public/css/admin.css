@@ -9688,3 +9688,103 @@ a.rf-btn.is-cancel:focus {
 	white-space: nowrap;
 	cursor: help;
 }
+
+/* Under the Result of a lab whose result an admin overrode, on the evaluate
+   grid. Blue keeps it apart from the red failed badge and the amber draft one. */
+.override-badge {
+	display: inline-block;
+	margin-top: 4px;
+	padding: 1px 8px;
+	border: 1px solid #b7c9e6;
+	border-radius: 10px;
+	background: #eef3fb;
+	color: #2c5282;
+	font-size: 11px;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: help;
+}
+
+/* The Re-Evaluate dialog that asks which manual overrides to keep. */
+.keep-overrides-modal .modal-dialog {
+	width: 860px;
+	max-width: 95vw;
+}
+
+.keep-overrides-lead {
+	margin: 0 0 6px;
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.keep-overrides-help {
+	margin: 0 0 14px;
+	color: #555;
+}
+
+.keep-overrides h5 {
+	margin: 0 0 8px;
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: #4a5568;
+}
+
+.keep-overrides-list {
+	max-height: 50vh;
+	overflow-y: auto;
+	border: 1px solid #e2e8f0;
+	border-radius: 6px;
+}
+
+.keep-overrides-list table {
+	width: 100%;
+	margin: 0;
+}
+
+.keep-overrides-list th,
+.keep-overrides-list td {
+	padding: 7px 10px;
+	border-bottom: 1px solid #edf2f7;
+	vertical-align: middle;
+}
+
+.keep-overrides-list th {
+	background: #f7fafc;
+	font-size: 12px;
+	color: #4a5568;
+}
+
+.keep-overrides-list tr:last-child td {
+	border-bottom: 0;
+}
+
+.keep-overrides-list td.keep-col,
+.keep-overrides-list th.keep-col {
+	width: 44px;
+	text-align: center;
+}
+
+.keep-overrides-list tr.is-cleared td {
+	color: #8a94a6;
+}
+
+.keep-overrides-list tr.is-cleared .keep-overrides-result {
+	text-decoration: line-through;
+}
+
+.keep-overrides-code {
+	font-family: monospace;
+	white-space: nowrap;
+}
+
+.keep-overrides-date {
+	white-space: nowrap;
+}
+
+.keep-overrides-summary {
+	margin: 10px 0 0;
+	color: #555;
+	font-size: 13px;
+}

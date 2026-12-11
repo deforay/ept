@@ -21,7 +21,8 @@ class Application_Model_Vl
         $schemeService = new Application_Service_Schemes();
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
 
-        $db->update('shipment_participant_map', ['is_excluded' => 'no'], ['shipment_id = ?' => $shipmentId]);
+        // A kept manual override keeps its exclusion.
+        $db->update('shipment_participant_map', ['is_excluded' => 'no'], ['shipment_id = ?' => $shipmentId, "manual_override <> 'yes'"]);
         $db->update('shipment_participant_map', ['is_excluded' => 'yes'], ['shipment_id = ?' => $shipmentId, "IFNULL(is_pt_test_not_performed, 'no') = 'yes'"]);
 
         $passPercentage = Pt_Commons_SchemeConfig::get('vl.passPercentage') ?? 100;

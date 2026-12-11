@@ -33,7 +33,8 @@ $isRangeChange = ($reEvalReason === 'ranges');
                 "Re-evaluate " + (total > 1 ? "them" : "it") + " now so the scores reflect the " + reEvalNewThing + "?" +
                 "<br><br><small class='text-muted'>Finalized shipments are left untouched. " +
                 "Shipments whose reports were already generated will return to the &quot;evaluated&quot; " +
-                "state and will need their reports regenerated.</small>",
+                "state and will need their reports regenerated.<br><br>" +
+                "<?= $this->jsTranslate('Every manual override is kept. To clear one, re-evaluate that shipment from the Evaluate page.'); ?></small>",
                 function (result) {
                     if (result) {
                         runReEvaluation();

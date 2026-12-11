@@ -29505,6 +29505,67 @@ msgstr ""
 msgid "The two kinds of enrollment in ePT, and how to do each one"
 msgstr "Les deux types d'inscription dans ePT, et comment faire chacun"
 
+#, php-format
+msgid "%d override kept"
+msgstr "%d remplacement manuel conservé"
+
+#, php-format
+msgid "%d overrides kept"
+msgstr "%d remplacements manuels conservés"
+
+#, php-format
+msgid "%d cleared"
+msgstr "%d annulé(s)"
+
+msgid "An admin set this result by hand. Re-evaluation asks whether to keep it."
+msgstr "Un administrateur a saisi ce résultat manuellement. La réévaluation demande s'il faut le conserver."
+
+msgid "Overridden"
+msgstr "Modifié manuellement"
+
+msgid "1 lab has a manual override."
+msgstr "1 laboratoire a un remplacement manuel."
+
+#, php-format
+msgid "%d labs have a manual override."
+msgstr "%d laboratoires ont un remplacement manuel."
+
+msgid "Re-evaluation keeps the overridden result of each ticked lab. An unticked lab is evaluated again from its responses."
+msgstr "La réévaluation conserve le résultat remplacé manuellement de chaque laboratoire coché. Un laboratoire non coché est évalué à nouveau à partir de ses réponses."
+
+msgid "Keep these overrides"
+msgstr "Conserver ces remplacements manuels"
+
+msgid "Keep all overrides"
+msgstr "Conserver tous les remplacements manuels"
+
+msgid "Lab"
+msgstr "Laboratoire"
+
+msgid "Overridden result"
+msgstr "Résultat remplacé"
+
+msgid "Override saved"
+msgstr "Remplacement enregistré le"
+
+msgid "You do not have permission to evaluate shipments."
+msgstr "Vous n'avez pas l'autorisation d'évaluer les expéditions."
+
+msgid "Re-evaluate the shipment?"
+msgstr "Réévaluer l'expédition ?"
+
+msgid "A lab you chose is not in this shipment. Reload the page, then try again."
+msgstr "Un laboratoire choisi ne fait pas partie de cette expédition. Rechargez la page, puis réessayez."
+
+msgid "Every manual override is kept. To clear one, re-evaluate that shipment from the Evaluate page."
+msgstr "Tous les remplacements manuels sont conservés. Pour en annuler un, réévaluez cette expédition depuis la page Évaluer."
+
+msgid "Overrides cleared"
+msgstr "Remplacements manuels annulés"
+
+msgid "Changes a lab's results or score"
+msgstr "Modifie les résultats ou le score d'un laboratoire"
+
 #~ msgid ""
 #~ "Customize the public home page — hero text, banner image, resource cards, "
 #~ "logos, and FAQ"
@@ -31716,9 +31777,6 @@ msgstr "Les deux types d'inscription dans ePT, et comment faire chacun"
 #, fuzzy
 #~ msgid "LABNAME"
 #~ msgstr "NOM DU LABORATOIRE"
-
-#~ msgid "Lab"
-#~ msgstr "Labo"
 
 #~ msgid "Link Creation"
 #~ msgstr "Création de liens"

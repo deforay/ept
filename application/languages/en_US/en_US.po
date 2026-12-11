@@ -28040,6 +28040,67 @@ msgstr ""
 msgid "The two kinds of enrollment in ePT, and how to do each one"
 msgstr ""
 
+#, php-format
+msgid "%d override kept"
+msgstr ""
+
+#, php-format
+msgid "%d overrides kept"
+msgstr ""
+
+#, php-format
+msgid "%d cleared"
+msgstr ""
+
+msgid "An admin set this result by hand. Re-evaluation asks whether to keep it."
+msgstr ""
+
+msgid "Overridden"
+msgstr ""
+
+msgid "1 lab has a manual override."
+msgstr ""
+
+#, php-format
+msgid "%d labs have a manual override."
+msgstr ""
+
+msgid "Re-evaluation keeps the overridden result of each ticked lab. An unticked lab is evaluated again from its responses."
+msgstr ""
+
+msgid "Keep these overrides"
+msgstr ""
+
+msgid "Keep all overrides"
+msgstr ""
+
+msgid "Lab"
+msgstr ""
+
+msgid "Overridden result"
+msgstr ""
+
+msgid "Override saved"
+msgstr ""
+
+msgid "You do not have permission to evaluate shipments."
+msgstr ""
+
+msgid "Re-evaluate the shipment?"
+msgstr ""
+
+msgid "A lab you chose is not in this shipment. Reload the page, then try again."
+msgstr ""
+
+msgid "Every manual override is kept. To clear one, re-evaluate that shipment from the Evaluate page."
+msgstr ""
+
+msgid "Overrides cleared"
+msgstr ""
+
+msgid "Changes a lab's results or score"
+msgstr ""
+
 #~ msgid "LABNAME"
 #~ msgstr "LABNAME"
 

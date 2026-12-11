@@ -30,6 +30,28 @@ pouvez :
 - Un petit tableau affiche le **Type de programme**, le **Code de
   l'enquête PT** et la **Date**.
 
+## Conserver ou annuler les remplacements manuels
+
+Si des laboratoires ont un remplacement manuel, **Réévaluer** les
+liste d'abord sous **Conserver ces remplacements manuels**. Chaque
+ligne affiche le laboratoire, son ID, le résultat et le score
+remplacés, et la date d'enregistrement du remplacement.
+
+- Laissez un laboratoire coché pour conserver son remplacement. Son
+  résultat, son score, ses constats et ses actions correctives
+  restent tels que vous les avez enregistrés.
+- Décochez un laboratoire pour l'évaluer à nouveau à partir de ses
+  réponses. Son remplacement est supprimé.
+
+Cliquez sur **Réévaluer** pour mettre la tâche en file d'attente, ou
+sur **Annuler** pour ne rien changer. Une fois la tâche terminée,
+**Suivi des tâches** indique combien de remplacements elle a
+conservés et annulés.
+
+La réévaluation lancée depuis les pages de paramètres des
+programmes, ou depuis la bannière **Nécessite une réévaluation**,
+conserve tous les remplacements.
+
 ## Fichiers d'action corrective et commentaire commun
 
 Juste sous l'en-tête se trouve un petit formulaire. Les deux champs
@@ -88,8 +110,8 @@ Une ligne par participant, avec ces colonnes :
   tests.
 - **Score de documentation** : score calculé à partir des questions
   de documentation.
-- **Résultat** : Réussi, Échec ou Exclu. Les lignes que vous avez
-  modifiées à la main sont clairement signalées.
+- **Résultat** : Réussi, Échec ou Exclu. Une ligne avec un
+  remplacement manuel affiche le badge **Modifié manuellement**.
 - **État de la réponse** : indique si le participant a répondu.
 - **Répondu le** : date de la soumission.
 - **Dernière modification** : date de la dernière modification de la

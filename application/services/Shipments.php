@@ -5448,7 +5448,7 @@ class Application_Service_Shipments
 
         $evaluation = $db->fetchRow(
             $db->select()->from('scheduled_jobs', ['status', 'completed_on'])
-                ->where('job IN (?)', ['evaluate-shipments.php -s ' . escapeshellarg((string) $shipmentId), 'evaluate-shipments.php -s ' . $shipmentId])
+                ->where(Application_Service_Evaluation::evaluationJobCondition($db, $shipmentId))
                 ->where("status IN ('completed', 'failed')")
                 ->order('job_id DESC')
                 ->limit(1)

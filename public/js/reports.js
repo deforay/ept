@@ -82,19 +82,98 @@ function cancelShipmentJob(btn) {
 }
 
 /**
+ * The question about manual overrides from scheduleEvaluation, or null. The
+ * server asks it when the shipment has labs with a manual override, and sends
+ * the dialog's title, body and button labels, already translated.
+ */
+function eptOverrideQuestion(result) {
+    var text = String(result === undefined || result === null ? '' : result).trim();
+    if (text.charAt(0) !== '{') {
+        return null;
+    }
+    try {
+        var answer = JSON.parse(text);
+        return answer && answer.overrides ? answer : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+/**
+ * Show the Re-Evaluate dialog that lists the overridden labs. Each lab is ticked,
+ * so its override is kept. On confirm, onConfirm() gets the map ids of the
+ * unticked labs, which are evaluated again from their responses.
+ */
+function eptAskAboutOverrides(question, onConfirm) {
+    var dialog = bootbox.dialog({
+        title: $('<div>').text(question.title || '').html(),
+        message: question.html,
+        className: 'keep-overrides-modal',
+        buttons: {
+            cancel: { label: $('<div>').text(question.cancel || 'Cancel').html(), className: 'btn-default' },
+            confirm: {
+                label: $('<div>').text(question.confirm || 'Re-evaluate').html(),
+                className: 'btn-danger',
+                callback: function () {
+                    var clear = [];
+                    dialog.find('.js-keep-override').each(function () {
+                        if (!this.checked) {
+                            clear.push(this.value);
+                        }
+                    });
+                    onConfirm(clear);
+                }
+            }
+        }
+    });
+    var sync = function () {
+        var boxes = dialog.find('.js-keep-override');
+        var kept = boxes.filter(':checked').length;
+        boxes.each(function () {
+            $(this).closest('tr').toggleClass('is-cleared', !this.checked);
+        });
+        var all = dialog.find('.js-keep-all');
+        all.prop('checked', kept === boxes.length);
+        all.prop('indeterminate', kept > 0 && kept < boxes.length);
+    };
+    dialog.on('change', '.js-keep-override', sync);
+    dialog.on('change', '.js-keep-all', function () {
+        dialog.find('.js-keep-override').prop('checked', this.checked);
+        sync();
+    });
+    return dialog;
+}
+
+/**
  * Queue an evaluation. If another job for the shipment is queued or running,
- * the server's question decides whether to replace it.
+ * the server's question decides whether to replace it. If the shipment has
+ * manual overrides, the admin chooses which to keep first.
  */
 function scheduleShipmentEvaluation(sId, onQueued) {
     var i18n = window.REPORTS_I18N || {};
+    // The map ids to evaluate again, once the admin has answered the overrides dialog.
+    var clearOverrides = null;
     var send = function (replace) {
+        var data = { sid: sId, format: 'html', replace: replace ? 1 : 0 };
+        if (clearOverrides !== null) {
+            data.overridesReviewed = 1;
+            data.clearOverrides = clearOverrides;
+        }
         $.blockUI();
-        $.post('/admin/evaluate/schedule-evaluation', { sid: sId, format: 'html', replace: replace ? 1 : 0 })
+        $.post('/admin/evaluate/schedule-evaluation', data)
             .done(function (result) {
                 $.unblockUI();
                 var busy = eptBusyAnswer(result);
                 if (busy) {
                     eptHandleBusy(busy, function () { send(true); });
+                    return;
+                }
+                var question = eptOverrideQuestion(result);
+                if (question) {
+                    eptAskAboutOverrides(question, function (clear) {
+                        clearOverrides = clear;
+                        send(replace);
+                    });
                     return;
                 }
                 alert(i18n.evaluationQueued || 'The shipment is queued for evaluation.');
@@ -104,9 +183,11 @@ function scheduleShipmentEvaluation(sId, onQueued) {
                     eptRefreshShipmentRows();
                 }
             })
-            .fail(function () {
+            .fail(function (xhr) {
                 $.unblockUI();
-                alert(i18n.evaluationFailed || 'ePT could not queue the evaluation. Try again.');
+                // A refused request (for example a lab that is not in the shipment) says why.
+                var refusal = eptBusyAnswer(xhr ? xhr.responseText : '');
+                alert(refusal ? refusal.message : (i18n.evaluationFailed || 'ePT could not queue the evaluation. Try again.'));
             });
     };
     send(false);

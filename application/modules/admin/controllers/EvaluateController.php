@@ -101,17 +101,70 @@ class Admin_EvaluateController extends Zend_Controller_Action
         }
     }
 
+    /**
+     * Queue an evaluation from the Evaluate or Re-Evaluate button. POST only.
+     *
+     * A shipment with manual overrides is not queued at once. The answer carries
+     * the dialog that lists them, and the page sends the request again with
+     * overridesReviewed=1 and clearOverrides[], the map ids of the labs to
+     * evaluate again. The job keeps every other override.
+     */
     public function scheduleEvaluationAction()
     {
         $this->_helper->layout()->disableLayout();
         $this->_helper->viewRenderer->setNoRender(true);
-        if (!$this->hasParam('sid')) {
+        /** @var Zend_Controller_Request_Http $request */
+        $request = $this->getRequest();
+        if (!$request->isPost() || !$this->hasParam('sid')) {
+            $this->getResponse()->setHttpResponseCode(400);
             echo 0;
             return;
         }
+        // init() checks the privilege too, but a ZF1 init() does not always stop the action.
+        $adminSession = new Zend_Session_Namespace('administrators');
+        $privileges = $adminSession->privileges ? explode(',', (string) $adminSession->privileges) : [];
+        if (!in_array('analyze-generate-reports', $privileges, true)) {
+            $this->getResponse()->setHttpResponseCode(403);
+            echo json_encode(['busy' => true, 'canReplace' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('You do not have permission to evaluate shipments.')]);
+            return;
+        }
+
         $shipmentId = (int) base64_decode((string) $this->_getParam('sid'));
+        $replace = (string) $this->_getParam('replace', '') === '1';
         $evalService = new Application_Service_Evaluation();
-        $result = $evalService->scheduleEvaluation($shipmentId, false, (string) $this->_getParam('replace', '') === '1');
+
+        // Ask about overrides only when the job can be queued, and before another
+        // job is stopped for it: a Cancel in the dialog must leave everything as it was.
+        $refusal = $evalService->evaluationRefusal($shipmentId, $replace);
+        if ($refusal !== null) {
+            echo json_encode($refusal);
+            return;
+        }
+
+        if ((string) $this->_getParam('overridesReviewed', '') !== '1') {
+            $overrides = $evalService->manualOverridesForReview($shipmentId);
+            if ($overrides !== []) {
+                $this->view->overrides = $overrides;
+                echo json_encode([
+                    'overrides' => true,
+                    'title' => Pt_Commons_TranslateUtility::safeTranslate('Re-evaluate the shipment?'),
+                    'html' => $this->view->render('evaluate/keep-overrides-dialog.phtml'),
+                    'confirm' => Pt_Commons_TranslateUtility::safeTranslate('Re-evaluate'),
+                    'cancel' => Pt_Commons_TranslateUtility::safeTranslate('Cancel'),
+                ]);
+                return;
+            }
+            $clearOverrides = [];
+        } else {
+            $clearOverrides = $evalService->validOverrideClearList($shipmentId, $this->_getParam('clearOverrides'));
+            if ($clearOverrides === null) {
+                $this->getResponse()->setHttpResponseCode(400);
+                echo json_encode(['busy' => true, 'canReplace' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('A lab you chose is not in this shipment. Reload the page, then try again.')]);
+                return;
+            }
+        }
+
+        $result = $evalService->scheduleEvaluation($shipmentId, false, $replace, $clearOverrides);
         // A busy shipment answers with JSON for the page to show (see reports.js).
         echo is_array($result) ? json_encode($result) : (int) $result;
     }

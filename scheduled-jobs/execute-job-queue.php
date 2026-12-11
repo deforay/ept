@@ -63,8 +63,8 @@ try {
     $phpPath = !empty($conf->php->path) ? $conf->php->path : PHP_BINARY;
 
     $scheduledDb = new Application_Model_DbTable_ScheduledJobs();
-    $db = Zend_Db::factory($conf->resources->db);
-    Zend_Db_Table::setDefaultAdapter($db);
+    // The bootstrap's adapter honours MIGRATE_DB_NAME. The jobs inherit the variable.
+    $db = Zend_Db_Table_Abstract::getDefaultAdapter();
 
     $scheduledResult = $scheduledDb->fetchAll("status = 'pending'");
     $jobsDir = realpath(APPLICATION_PATH . "/../scheduled-jobs");

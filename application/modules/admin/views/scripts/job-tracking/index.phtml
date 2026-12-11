@@ -140,6 +140,10 @@
         word-break: break-word;
     }
 
+    .job-reason.is-note {
+        color: #4a5568;
+    }
+
     .job-time {
         white-space: nowrap;
         line-height: 1.3;
@@ -470,6 +474,14 @@
         if (status === 'failed' && reason) {
             var shortReason = reason.length > 140 ? reason.substring(0, 140) + '…' : reason;
             html += '<span class="job-reason" title="' + escapeHtml(reason) + '">' + escapeHtml(shortReason) + '</span>';
+        }
+        // An evaluation saves how many manual overrides it kept and cleared.
+        var outcome = (typeof row === 'object' && row !== null) ? row.outcome : null;
+        if (outcome && (outcome.overridesKept > 0 || outcome.overridesCleared > 0)) {
+            var kept = parseInt(outcome.overridesKept, 10) || 0;
+            var cleared = parseInt(outcome.overridesCleared, 10) || 0;
+            var keptText = (kept === 1 ? '<?= $this->jsTranslate('%d override kept') ?>' : '<?= $this->jsTranslate('%d overrides kept') ?>').replace('%d', kept);
+            html += '<span class="job-reason is-note">' + escapeHtml(keptText + ', ' + '<?= $this->jsTranslate('%d cleared') ?>'.replace('%d', cleared)) + '</span>';
         }
         return html;
     }
