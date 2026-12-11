@@ -1146,8 +1146,14 @@ final class Application_Model_Dts
             }
         }
 
-        $this->db->delete('dts_shipment_corrective_action_map', $this->db->quoteInto('shipment_map_id = ?', $shipment['map_id']));
-        if ($shipment['is_excluded'] != 'yes' && $shipment['is_pt_test_not_performed'] != 'yes') {
+        $isExcluded = $shipment['is_excluded'] == 'yes' || $shipment['is_pt_test_not_performed'] == 'yes';
+        $isOverridden = !$isExcluded && ($shipment['manual_override'] ?? '') == 'yes';
+        // An overridden response keeps the corrective actions the override left:
+        // a passing override removed them, and re-evaluating must not bring them back.
+        if (!$isOverridden) {
+            $this->db->delete('dts_shipment_corrective_action_map', $this->db->quoteInto('shipment_map_id = ?', $shipment['map_id']));
+        }
+        if (!$isExcluded && !$isOverridden) {
             $correctiveActionList = array_unique($correctiveActionList);
             foreach ($correctiveActionList as $ca) {
                 $this->db->insert('dts_shipment_corrective_action_map', ['shipment_map_id' => $shipment['map_id'], 'corrective_action_id' => $ca]);
