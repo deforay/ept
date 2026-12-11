@@ -233,8 +233,8 @@ pour le périmètre du nettoyage et [dépannage](troubleshooting.md) pour les co
 
 `Application_Model_DbTable_ScheduledJobs` gère la table `scheduled_jobs` :
 
-- Statuts : `pending` → `processing` → `completed`.
-- Les tâches sont planifiées par : `scheduleCertificationGeneration()`, `scheduleEvaluation()`.
+- Statuts : `pending` → `processing` → `completed`. `execute-job-queue.php` marque `failed` une tâche dont la commande est invalide. Un administrateur peut annuler une tâche en attente, qui passe à `cancelled` (`Application_Service_Evaluation`).
+- Les tâches sont planifiées par : `scheduleCertificationGeneration()`, `scheduleEvaluation()`, `scheduleCertificateDistribution()`.
 - `execute-job-queue.php` récupère les tâches en attente (dans l'ordre d'arrivée) et les exécute par le shell.
   Il ne prend une tâche que si son statut est encore `pending`.
 
@@ -274,7 +274,7 @@ pour l'exécuter quand même.
 
 `Application_Model_DbTable_TempMail` gère la table `temp_mail` :
 
-- Statuts : `pending` → `picked-to-process` → `sent`/`failed`. `skipped` marque un message bloqué ou en attente depuis plus de 7 jours. Les anciennes lignes peuvent porter `not-sent`.
+- Statuts : `pending` → `picked-to-process` → `sent`/`failed`. `skipped` marque un message bloqué ou en attente depuis plus de 7 jours. Les anciennes lignes peuvent porter `not-sent`. Mettre en pause un e-mail aux participants en cours d'envoi fait passer ses lignes `pending` à `held` ; la reprise les remet à `pending`. L'annulation fait passer les lignes `pending` et `held` à `cancelled` (`Application_Service_Participants`, `Application_Model_DbTable_EmailParticipants::moveQueuedMessages()`).
 - Types d'échec : `smtp-auth`, `connectivity`, `bad-recipient`, `rate-limit`, `content`, `other`.
 
 ### Envoi des e-mails {#email-sending}

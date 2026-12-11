@@ -42,7 +42,7 @@ joins, not a guarantee that every relationship has a database foreign-key constr
 | `system_config` | System settings and version metadata | Includes the applied application version |
 | `scheduled_jobs` | Background job queue | Tracks queued processing |
 | `temp_mail` | Outbound email queue | Tracks message processing |
-| `audit_log` | Recorded application activity | Holds actor, on-behalf-of, entity, details and request information (entity and request columns since 7.7.3) |
+| `audit_log` | Recorded application activity | Holds actor, on-behalf-of, entity, details and request information (all since 7.7.3, migration `7.7.3.sql`) |
 | `user_login_history` | Login activity | Supports account and session review |
 
 ## Core field dictionary
@@ -69,7 +69,7 @@ for a deployed database require a schema export from that database.
 | `shipment_participant_map.documentation_score` | Decimal | Documentation component | Separate from sample-result scoring |
 | `shipment_participant_map.is_excluded` | `yes` / `no`, nullable | Exclusion flag | Requires interpretation with the evaluation outcome |
 | `shipment_participant_map.attributes` | JSON | Response-level supporting fields | Keys differ by scheme |
-| `shipment_participant_map.started_at` | Datetime, nullable | Recorded start of supported submission flow | Set at the first save and never overwritten |
+| `shipment_participant_map.started_at` | Datetime, nullable | Recorded start of supported submission flow | Set when the participant first opens the response form (`Application_Service_Shipments::recordResponseStart()`). Never overwritten. |
 | `shipment_participant_map.late_submit_status` | Tiny integer, default 0 | Late-submission history flag | Can remain 1 after approval |
 
 Legacy or unevaluated rows can contain other initial values, including a seed default
