@@ -71,7 +71,34 @@ class Application_Model_DbTable_ScheduledJobs extends Zend_Db_Table_Abstract
         }
         return $resp;
     }
-    public function scheduleEvaluation($shipmentId, $requestedBy = false)
+    /**
+     * Save what a job did, for Job Tracking to show next to its status. Run from a
+     * terminal a job has no row (job id 0), and nothing is saved.
+     *
+     * @param array<string, int|string> $outcome
+     */
+    public static function saveOutcome(int $jobId, array $outcome): void
+    {
+        if ($jobId <= 0) {
+            return;
+        }
+        try {
+            Zend_Db_Table_Abstract::getDefaultAdapter()->update(
+                'scheduled_jobs',
+                ['outcome' => json_encode($outcome)],
+                ['job_id = ?' => $jobId]
+            );
+        } catch (Throwable $e) {
+            // A note for Job Tracking must never stop the job.
+            Pt_Commons_LoggerUtility::logWarning('ScheduledJobs::saveOutcome failed: ' . $e->getMessage(), ['jobId' => $jobId]);
+        }
+    }
+
+    /**
+     * @param list<int> $clearOverrides map ids whose manual override the job clears
+     *                                  before scoring. The job keeps every other one.
+     */
+    public function scheduleEvaluation($shipmentId, $requestedBy = false, array $clearOverrides = [])
     {
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
 
@@ -99,8 +126,15 @@ class Application_Model_DbTable_ScheduledJobs extends Zend_Db_Table_Abstract
             [Pt_Commons_DateUtility::getCurrentDateTime(), $safeShipmentId]
         );
 
+        $job = 'evaluate-shipments.php -s ' . escapeshellarg((string) $safeShipmentId);
+        $clearOverrides = array_values(array_unique(array_filter(array_map('intval', $clearOverrides), static fn (int $id): bool => $id > 0)));
+        if ($clearOverrides !== []) {
+            sort($clearOverrides);
+            $job .= ' -c ' . escapeshellarg(implode(',', $clearOverrides));
+        }
+
         return $this->insert([
-            'job' => 'evaluate-shipments.php -s ' . escapeshellarg($safeShipmentId),
+            'job' => $job,
             'requested_on' => new Zend_Db_Expr('now()'),
             'requested_by' => $requestedBy,
         ]);

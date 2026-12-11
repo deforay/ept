@@ -28,6 +28,25 @@ that one shipment. From here you can:
 - A small table shows the **Scheme Type**, **PT Survey Code** and
   **Date**.
 
+## Keep or clear manual overrides
+
+If some labs have a manual override, **Re-Evaluate** first lists
+them under **Keep these overrides**. Each row shows the lab, its
+Lab ID, the overridden result and score, and when the override was
+saved.
+
+- Leave a lab ticked to keep its override. Its result, score,
+  findings and corrective actions stay as you saved them.
+- Untick a lab to evaluate it again from its responses. Its
+  override is removed.
+
+Click **Re-evaluate** to queue the job, or **Cancel** to change
+nothing. When the job finishes, **Job Tracking** shows how many
+overrides it kept and cleared.
+
+Re-evaluation from the scheme settings pages, or from the **Needs
+re-evaluation** banner, keeps every override.
+
 ## Corrective Action Files and shared comment
 
 Just below the header there is a small form. Both fields apply to
@@ -79,8 +98,8 @@ One row per participant, with these columns:
 - **Participant/Tester** — lab name and ID.
 - **Response Score** — score from the test results.
 - **Documentation Score** — score from documentation questions.
-- **Result** — Pass, Fail, or Excluded. Rows you have changed by
-  hand are clearly marked.
+- **Result** — Pass, Fail, or Excluded. A row with a manual
+  override shows an **Overridden** badge.
 - **Response Status** — whether the participant responded.
 - **Responded On** — when they submitted.
 - **Last Modified** — when the row was last changed.

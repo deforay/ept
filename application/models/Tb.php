@@ -32,7 +32,13 @@ class Application_Model_Tb
 
         $this->getConsensusResults($shipmentId);
 
-        $this->db->update('shipment_participant_map', ['failure_reason' => null, 'is_followup' => 'no', 'is_excluded' => 'no', 'final_result' => null], ['shipment_id = ?' => $shipmentId]);
+        // A kept manual override keeps its result, findings and exclusion, so the reset
+        // leaves those rows alone. The override branch below reads final_result back.
+        $this->db->update(
+            'shipment_participant_map',
+            ['failure_reason' => null, 'is_followup' => 'no', 'is_excluded' => 'no', 'final_result' => null],
+            ['shipment_id = ?' => $shipmentId, "manual_override <> 'yes'"]
+        );
         $this->db->update(
             'shipment_participant_map',
             [

@@ -75,6 +75,9 @@ if (!empty($staleShipments) && !isset($_COOKIE['reeval_nudge_dismissed'])):
                     <?= $this->htmlTranslate("Shipments that already have reports will go back to the evaluated state, so you will need to make their reports again."); ?>
                 </div>
             <?php endif; ?>
+            <div class="rsb-note">
+                <?= $this->htmlTranslate('Every manual override is kept. To clear one, re-evaluate that shipment from the Evaluate page.'); ?>
+            </div>
         </div>
         <div class="rsb-actions">
             <button type="button" class="rsb-btn" id="reEvalStaleRun"><?= $total > 1 ? $this->htmlTranslate("Re-evaluate selected") : $this->htmlTranslate("Re-evaluate"); ?></button>

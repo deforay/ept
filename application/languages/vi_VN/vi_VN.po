@@ -29197,6 +29197,67 @@ msgstr ""
 msgid "The two kinds of enrollment in ePT, and how to do each one"
 msgstr "Hai loại đăng ký trong ePT và cách thực hiện từng loại"
 
+#, php-format
+msgid "%d override kept"
+msgstr "Giữ %d kết quả ghi đè thủ công"
+
+#, php-format
+msgid "%d overrides kept"
+msgstr "Giữ %d kết quả ghi đè thủ công"
+
+#, php-format
+msgid "%d cleared"
+msgstr "Bỏ %d"
+
+msgid "An admin set this result by hand. Re-evaluation asks whether to keep it."
+msgstr "Quản trị viên đã đặt kết quả này thủ công. Khi đánh giá lại, hệ thống sẽ hỏi có giữ kết quả này không."
+
+msgid "Overridden"
+msgstr "Đã ghi đè thủ công"
+
+msgid "1 lab has a manual override."
+msgstr "1 phòng xét nghiệm có kết quả ghi đè thủ công."
+
+#, php-format
+msgid "%d labs have a manual override."
+msgstr "%d phòng xét nghiệm có kết quả ghi đè thủ công."
+
+msgid "Re-evaluation keeps the overridden result of each ticked lab. An unticked lab is evaluated again from its responses."
+msgstr "Khi đánh giá lại, kết quả ghi đè thủ công của mỗi phòng xét nghiệm được đánh dấu sẽ được giữ. Phòng xét nghiệm không được đánh dấu sẽ được đánh giá lại từ kết quả đã gửi."
+
+msgid "Keep these overrides"
+msgstr "Giữ các kết quả ghi đè thủ công này"
+
+msgid "Keep all overrides"
+msgstr "Giữ tất cả kết quả ghi đè thủ công"
+
+msgid "Lab"
+msgstr "Phòng xét nghiệm"
+
+msgid "Overridden result"
+msgstr "Kết quả ghi đè"
+
+msgid "Override saved"
+msgstr "Ngày lưu ghi đè"
+
+msgid "You do not have permission to evaluate shipments."
+msgstr "Bạn không có quyền đánh giá các vòng ngoại kiểm."
+
+msgid "Re-evaluate the shipment?"
+msgstr "Đánh giá lại vòng ngoại kiểm?"
+
+msgid "A lab you chose is not in this shipment. Reload the page, then try again."
+msgstr "Một phòng xét nghiệm bạn chọn không thuộc vòng ngoại kiểm này. Hãy tải lại trang rồi thử lại."
+
+msgid "Every manual override is kept. To clear one, re-evaluate that shipment from the Evaluate page."
+msgstr "Mọi kết quả ghi đè thủ công đều được giữ. Để bỏ một kết quả, hãy đánh giá lại vòng ngoại kiểm đó từ trang Đánh giá."
+
+msgid "Overrides cleared"
+msgstr "Số kết quả ghi đè đã bỏ"
+
+msgid "Changes a lab's results or score"
+msgstr "Thay đổi kết quả hoặc điểm của một phòng xét nghiệm"
+
 #~ msgid ""
 #~ "Customize the public home page — hero text, banner image, resource cards, "
 #~ "logos, and FAQ"

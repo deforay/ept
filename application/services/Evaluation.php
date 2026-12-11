@@ -153,13 +153,17 @@ class Application_Service_Evaluation
      * participant after scoring it.
      *
      * Only the given rows change: an evaluation filtered by manual_override loads some
-     * participants of the shipment, and the others keep their state.
+     * participants of the shipment, and the others keep their state. A kept manual
+     * override keeps its exclusion, so overridden rows are left out.
      *
      * @param array $shipmentResult the shipment_participant_map rows being evaluated
      */
     public static function clearExclusions(array $shipmentResult): void
     {
-        $mapIds = array_values(array_filter(array_column($shipmentResult, 'map_id')));
+        $mapIds = array_values(array_filter(array_column(
+            array_filter($shipmentResult, static fn ($row): bool => ($row['manual_override'] ?? '') !== 'yes'),
+            'map_id'
+        )));
         if (empty($mapIds)) {
             return;
         }
@@ -173,13 +177,14 @@ class Application_Service_Evaluation
     /**
      * Saves the exclusion that evaluation decided for one participant. Some write paths
      * in the evaluators leave is_excluded out, such as the manual-override path, so this
-     * runs once at the end of each participant, after clearExclusions().
+     * runs once at the end of each participant, after clearExclusions(). A kept manual
+     * override keeps the exclusion the admin saved, so nothing is written for it.
      *
      * @param array $shipment the shipment_participant_map row, with is_excluded as evaluated
      */
     public static function saveExclusion(array $shipment): void
     {
-        if (empty($shipment['map_id'])) {
+        if (empty($shipment['map_id']) || ($shipment['manual_override'] ?? '') === 'yes') {
             return;
         }
         Zend_Db_Table_Abstract::getDefaultAdapter()->update(
@@ -297,9 +302,8 @@ class Application_Service_Evaluation
      * The exclusion is cleared too. The late stamp set it, and EID, COVID-19, Recency
      * and custom tests do not reset is_excluded before evaluating, so without this the
      * lab stays excluded and gets no report. The scheme's evaluation then applies any
-     * exclusion that still holds. A manual exclusion an admin added to a response that
-     * was also stamped late is cleared with it; TB, DTS and VL already clear manual
-     * exclusions on every re-evaluation.
+     * exclusion that still holds. A row with a manual override keeps its exclusion,
+     * because evaluation keeps everything an admin saved on it.
      *
      * @param Zend_Db_Adapter_Abstract $db
      * @param array                    $shipment one shipment_participant_map row, updated in place
@@ -316,7 +320,10 @@ class Application_Service_Evaluation
             return;
         }
 
-        $restored = ['response_status' => 'responded', 'is_response_late' => 'no', 'is_excluded' => 'no'];
+        $restored = ['response_status' => 'responded', 'is_response_late' => 'no'];
+        if (($shipment['manual_override'] ?? '') !== 'yes') {
+            $restored['is_excluded'] = 'no';
+        }
         $shipment = array_merge($shipment, $restored);
         if (!empty($shipment['map_id'])) {
             $db->update(
@@ -2077,7 +2084,7 @@ class Application_Service_Evaluation
         $country = htmlspecialchars($shipment['country_name'] ?? '');
         $score = '<div style="text-align:center;">' . htmlspecialchars($shipmentScore) . '</div>';
         $docScore = '<div style="text-align:center;">' . htmlspecialchars($documentationScore) . '</div>';
-        $resultCell = '<div style="text-align:center;">' . $finalResult . '</div>';
+        $resultCell = '<div style="text-align:center;">' . $finalResult . $this->overrideBadge($shipment) . '</div>';
         $responseStatusCell = htmlspecialchars($responseStatus);
         $respondedOn = Pt_Commons_DateUtility::humanReadableDateFormat($shipment['shipment_test_report_date'] ?? null, true) ?? '';
 
@@ -2310,7 +2317,7 @@ class Application_Service_Evaluation
         $district = '<div style="text-align:center;">' . htmlspecialchars($shipment['district'] ?? '') . '</div>';
         $score = '<div style="text-align:center;">' . htmlspecialchars($shipmentScore) . '</div>';
         $docScore = '<div style="text-align:center;">' . htmlspecialchars($documentationScore) . '</div>';
-        $resultCell = '<div style="text-align:center;">' . htmlspecialchars($finalResult) . '</div>';
+        $resultCell = '<div style="text-align:center;">' . htmlspecialchars($finalResult) . $this->overrideBadge($shipment) . '</div>';
         $responseStatusCell = htmlspecialchars($responseStatus);
         $respondedOn = Pt_Commons_DateUtility::humanReadableDateFormat($shipment['shipment_test_report_date'] ?? null, true) ?? '';
 
@@ -2442,6 +2449,20 @@ class Application_Service_Evaluation
     }
 
     // Builds the row array for the /admin/evaluate/shipment participant DataTable.
+    /**
+     * The "Overridden" badge under a lab's result in the evaluate, distribution and
+     * finalize participant grids. Empty when the result was not set by hand.
+     */
+    private function overrideBadge(array $shipment): string
+    {
+        if (($shipment['manual_override'] ?? '') !== 'yes') {
+            return '';
+        }
+        $translator = Zend_Registry::get('translate');
+        return '<br><span class="override-badge" title="' . htmlspecialchars($translator->_('An admin set this result by hand. Re-evaluation asks whether to keep it.'), ENT_QUOTES, 'UTF-8') . '">'
+            . '<i class="icon-hand-up" aria-hidden="true"></i> ' . htmlspecialchars($translator->_('Overridden')) . '</span>';
+    }
+
     private function renderEvaluateShipmentRow($shipment, $canEdit)
     {
         $translator = Zend_Registry::get('translate');
@@ -2491,7 +2512,8 @@ class Application_Service_Evaluation
         $participantCell = htmlspecialchars(trim(($shipment['first_name'] ?? '') . ' ' . ($shipment['last_name'] ?? ''))) . ' (' . htmlspecialchars($shipment['unique_identifier'] ?? '') . ')';
         $score = '<div style="text-align:center;">' . htmlspecialchars($shipmentScore) . '</div>';
         $docScore = '<div style="text-align:center;">' . htmlspecialchars($documentationScore) . '</div>';
-        $resultCell = '<div style="text-align:center;">' . htmlspecialchars($displayResult !== '' ? $displayResult : $translator->_('Not Evaluated')) . '</div>';
+        $resultCell = '<div style="text-align:center;">' . htmlspecialchars($displayResult !== '' ? $displayResult : $translator->_('Not Evaluated'))
+            . $this->overrideBadge($shipment) . '</div>';
         $responseStatusCell = htmlspecialchars($responseStatus);
         if (!empty($shipment['late_submit_status'])) {
             // late_submit_status stays 1 even after an admin approves the late submission
@@ -4180,14 +4202,9 @@ class Application_Service_Evaluation
                 ->limit(1)
         );
 
-        // ScheduledJobs::scheduleEvaluation() writes the id through escapeshellarg().
-        // Older rows have it bare.
         $evaluation = $db->fetchRow(
             $db->select()->from('scheduled_jobs', ['job_id', 'status', 'requested_on'])
-                ->where('job IN (?)', [
-                    'evaluate-shipments.php -s ' . escapeshellarg((string) $shipmentId),
-                    'evaluate-shipments.php -s ' . $shipmentId,
-                ])
+                ->where(self::evaluationJobCondition($db, $shipmentId))
                 ->where("(status = 'processing' AND started_on > NOW() - INTERVAL $hours HOUR) OR (status = 'pending' AND requested_on > NOW() - INTERVAL $hours HOUR)")
                 ->order(new Zend_Db_Expr("status = 'pending'"))
                 ->order('job_id DESC')
@@ -4518,18 +4535,20 @@ class Application_Service_Evaluation
      * nothing is queued and the busy answer comes back instead (see busyAnswer()).
      * With $replace, that job is cancelled or stopped first, where it can be.
      *
+     * @param list<int> $clearOverrides map ids whose manual override the job clears before
+     *                                  scoring. Every other override is kept. Callers pass a
+     *                                  list from validOverrideClearList().
      * @return int|array{busy: true, canReplace: bool, message: string} the new job id, or the busy answer
      */
-    public function scheduleEvaluation($shipmentId, $requestedBy = false, bool $replace = false)
+    public function scheduleEvaluation($shipmentId, $requestedBy = false, bool $replace = false, array $clearOverrides = [])
     {
         $id = (int) $shipmentId;
-        // Evaluation ends at finalization. A re-evaluation clears finalized_at and
-        // the worker deletes the shipment's report folder, so a stale tab or a
-        // direct POST must not queue one. Every caller already treats an array
-        // answer as "not queued".
-        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-        if ($db->fetchOne($db->select()->from('shipment', ['status'])->where('shipment_id = ?', $id)) === 'finalized') {
-            return ['busy' => true, 'canReplace' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('This shipment is finalized, so it can no longer be evaluated. Open View Finalized Shipments to see its results and reports.')];
+        // The page asked evaluationRefusal() before its overrides dialog. Another job
+        // may have been queued since, so the decision to replace a job and the job
+        // stopped come from this one lookup.
+        $refusal = $this->evaluationRefusal($id, $replace);
+        if ($refusal !== null) {
+            return $refusal;
         }
         $job = self::activeShipmentJob($id);
         if ($job !== null) {
@@ -4543,7 +4562,223 @@ class Application_Service_Evaluation
             }
         }
         $scheduledDb = new Application_Model_DbTable_ScheduledJobs();
-        return $scheduledDb->scheduleEvaluation($id, $requestedBy);
+        return $scheduledDb->scheduleEvaluation($id, $requestedBy, $clearOverrides);
+    }
+
+    /**
+     * Why an evaluation of the shipment cannot be queued now, or null when it can.
+     * It changes nothing, so the page can ask about manual overrides first and
+     * stop another job only after the admin has answered.
+     *
+     * @return array{busy: true, canReplace: bool, message: string}|null
+     */
+    public function evaluationRefusal(int $shipmentId, bool $replace = false): ?array
+    {
+        // Evaluation ends at finalization. A re-evaluation clears finalized_at and
+        // the worker deletes the shipment's report folder, so a stale tab or a
+        // direct POST must not queue one. Every caller already treats an array
+        // answer as "not queued".
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        if ($db->fetchOne($db->select()->from('shipment', ['status'])->where('shipment_id = ?', $shipmentId)) === 'finalized') {
+            return ['busy' => true, 'canReplace' => false, 'message' => Pt_Commons_TranslateUtility::safeTranslate('This shipment is finalized, so it can no longer be evaluated. Open View Finalized Shipments to see its results and reports.')];
+        }
+        $job = self::activeShipmentJob($shipmentId);
+        if ($job !== null) {
+            $busy = $this->busyAnswer($shipmentId, $job, 'evaluation');
+            if (!$replace || !$busy['canReplace']) {
+                return $busy;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The labs of a shipment that have a manual override, for the Re-Evaluate dialog.
+     * savedOn is when an admin last saved the override's result or score, from the
+     * audit log. Overrides saved before the audit log recorded changes have no such
+     * entry. They fall back to the response's last admin edit.
+     *
+     * @return list<array{mapId: int, labName: string, labCode: string, finalResult: int, shipmentScore: string, savedOn: string}>
+     */
+    public function manualOverridesForReview(int $shipmentId): array
+    {
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $rows = $db->fetchAll(
+            $db->select()
+                ->from(['sp' => 'shipment_participant_map'], ['sp.map_id', 'sp.final_result', 'sp.shipment_score', 'sp.documentation_score', 'sp.updated_on_admin'])
+                ->join(['p' => 'participant'], 'p.participant_id = sp.participant_id', ['p.unique_identifier', 'p.lab_name', 'p.first_name', 'p.last_name'])
+                ->where('sp.shipment_id = ?', $shipmentId)
+                ->where("sp.manual_override = 'yes'")
+                ->order('p.unique_identifier')
+        );
+        if ($rows === []) {
+            return [];
+        }
+
+        $savedOn = $this->overrideSaveTimes($shipmentId);
+        $out = [];
+        foreach ($rows as $row) {
+            $name = trim((string) ($row['lab_name'] ?? ''));
+            if ($name === '') {
+                $name = trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? ''));
+            }
+            $score = (float) ($row['shipment_score'] ?? 0) + (float) ($row['documentation_score'] ?? 0);
+            $out[] = [
+                'mapId' => (int) $row['map_id'],
+                'labName' => $name,
+                'labCode' => (string) $row['unique_identifier'],
+                'finalResult' => (int) $row['final_result'],
+                'shipmentScore' => rtrim(rtrim(number_format($score, 2, '.', ''), '0'), '.'),
+                'savedOn' => (string) ($savedOn[(string) $row['unique_identifier']] ?? $row['updated_on_admin'] ?? ''),
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * When each lab's override was last saved, by Lab ID: the newest admin edit of the
+     * lab's response whose audit entry changed the override flag, the result or a score.
+     *
+     * @return array<string, string>
+     */
+    private function overrideSaveTimes(int $shipmentId): array
+    {
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $scoringFields = ['manual_override', 'final_result', 'shipment_score', 'documentation_score'];
+        $entries = $db->fetchAll(
+            $db->select()
+                ->from('audit_log', ['created_on', 'details'])
+                ->where("entity_type = 'shipment'")
+                ->where('entity_id = ?', (string) $shipmentId)
+                ->where("type = 'response'")
+                ->where(implode(' OR ', array_map(
+                    fn (string $field): string => $db->quoteInto('details LIKE ?', '%"' . $field . '"%'),
+                    $scoringFields
+                )))
+                ->order('audit_log_id DESC')
+        );
+        $out = [];
+        foreach ($entries as $entry) {
+            $details = json_decode((string) $entry['details'], true);
+            if (!is_array($details)) {
+                continue;
+            }
+            $lab = '';
+            foreach (($details['facts'] ?? []) as $fact) {
+                if (is_array($fact) && ($fact['label'] ?? '') === 'Lab ID') {
+                    $lab = (string) ($fact['value'] ?? '');
+                }
+            }
+            if ($lab === '' || isset($out[$lab])) {
+                continue;
+            }
+            foreach (($details['changes'] ?? []) as $change) {
+                if (is_array($change) && in_array($change['field'] ?? '', $scoringFields, true)) {
+                    $out[$lab] = (string) $entry['created_on'];
+                    break;
+                }
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Check the map ids whose override an admin chose to clear. Each must be a
+     * participant of the shipment.
+     *
+     * @param mixed $mapIds the ids the page sent
+     * @return list<int>|null the ids, or null when any of them is not valid
+     */
+    public function validOverrideClearList(int $shipmentId, $mapIds): ?array
+    {
+        if ($mapIds === null || $mapIds === '' || $mapIds === []) {
+            return [];
+        }
+        if (!is_array($mapIds) || $shipmentId <= 0) {
+            return null;
+        }
+        $ids = [];
+        foreach ($mapIds as $mapId) {
+            if (!is_scalar($mapId) || !ctype_digit((string) $mapId) || (int) $mapId <= 0) {
+                return null;
+            }
+            $ids[(int) $mapId] = (int) $mapId;
+        }
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $found = (int) $db->fetchOne(
+            $db->select()
+                ->from('shipment_participant_map', [new Zend_Db_Expr('COUNT(*)')])
+                ->where('shipment_id = ?', $shipmentId)
+                ->where('map_id IN (?)', array_values($ids))
+        );
+        return $found === count($ids) ? array_values($ids) : null;
+    }
+
+    /**
+     * Apply the admin's choice about manual overrides before a shipment is scored.
+     * It clears the override of the given labs only, so they are scored again from
+     * their responses. Every other override is kept, and the schemes leave kept
+     * overrides alone. The evaluation job calls this, never a scheme model.
+     *
+     * @param list<int> $clearMapIds map ids whose override is dropped
+     * @return array{kept: int, cleared: int}
+     */
+    public static function applyOverrideChoice(int $shipmentId, array $clearMapIds): array
+    {
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $clearMapIds = array_values(array_unique(array_filter(array_map('intval', $clearMapIds), static fn (int $id): bool => $id > 0)));
+        $cleared = 0;
+        if ($clearMapIds !== []) {
+            $labs = $db->fetchCol(
+                $db->select()
+                    ->from(['sp' => 'shipment_participant_map'], [])
+                    ->join(['p' => 'participant'], 'p.participant_id = sp.participant_id', ['p.unique_identifier'])
+                    ->where('sp.shipment_id = ?', $shipmentId)
+                    ->where('sp.map_id IN (?)', $clearMapIds)
+                    ->where("sp.manual_override = 'yes'")
+                    ->order('p.unique_identifier')
+            );
+            // The shipment condition keeps a map id of another shipment out, even if
+            // one reached the job without passing validOverrideClearList().
+            $cleared = $db->update(
+                'shipment_participant_map',
+                ['manual_override' => 'no'],
+                [
+                    $db->quoteInto('shipment_id = ?', $shipmentId),
+                    $db->quoteInto('map_id IN (?)', $clearMapIds),
+                    "manual_override = 'yes'",
+                ]
+            );
+            if ($cleared > 0) {
+                $code = (string) $db->fetchOne($db->select()->from('shipment', ['shipment_code'])->where('shipment_id = ?', $shipmentId));
+                Application_Model_DbTable_AuditLog::record('Cleared manual overrides before re-evaluation - ' . $code, 'shipment', [
+                    'entity' => ['type' => 'shipment', 'id' => $shipmentId, 'label' => $code],
+                    'facts' => ['Overrides cleared' => $cleared],
+                    'list' => ['title' => 'Lab ID', 'rows' => $labs],
+                    'important' => true,
+                    'reason' => "Changes a lab's results or score",
+                ]);
+            }
+        }
+        $kept = (int) $db->fetchOne(
+            $db->select()
+                ->from('shipment_participant_map', [new Zend_Db_Expr('COUNT(*)')])
+                ->where('shipment_id = ?', $shipmentId)
+                ->where("manual_override = 'yes'")
+        );
+        return ['kept' => $kept, 'cleared' => $cleared];
+    }
+
+    /**
+     * SQL condition that matches the evaluation jobs of one shipment in scheduled_jobs.
+     * ScheduledJobs::scheduleEvaluation() writes the id through escapeshellarg(), and
+     * adds -c '<map ids>' when the admin cleared overrides. Older rows have the id bare.
+     */
+    public static function evaluationJobCondition(Zend_Db_Adapter_Abstract $db, int $shipmentId, string $column = 'job'): string
+    {
+        $command = 'evaluate-shipments.php -s ' . escapeshellarg((string) $shipmentId);
+        return '(' . $db->quoteInto("$column IN (?)", [$command, 'evaluate-shipments.php -s ' . $shipmentId])
+            . ' OR ' . $db->quoteInto("$column LIKE ?", $command . ' -c %') . ')';
     }
 
     public function getEvaluateReportsInPdf($shipmentId, $sLimit, $sOffset)
@@ -4777,6 +5012,8 @@ class Application_Service_Evaluation
                 $row['progress_total'] = (int) $row['progress_total'];
             }
             unset($row['sort_id']);
+            $outcome = $row['outcome'] !== null ? json_decode((string) $row['outcome'], true) : null;
+            $row['outcome'] = is_array($outcome) ? $outcome : null;
         }
         unset($row);
 
@@ -4816,6 +5053,7 @@ class Application_Service_Evaluation
                 'progress_completed' => new Zend_Db_Expr('NULL'),
                 'progress_total' => new Zend_Db_Expr('NULL'),
                 'summary_status' => new Zend_Db_Expr('NULL'),
+                'outcome' => new Zend_Db_Expr('NULL'),
                 'sort_id' => 'qrg.id',
             ])
             ->joinLeft(['s' => 'shipment'], 'qrg.shipment_id = s.shipment_id', [])
@@ -4838,7 +5076,8 @@ class Application_Service_Evaluation
     private function scheduledJobsSelect(Zend_Db_Adapter_Abstract $db, string $filterJobType, string $filterStatus, string $dateFrom, string $dateTo): Zend_Db_Select
     {
         // A job command such as "send-reports-mail.php -s 123" names its shipment.
-        $commandShipmentId = "CAST(REGEXP_SUBSTR(REGEXP_SUBSTR(sj.job, '-s[[:space:]]+[0-9]+'), '[0-9]+') AS UNSIGNED)";
+        // Evaluation jobs quote the id: "evaluate-shipments.php -s '123'".
+        $commandShipmentId = "CAST(REGEXP_SUBSTR(REGEXP_SUBSTR(sj.job, '-s[[:space:]]+''?[0-9]+'), '[0-9]+') AS UNSIGNED)";
 
         $select = $db->select()
             ->from(['sj' => 'scheduled_jobs'], [
@@ -4869,6 +5108,7 @@ class Application_Service_Evaluation
                 'progress_completed' => new Zend_Db_Expr('NULL'),
                 'progress_total' => new Zend_Db_Expr('NULL'),
                 'summary_status' => new Zend_Db_Expr('NULL'),
+                'outcome' => 'sj.outcome',
                 'sort_id' => 'sj.job_id',
             ])
             ->joinLeft(['js' => 'shipment'], "js.shipment_id = $commandShipmentId", [])
@@ -4931,6 +5171,7 @@ class Application_Service_Evaluation
                 'progress_completed' => new Zend_Db_Expr($sent),
                 'progress_total' => new Zend_Db_Expr($total),
                 'summary_status' => new Zend_Db_Expr("IF($failed > 0, CONCAT($failed, ' failed'), NULL)"),
+                'outcome' => new Zend_Db_Expr('NULL'),
                 'sort_id' => new Zend_Db_Expr('0'),
             ])
             ->where('DATE(tm.queued_on) >= ?', $dateFrom)
@@ -5003,7 +5244,8 @@ class Application_Service_Evaluation
 
                 // An evaluation can be cancelled only before it starts, and the
                 // shipment then goes back to the status it had.
-                if (preg_match('/^evaluate-shipments\.php\s+-s\s+\'?(\d+)\'?$/', (string) $job['job'], $m)) {
+                // The command may end with the overrides to clear: -c '12,13'.
+                if (preg_match('/^evaluate-shipments\.php\s+-s\s+\'?(\d+)\'?(\s+-c\s+\'[\d,]*\')?$/', (string) $job['job'], $m)) {
                     if ($job['status'] !== 'pending') {
                         return ['success' => false, 'message' => 'You cannot stop an evaluation that has started. Wait until it finishes.'];
                     }

@@ -1,0 +1,63 @@
+<?php
+// Body of the Re-Evaluate dialog for a shipment with manual overrides.
+// EvaluateController::scheduleEvaluationAction() renders it, and
+// scheduleShipmentEvaluation() in public/js/reports.js shows it.
+//   $this->overrides  rows from Application_Service_Evaluation::manualOverridesForReview()
+$overrides = $this->overrides ?? [];
+$count = count($overrides);
+$results = [
+	1 => $this->translate->_('Pass'),
+	2 => $this->translate->_('Fail'),
+	3 => $this->translate->_('Excluded'),
+	4 => $this->translate->_('Not Evaluated'),
+];
+?>
+<div class="keep-overrides">
+	<p class="keep-overrides-lead">
+		<?= $count === 1
+			? $this->htmlTranslate('1 lab has a manual override.')
+			: $this->escape(sprintf($this->translate->_('%d labs have a manual override.'), $count)); ?>
+	</p>
+	<p class="keep-overrides-help">
+		<?= $this->htmlTranslate("Re-evaluation keeps the overridden result of each ticked lab. An unticked lab is evaluated again from its responses."); ?>
+	</p>
+	<h5 id="keepOverridesHeading"><?= $this->htmlTranslate('Keep these overrides'); ?></h5>
+	<div class="keep-overrides-list">
+		<table aria-labelledby="keepOverridesHeading">
+			<thead>
+				<tr>
+					<th scope="col" class="keep-col">
+						<input type="checkbox" class="js-keep-all" checked
+							aria-label="<?= $this->htmlTranslate('Keep all overrides'); ?>"
+							title="<?= $this->htmlTranslate('Keep all overrides'); ?>">
+					</th>
+					<th scope="col"><?= $this->htmlTranslate('Lab'); ?></th>
+					<th scope="col"><?= $this->htmlTranslate('Lab ID'); ?></th>
+					<th scope="col"><?= $this->htmlTranslate('Overridden result'); ?></th>
+					<th scope="col"><?= $this->htmlTranslate('Score'); ?></th>
+					<th scope="col"><?= $this->htmlTranslate('Override saved'); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php foreach ($overrides as $row) {
+					$inputId = 'keepOverride' . (int) $row['mapId'];
+					$saved = $row['savedOn'] !== '' && $row['savedOn'] !== '0000-00-00 00:00:00'
+						? (string) Pt_Commons_DateUtility::humanReadableDateFormat($row['savedOn'], true)
+						: $this->translate->_('Not recorded');
+					?>
+					<tr>
+						<td class="keep-col">
+							<input type="checkbox" class="js-keep-override" id="<?= $inputId; ?>"
+								value="<?= (int) $row['mapId']; ?>" checked>
+						</td>
+						<td><label for="<?= $inputId; ?>" style="font-weight:normal;margin:0;"><?= $this->escape($row['labName']); ?></label></td>
+						<td class="keep-overrides-code"><?= $this->escape($row['labCode']); ?></td>
+						<td class="keep-overrides-result"><?= $this->escape($results[$row['finalResult']] ?? $results[4]); ?></td>
+						<td class="keep-overrides-result"><?= $this->escape($row['shipmentScore']); ?></td>
+						<td class="keep-overrides-date"><?= $this->escape($saved); ?></td>
+					</tr>
+				<?php } ?>
+			</tbody>
+		</table>
+	</div>
+</div>

@@ -2561,6 +2561,7 @@ CREATE TABLE `scheduled_jobs` (
   `requested_by` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   `completed_on` datetime DEFAULT NULL,
   `status` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'pending',
+  `outcome` json DEFAULT NULL,
   `initated_by` int DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -2810,7 +2811,7 @@ CREATE TABLE `system_config` (
 
 INSERT INTO `system_config` (`config`, `value`, `display_name`) VALUES
 ('api_version', '2.0', 'API Version'),
-('app_version', '7.7.9', 'App Version'),
+('app_version', '7.7.10', 'App Version'),
 ('bounce_last_uid', '0', 'Highest IMAP UID processed by bin/process-bounces.php'),
 ('bounce_uidvalidity', '0', 'UIDVALIDITY of the bounce mailbox last time it was read; reset triggers a re-scan');
 

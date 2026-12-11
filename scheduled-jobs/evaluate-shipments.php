@@ -7,9 +7,15 @@ require_once __DIR__ . '/../cli-bootstrap.php';
 $isCli = php_sapi_name() === 'cli';
 $console = Pt_Commons_MiscUtility::console();
 
-$cliOptions = getopt("s:", ['force']);
+$cliOptions = getopt("s:c:", ['force']);
 $shipmentsToEvaluate = $cliOptions['s'] ?? null;
 $force = isset($cliOptions['force']);
+// -c '12,13': map ids whose manual override is cleared before scoring, chosen by
+// the admin in the Re-Evaluate dialog. Every other override is kept.
+$clearOverrides = array_values(array_filter(
+	array_map('intval', explode(',', (string) ($cliOptions['c'] ?? ''))),
+	static fn (int $id): bool => $id > 0
+));
 
 
 if (empty($shipmentsToEvaluate)) {
@@ -21,15 +27,14 @@ if (empty($shipmentsToEvaluate)) {
 $shipmentsToEvaluate = array_map('intval', (array) $shipmentsToEvaluate);
 
 
-$conf = new Zend_Config_Ini(APPLICATION_PATH . '/configs/application.ini', APPLICATION_ENV);
 $evalService = new Application_Service_Evaluation();
 $adminService = new Application_Service_SystemAdmin();
 $commonService = new Application_Service_Common();
 $enabledAdminEmailReminder = $commonService->getConfig('enable_admin_email_notification');
 try {
 
-	$db = Zend_Db::factory($conf->resources->db);
-	Zend_Db_Table::setDefaultAdapter($db);
+	// The bootstrap's adapter, so MIGRATE_DB_NAME can point this script at another database.
+	$db = Zend_Db_Table_Abstract::getDefaultAdapter();
 
 	$jobCompletionAlertStatus = $commonService->getConfig('job_completion_alert_status');
 	$jobCompletionAlertMails = $commonService->getConfig('job_completion_alert_mails');
@@ -59,6 +64,16 @@ try {
 			'status' => 'processing',
 			'updated_on_admin' => new Zend_Db_Expr('now()')
 		], $db->quoteInto('shipment_id = ?', $shipmentId));
+
+		// The admin's choice about manual overrides, applied before any scheme scores.
+		$overrides = Application_Service_Evaluation::applyOverrideChoice($shipmentId, $clearOverrides);
+		if ($overrides['kept'] > 0 || $overrides['cleared'] > 0) {
+			$console->writeln("  Manual overrides: <comment>{$overrides['kept']}</comment> kept, <comment>{$overrides['cleared']}</comment> cleared");
+		}
+		Application_Model_DbTable_ScheduledJobs::saveOutcome((int) getenv(Application_Model_DbTable_AuditLog::ENV_JOB_ID), [
+			'overridesKept' => $overrides['kept'],
+			'overridesCleared' => $overrides['cleared'],
+		]);
 
 		// Do evaluation
 		$timeStart = microtime(true);
@@ -96,7 +111,8 @@ try {
 		$link = "/admin/evaluate/shipment/sid/" . base64_encode($shipmentResult[0]['shipment_id']);
 		$db->insert('notify', [
 			'title' => 'Shipment Evaluated',
-			'description' => 'Shipment ' . $shipmentResult[0]['shipment_code'] . ' has been evaluated in ' . round($executionTime, 2) . ' mins',
+			'description' => 'Shipment ' . $shipmentResult[0]['shipment_code'] . ' has been evaluated in ' . round($executionTime, 2) . ' mins'
+				. ($overrides['kept'] > 0 || $overrides['cleared'] > 0 ? ". {$overrides['kept']} overrides kept, {$overrides['cleared']} cleared" : ''),
 			'link' => $link
 		]);
 		if (

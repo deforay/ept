@@ -85,7 +85,13 @@ final class Application_Model_Dts
         }
 
         $shipmentWhere = $this->db->quoteInto('shipment_id = ?', $shipmentId);
-        $this->db->update('shipment_participant_map', ['failure_reason' => null, 'is_followup' => 'no', 'is_excluded' => 'no'], $shipmentWhere);
+        // A kept manual override keeps its findings, follow-up flag and exclusion, so the
+        // reset leaves those rows alone.
+        $this->db->update(
+            'shipment_participant_map',
+            ['failure_reason' => null, 'is_followup' => 'no', 'is_excluded' => 'no'],
+            [$shipmentWhere, "manual_override <> 'yes'"]
+        );
         $this->db->update(
             'shipment_participant_map',
             ['is_excluded' => 'yes'],
@@ -1146,8 +1152,12 @@ final class Application_Model_Dts
             }
         }
 
-        $this->db->delete('dts_shipment_corrective_action_map', $this->db->quoteInto('shipment_map_id = ?', $shipment['map_id']));
-        if ($shipment['is_excluded'] != 'yes' && $shipment['is_pt_test_not_performed'] != 'yes') {
+        // A kept manual override keeps the corrective actions saved with it.
+        $isOverridden = ($shipment['manual_override'] ?? '') === 'yes';
+        if (!$isOverridden) {
+            $this->db->delete('dts_shipment_corrective_action_map', $this->db->quoteInto('shipment_map_id = ?', $shipment['map_id']));
+        }
+        if (!$isOverridden && $shipment['is_excluded'] != 'yes' && $shipment['is_pt_test_not_performed'] != 'yes') {
             $correctiveActionList = array_unique($correctiveActionList);
             foreach ($correctiveActionList as $ca) {
                 $this->db->insert('dts_shipment_corrective_action_map', ['shipment_map_id' => $shipment['map_id'], 'corrective_action_id' => $ca]);
