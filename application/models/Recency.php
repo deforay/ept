@@ -508,8 +508,9 @@ class Application_Model_Recency
             $refResponse = $db->fetchAll($rqResponse);
 
             $attributes = Pt_Commons_JsonUtility::safeDecode($rowOverAll['attributes']);
-            $extraction = (array_key_exists($attributes['recency_assay'], $assayList)) ? $assayList[$attributes['recency_assay']] : '';
-            $assayLot = $attributes['recency_assay_lot_no'];
+            // A lab with no response has no attributes.
+            $extraction = $assayList[$attributes['recency_assay'] ?? ''] ?? '';
+            $assayLot = $attributes['recency_assay_lot_no'] ?? '';
             $sampleRehydrationDate = (isset($attributes['sample_rehydration_date'])) ? Pt_Commons_DateUtility::humanReadableDateFormat($attributes['sample_rehydration_date']) : '';
 
             $firstSheet->getCell(Coordinate::stringFromColumnIndex(1) . $row)
@@ -560,8 +561,9 @@ class Application_Model_Recency
         $sheet->setTitle('Participant List', true);
 
         $sql = $db->select()->from(['s' => 'shipment'], ['s.shipment_id', 's.shipment_code', 's.number_of_samples'])
-            ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['sp.map_id', 'sp.participant_id', 'sp.attributes', 'sp.shipment_test_date', 'sp.shipment_receipt_date', 'sp.shipment_test_report_date', 'sp.supervisor_approval', 'sp.participant_supervisor', 'sp.shipment_score', 'sp.documentation_score', 'sp.user_comment', 'sp.is_pt_test_not_performed', 'sp.pt_test_not_performed_comments'])
+            ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['sp.map_id', 'sp.participant_id', 'sp.attributes', 'sp.shipment_test_date', 'sp.shipment_receipt_date', 'sp.shipment_test_report_date', 'sp.supervisor_approval', 'sp.participant_supervisor', 'sp.shipment_score', 'sp.documentation_score', 'sp.final_result', 'sp.user_comment', 'sp.is_pt_test_not_performed', 'sp.pt_test_not_performed_comments'])
             ->joinLeft(['ntr' => 'r_response_not_tested_reasons'], 'ntr.ntr_id = sp.pt_not_tested_reason', ['ntTestedReason' => 'ntr.ntr_reason'])
+            ->joinLeft(['rr' => 'r_results'], 'rr.result_id = sp.final_result', ['rr.result_name'])
             ->join(['p' => 'participant'], 'p.participant_id=sp.participant_id', ['p.unique_identifier', 'p.institute_name', 'p.department_name', 'p.lab_name', 'p.region', 'p.first_name', 'p.last_name', 'p.address', 'p.city', 'p.mobile', 'p.email', 'p.status', 'province' => 'p.state', 'p.district'])
             ->joinLeft(['pmp' => 'participant_manager_map'], 'pmp.participant_id=p.participant_id', ['pmp.dm_id'])
             ->joinLeft(['dm' => 'data_manager'], 'dm.dm_id=pmp.dm_id', ['dm.institute', 'dataManagerFirstName' => 'dm.first_name', 'dataManagerLastName' => 'dm.last_name'])
@@ -953,6 +955,9 @@ class Application_Model_Recency
 
                     $totalScoreSheet->getCell(Coordinate::stringFromColumnIndex($totScoreCol++) . $totScoreRow)
                         ->setValueExplicit(($totPer * 0.9));
+                } else {
+                    // No response: leave the three panel columns empty so the scores below stay under their headings.
+                    $totScoreCol += 3;
                 }
                 $totalScoreSheet->getCell(Coordinate::stringFromColumnIndex($totScoreCol++) . $totScoreRow)
                     ->setValueExplicit($documentScore);
@@ -960,6 +965,11 @@ class Application_Model_Recency
                     ->setValueExplicit($aRow['documentation_score']);
                 $totalScoreSheet->getCell(Coordinate::stringFromColumnIndex($totScoreCol++) . $totScoreRow)
                     ->setValueExplicit(($aRow['shipment_score'] + $aRow['documentation_score']));
+                // Same text as the shipment's results page: the instance's name for the result, or Not Evaluated.
+                $overallPerformance = (!empty($aRow['final_result']) && !empty($aRow['result_name']))
+                    ? $aRow['result_name'] : 'Not Evaluated';
+                $totalScoreSheet->getCell(Coordinate::stringFromColumnIndex($totScoreCol++) . $totScoreRow)
+                    ->setValueExplicit(Pt_Commons_TranslateUtility::safeTranslate($overallPerformance));
 
                 for ($i = 0; $i < $panelScoreHeadingCount; $i++) {
                     $cellName = $sheetThree->getCell(Coordinate::stringFromColumnIndex($i + 1) . $sheetThreeRow)
