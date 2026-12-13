@@ -3173,7 +3173,7 @@ parameters:
 			path: library/Pt/Reports/SummaryPdf.php
 
 		-
-			message: '#^Parameter \#5 \$h of method TCPDF\:\:Image\(\) expects float, string given\.$#'
+			message: '#^Parameter \#5 \$h of method Pt_Reports_BasePdf\:\:Image\(\) expects float, string given\.$#'
 			identifier: argument.type
 			count: 5
 			path: library/Pt/Reports/SummaryPdf.php

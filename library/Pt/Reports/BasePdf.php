@@ -27,6 +27,11 @@
  * URLs, embedding server files, adding scripts or script links, or stopping a
  * report batch (TCPDF 6 throws on a <form> without an action).
  *
+ * Image(), ImageSVG() and ImageEps() load only image data ('@...') or a local
+ * file that exists. TCPDF 6 fetches a URL, or a "*" external stream, and
+ * follows redirects while it does (GHSA-w76r-cf73-c2vx). This also covers the
+ * images an SVG references, because TCPDF loads them through Image().
+ *
  * vlsm's App\Helpers\BasePdf is the same check, so fixes belong in both.
  */
 class Pt_Reports_BasePdf extends TCPDF
@@ -37,6 +42,63 @@ class Pt_Reports_BasePdf extends TCPDF
     private const URL_ATTRIBUTES = ['src', 'href', 'background', 'action', 'formaction', 'data', 'srcset', 'poster', 'lowsrc', 'dynsrc'];
     private const TAG_PATTERN = '/<[^>]+>/';
     private const ATTRIBUTE_PATTERN = '/([a-zA-Z_:][a-zA-Z0-9_:\-\.]*)\s*(?:=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'`=<>]+)))?/';
+
+    #[Override]
+    public function Image($file, $x = null, $y = null, $w = 0, $h = 0, $type = '', $link = '', $align = '', $resize = false, $dpi = 300, $palign = '', $ismask = false, $imgmask = false, $border = 0, $fitbox = false, $hidden = false, $fitonpage = false, $alt = false, $altimgs = [])
+    {
+        return self::isLocalImage($file, 'image') ? parent::Image(...func_get_args()) : false;
+    }
+
+    #[Override]
+    public function ImageSVG($file, $x = null, $y = null, $w = 0, $h = 0, $link = '', $align = '', $palign = '', $border = 0, $fitonpage = false)
+    {
+        return self::isLocalImage($file, 'svg image') ? parent::ImageSVG(...func_get_args()) : false;
+    }
+
+    #[Override]
+    public function ImageEps($file, $x = null, $y = null, $w = 0, $h = 0, $link = '', $useBoundingBox = true, $align = '', $palign = '', $border = 0, $fitonpage = false, $fixoutvals = false)
+    {
+        return self::isLocalImage($file, 'eps image') ? parent::ImageEps(...func_get_args()) : false;
+    }
+
+    /**
+     * Reads a local file and nothing else. TCPDF's own reader treats a file it
+     * cannot read, or a file whose content is "0", as missing and then retries
+     * the path as a URL on the SCRIPT_URI host. A path with a scheme is read by
+     * the parent, so every URL still goes through the checks above.
+     */
+    #[Override]
+    protected function getCachedFileContents($file)
+    {
+        if (!is_string($file) || $file === '' || str_contains($file, '://') || $file[0] === '*') {
+            return parent::getCachedFileContents($file);
+        }
+        if (!isset($this->fileContentCache[$file])) {
+            $contents = is_file($file) && is_readable($file) ? @file_get_contents($file) : false;
+            $this->fileContentCache[$file] = $contents === false ? false : $contents;
+        }
+        return $this->fileContentCache[$file];
+    }
+
+    /**
+     * True for image data ('@...') or a local file that exists and is not
+     * empty. A "scheme://" path is refused before is_file(), which would
+     * connect for ftp://. is_file() is false for http://, for a "*" external
+     * stream and for a path that names no file. TCPDF reads an empty file as
+     * unreadable and then tries a URL on the SCRIPT_URI host.
+     */
+    private static function isLocalImage(mixed $file, string $kind): bool
+    {
+        if (!is_string($file) || $file === '' || $file[0] === '@') {
+            // TCPDF returns false for an empty file name itself
+            return true;
+        }
+        $local = !str_contains($file, '://') && is_file($file) && filesize($file) > 0;
+        if (!$local) {
+            self::logDropped($kind, $file);
+        }
+        return $local;
+    }
 
     /** @var array<string, string|false> real path of an approved image file, or false when refused */
     private static array $imageSources = [];

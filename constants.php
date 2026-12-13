@@ -65,3 +65,10 @@ const UPLOAD_PATH = WEB_ROOT . DIRECTORY_SEPARATOR . 'uploads';
 // temporary files still match when a server keeps them on another disk.
 defined('K_ALLOWED_PATHS')
     || define('K_ALLOWED_PATHS', array_values(array_filter(array_map('realpath', [WEB_ROOT, UPLOAD_PATH, TEMP_UPLOAD_PATH, DOWNLOADS_FOLDER]))));
+
+// TCPDF 6 follows redirects when it fetches a URL (GHSA-w76r-cf73-c2vx).
+// Pt_Reports_BasePdf passes TCPDF no URL. This stops redirects for any fetch
+// that remains. TCPDF reads K_CURLOPTS once, when its classes load.
+if (!defined('K_CURLOPTS') && defined('CURLOPT_FOLLOWLOCATION')) {
+    define('K_CURLOPTS', [CURLOPT_FOLLOWLOCATION => false, CURLOPT_MAXREDIRS => 0]);
+}

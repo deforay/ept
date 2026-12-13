@@ -587,7 +587,7 @@ class Application_Service_CertificateTemplates
         $landscape = $px >= $py;
         $width = $landscape ? 297 : 210;
         $height = round($width * $py / $px, 2);
-        $pdf = new TCPDF($landscape ? 'L' : 'P', 'mm', [$width, $height]);
+        $pdf = new Pt_Reports_BasePdf($landscape ? 'L' : 'P', 'mm', [$width, $height]);
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
         $pdf->SetMargins(0, 0, 0);
