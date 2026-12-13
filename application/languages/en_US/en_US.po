@@ -28101,6 +28101,12 @@ msgstr ""
 msgid "Changes a lab's results or score"
 msgstr ""
 
+msgid "Please select the reason for not testing the PT panel."
+msgstr ""
+
+msgid "Please explain in the comments why the PT panel was not tested."
+msgstr ""
+
 #~ msgid "LABNAME"
 #~ msgstr "LABNAME"
 

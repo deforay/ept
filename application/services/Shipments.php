@@ -109,6 +109,35 @@ class Application_Service_Shipments
      * is_pt_test_not_performed. Recomputed on each save, so a lab that later returns and enters
      * results goes back to 'responded'.
      */
+    /**
+     * Why a "could not test" response cannot be saved, or null when it can. The
+     * response forms check the same rules: a lab that could not test must pick a
+     * reason, and the "Other" reason needs a comment. Only TB saves drafts, so
+     * only the TB save passes $allowDraft. Every other scheme ignores isDraft.
+     *
+     * @param array<string, mixed> $params the posted response form
+     * @param bool $allowDraft true when the scheme saves drafts, so a draft is not checked
+     * @return string|null the message to show, untranslated
+     */
+    public static function notTestedReasonProblem(array $params, bool $allowDraft = false): ?string
+    {
+        if (($params['isPtTestNotPerformed'] ?? '') !== 'yes') {
+            return null;
+        }
+        if ($allowDraft && ($params['isDraft'] ?? '') === 'yes') {
+            return null;
+        }
+        $reason = trim((string) ($params['ptNotTestedReason'] ?? ''));
+        if (!ctype_digit($reason) || (int) $reason <= 0) {
+            return 'Please select the reason for not testing the PT panel.';
+        }
+        if ((int) $reason === Application_Model_DbTable_ResponseNotTestedReasons::OTHER_REASON_ID
+            && trim((string) ($params['ptNotTestedComments'] ?? '')) === '') {
+            return 'Please explain in the comments why the PT panel was not tested.';
+        }
+        return null;
+    }
+
     private static function responseStatusForSubmission(array $params): string
     {
         return (($params['isPtTestNotPerformed'] ?? '') === 'yes') ? 'nottested' : 'responded';
@@ -1154,6 +1183,12 @@ class Application_Service_Shipments
             return false;
         }
 
+        $notTestedProblem = self::notTestedReasonProblem($params);
+        if ($notTestedProblem !== null) {
+            $alertMsg->message = $this->translator->_($notTestedProblem);
+            return false;
+        }
+
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
 
         $authNameSpace = new Zend_Session_Namespace('datamanagers');
@@ -1366,6 +1401,12 @@ class Application_Service_Shipments
             return false;
         }
 
+        $notTestedProblem = self::notTestedReasonProblem($params);
+        if ($notTestedProblem !== null) {
+            $alertMsg->message = $this->translator->_($notTestedProblem);
+            return false;
+        }
+
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
 
         $authNameSpace = new Zend_Session_Namespace('datamanagers');
@@ -1510,6 +1551,12 @@ class Application_Service_Shipments
             && !self::isAdminEdit($params)
             && !$this->isWithinLateSubmissionGrace($params['shipmentId'], $params['participantId'])) {
             $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            return false;
+        }
+
+        $notTestedProblem = self::notTestedReasonProblem($params);
+        if ($notTestedProblem !== null) {
+            $alertMsg->message = $this->translator->_($notTestedProblem);
             return false;
         }
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
@@ -1679,6 +1726,12 @@ class Application_Service_Shipments
             && !self::isAdminEdit($params)
             && !$this->isWithinLateSubmissionGrace($params['shipmentId'], $params['participantId'])) {
             $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            return false;
+        }
+
+        $notTestedProblem = self::notTestedReasonProblem($params);
+        if ($notTestedProblem !== null) {
+            $alertMsg->message = $this->translator->_($notTestedProblem);
             return false;
         }
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
@@ -2230,6 +2283,12 @@ class Application_Service_Shipments
             return false;
         }
 
+        $notTestedProblem = self::notTestedReasonProblem($params, allowDraft: true);
+        if ($notTestedProblem !== null) {
+            $alertMsg->message = $this->translator->_($notTestedProblem);
+            return false;
+        }
+
         if (isset($params['isDraft']) && $params['isDraft'] === 'yes') {
             $responseStatus = 'draft';
         } elseif (($params['isPtTestNotPerformed'] ?? '') === 'yes') {
@@ -2387,6 +2446,12 @@ class Application_Service_Shipments
             return false;
         }
 
+        $notTestedProblem = self::notTestedReasonProblem($params);
+        if ($notTestedProblem !== null) {
+            $alertMsg->message = $this->translator->_($notTestedProblem);
+            return false;
+        }
+
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
         $authNameSpace = new Zend_Session_Namespace('datamanagers');
         $adminAuthNameSpace = new Zend_Session_Namespace('administrators');
@@ -2512,6 +2577,12 @@ class Application_Service_Shipments
             && !self::isAdminEdit($params)
             && !$this->isWithinLateSubmissionGrace($params['shipmentId'], $params['participantId'])) {
             $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            return false;
+        }
+
+        $notTestedProblem = self::notTestedReasonProblem($params);
+        if ($notTestedProblem !== null) {
+            $alertMsg->message = $this->translator->_($notTestedProblem);
             return false;
         }
 

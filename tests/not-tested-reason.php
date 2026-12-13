@@ -3,13 +3,15 @@
 declare(strict_types=1);
 
 // Checks the one-phrase "why not tested" text used by the results exports and the
-// participant report, and the timezone label on the export date headers.
+// participant report, the server check on a "could not test" response, and the
+// timezone label on the export date headers.
 // Needs no database.
 // Run: php tests/not-tested-reason.php
 
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../application/models/DbTable/ResponseNotTestedReasons.php';
 require_once __DIR__ . '/../library/Pt/Commons/DateUtility.php';
+require_once __DIR__ . '/../application/services/Shipments.php';
 
 $failures = 0;
 
@@ -40,6 +42,38 @@ check($reasons::reasonText(null, null, null) === '', 'nothing gives an empty str
 $timezone = date_default_timezone_get();
 date_default_timezone_set('UTC');
 check(Pt_Commons_DateUtility::appTimezoneLabel() !== '', 'UTC has a label');
+// The server refuses a "could not test" response the form would refuse.
+$problem = Application_Service_Shipments::notTestedReasonProblem(...);
+$notTested = ['isPtTestNotPerformed' => 'yes'];
+check($problem(['isPtTestNotPerformed' => 'no']) === null, 'a tested response needs no reason');
+check($problem([]) === null, 'a response without the not-tested flag needs no reason');
+check($problem($notTested) !== null, 'a not-tested response needs a reason');
+check($problem($notTested + ['ptNotTestedReason' => '']) !== null, 'an empty reason is refused');
+check($problem($notTested + ['ptNotTestedReason' => 'abc']) !== null, 'a reason that is not an id is refused');
+check($problem($notTested + ['ptNotTestedReason' => '0']) !== null, 'reason id 0 is refused');
+check($problem($notTested + ['ptNotTestedReason' => '3']) === null, 'a listed reason is enough');
+check($problem($notTested + ['ptNotTestedReason' => '3', 'ptNotTestedComments' => '']) === null, 'a listed reason needs no comment');
+check($problem($notTested + ['ptNotTestedReason' => '9999']) !== null, 'Other needs a comment');
+check($problem($notTested + ['ptNotTestedReason' => '9999', 'ptNotTestedComments' => '   ']) !== null, 'Other with a blank comment is refused');
+check($problem($notTested + ['ptNotTestedReason' => '9999', 'ptNotTestedComments' => 'Power cut']) === null, 'Other with a comment is accepted');
+check($problem($notTested + ['isDraft' => 'yes'], true) === null, 'a TB draft is not checked');
+check($problem($notTested + ['isDraft' => 'no'], true) !== null, 'a TB submission is checked');
+check($problem($notTested + ['isDraft' => 'yes']) !== null, 'a scheme without drafts ignores isDraft');
+
+// Each response save runs the check before it writes anything, and only the TB
+// save, the one scheme with drafts, lets a draft through.
+foreach (['updateDtsResults', 'updateVlResults', 'updateEidResults', 'updateRecencyResults', 'updateCovid19Results', 'updateGenericTestResults', 'updateTbResults'] as $method) {
+    $reflection = new ReflectionMethod(Application_Service_Shipments::class, $method);
+    $lines = file($reflection->getFileName());
+    $body = implode('', array_slice($lines, $reflection->getStartLine() - 1, $reflection->getEndLine() - $reflection->getStartLine() + 1));
+    $call = strpos($body, 'self::notTestedReasonProblem($params');
+    $write = preg_match('/->(update|insert|delete)\s*\(|->query\s*\(/', $body, $match, PREG_OFFSET_CAPTURE) ? $match[0][1] : PHP_INT_MAX;
+    check($call !== false, "$method does not check the not-tested reason");
+    check($call !== false && $call < $write, "$method writes before it checks the not-tested reason");
+    $allowsDraft = $call !== false && str_starts_with(substr($body, $call), 'self::notTestedReasonProblem($params, allowDraft: true)');
+    check($allowsDraft === ($method === 'updateTbResults'), "$method: only the TB save lets a draft through");
+}
+
 check(!str_contains(Pt_Commons_DateUtility::appTimezoneLabel(), '+'), 'UTC label carries no offset');
 date_default_timezone_set('Asia/Kolkata');
 check(str_contains(Pt_Commons_DateUtility::appTimezoneLabel(), 'UTC+05:30'), 'a fixed-offset zone shows its offset');
