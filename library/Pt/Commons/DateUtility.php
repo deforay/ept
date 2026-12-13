@@ -620,6 +620,33 @@ final class Pt_Commons_DateUtility
             : $name . ' (' . implode(', ', $qualifiers) . ')';
     }
 
+    // Names the timezone that response dates are stamped in (application.ini
+    // `timezone`, UTC when unset), for export column headers. A zone with a fixed
+    // offset gets its offset too ("India Standard Time, UTC+05:30"). A zone with
+    // daylight saving gets the generic name only ("Eastern Time"), because one
+    // offset would be wrong for half the dates in the column.
+    public static function appTimezoneLabel(): string
+    {
+        $tz = new DateTimeZone(date_default_timezone_get());
+        $now = new DateTimeImmutable('now', $tz);
+        $year = (int) $now->format('Y');
+        $observesDst = false;
+        foreach ($tz->getTransitions(mktime(0, 0, 0, 1, 1, $year), mktime(0, 0, 0, 12, 31, $year)) as $transition) {
+            if (!empty($transition['isdst'])) {
+                $observesDst = true;
+                break;
+            }
+        }
+
+        $offset = 'UTC' . $now->format('P');
+        $offset = $offset === 'UTC+00:00' ? 'UTC' : $offset;
+        $name = self::timezoneDisplayName($tz, $now);
+        if ($name === null) {
+            return $observesDst ? $tz->getName() : $offset;
+        }
+        return ($observesDst || $offset === 'UTC') ? $name : $name . ', ' . $offset;
+    }
+
     // ICU's generic long name for a zone ("India Standard Time", "Eastern Time").
     // Null when intl is missing or ICU only offers a GMT offset, which the caller
     // already shows.
