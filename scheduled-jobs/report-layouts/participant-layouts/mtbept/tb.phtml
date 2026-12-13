@@ -243,8 +243,10 @@ if (!empty($resultArray['shipment'])) {
         // $pdf->writeHTML($htmlSubTitle, true, false, true, false, '');
 
         // Comments section - single heading for all comments
-        $hasNtrReason = isset($result['ntr_reason']) && !empty($result['ntr_reason']);
-        $hasPtComments = isset($result['pt_test_not_performed_comments']) && !empty($result['pt_test_not_performed_comments']);
+        // "Other" shows the comment the site typed. Any other reason shows the reason.
+        $notTestedReason = ($result['is_pt_test_not_performed'] ?? '') === 'yes'
+            ? Application_Model_DbTable_ResponseNotTestedReasons::reasonText($result['pt_not_tested_reason'] ?? null, $result['ntr_reason'] ?? null, $result['pt_test_not_performed_comments'] ?? null)
+            : '';
         $hasEvalComments = trim($result['evaluationComments'] ?? '') != "";
         $hasOptionalEvalComments = trim($result['optional_eval_comment'] ?? '') != "";
 
@@ -253,13 +255,14 @@ if (!empty($resultArray['shipment'])) {
         $comment .= '	<td style="width:100%;text-align:center;"><strong>Comments</strong></td>';
         $comment .= '</tr>';
 
-        if ($hasNtrReason) {
+        if ($notTestedReason !== '') {
+            // A typed comment can run to several lines, so it is justified. A listed reason is one plain line.
+            $notTestedText = 'Xpert testing site was unable to participate in ' . $result['shipment_code'] . ' due to the following reason(s): ' . nl2br(htmlspecialchars($notTestedReason, ENT_QUOTES, 'UTF-8'));
+            $isTypedComment = $notTestedReason === trim((string) ($result['pt_test_not_performed_comments'] ?? ''));
             $comment .= '<tr>';
-            $comment .= '	<td style="width:100%;">Xpert testing site was unable to participate in ' . $result['shipment_code'] . ' due to the following reason(s): ' . $result['ntr_reason'] . '</td>';
-            $comment .= '</tr>';
-        } elseif ($hasPtComments) {
-            $comment .= '<tr>';
-            $comment .= '	<td style="width:100%;"><p style="text-align:justify;">Xpert testing site was unable to participate in ' . $result['shipment_code'] . ' due to the following reason(s): ' . $result['pt_test_not_performed_comments'] . '</p></td>';
+            $comment .= $isTypedComment
+                ? '	<td style="width:100%;"><p style="text-align:justify;">' . $notTestedText . '</p></td>'
+                : '	<td style="width:100%;">' . $notTestedText . '</td>';
             $comment .= '</tr>';
         }
 

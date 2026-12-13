@@ -529,6 +529,7 @@ class Application_Model_Tb
                     'spm.user_comment',
                     'spm.final_result',
                     'pt_test_not_performed_comments',
+                    'pt_not_tested_reason',
                     'failure_reason',
                     'report_download_metadata',
                     'is_pt_test_not_performed' => new Zend_Db_Expr("
@@ -770,7 +771,7 @@ class Application_Model_Tb
                     $resultReportedSheet->getCell(Coordinate::stringFromColumnIndex($r++) . $currentRow)
                         ->setValueExplicit($aRow['is_pt_test_not_performed'] ?? 'Not Tested')->getStyle()->getFont()->getColor()->setARGB($txtColor);
                     $resultReportedSheet->getCell(Coordinate::stringFromColumnIndex($r++) . $currentRow)
-                        ->setValueExplicit(ucwords($aRow['ntTestedReason'] ?? $aRow['pt_test_not_performed_comments']))->getStyle()->getFont()->getColor()->setARGB($txtColor);
+                        ->setValueExplicit(Application_Model_DbTable_ResponseNotTestedReasons::reasonText($aRow['pt_not_tested_reason'] ?? null, $aRow['ntTestedReason'] ?? null, $aRow['pt_test_not_performed_comments'] ?? null))->getStyle()->getFont()->getColor()->setARGB($txtColor);
 
                     $panelScoreSheet->getCell(Coordinate::stringFromColumnIndex($panelScoreColumn++) . $sheetThreeRow)
                         ->setValueExplicit(($aRow['unique_identifier']));

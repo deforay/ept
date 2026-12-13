@@ -5,6 +5,24 @@ class Application_Model_DbTable_ResponseNotTestedReasons extends Zend_Db_Table_A
     protected $_name = 'r_response_not_tested_reasons';
     protected $_primary = 'ntr_id';
 
+    /** The "Other (please explain in comment box below)" reason. */
+    public const OTHER_REASON_ID = 9999;
+
+    /**
+     * Why a participant did not test, as one phrase: the comment they typed when
+     * they picked "Other", otherwise the reason they picked. Falls back to the
+     * other value when the preferred one is empty. Empty when there is neither.
+     */
+    public static function reasonText($reasonId, ?string $reasonName, ?string $comment): string
+    {
+        $reasonName = trim((string) $reasonName);
+        $comment = trim((string) $comment);
+        if ((int) $reasonId === self::OTHER_REASON_ID) {
+            return $comment !== '' ? $comment : $reasonName;
+        }
+        return $reasonName !== '' ? $reasonName : $comment;
+    }
+
     /**
      * The "Not Tested Reason" cell of a shipment Excel export.
      * Expects is_pt_test_not_performed, pt_test_not_performed_comments and the
