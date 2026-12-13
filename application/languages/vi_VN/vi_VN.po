@@ -29258,6 +29258,12 @@ msgstr "Số kết quả ghi đè đã bỏ"
 msgid "Changes a lab's results or score"
 msgstr "Thay đổi kết quả hoặc điểm của một phòng xét nghiệm"
 
+msgid "Please select the reason for not testing the PT panel."
+msgstr "Vui lòng chọn lý do không thực hiện xét nghiệm bộ mẫu PT."
+
+msgid "Please explain in the comments why the PT panel was not tested."
+msgstr "Vui lòng giải thích trong phần nhận xét lý do không thực hiện xét nghiệm bộ mẫu PT."
+
 #~ msgid ""
 #~ "Customize the public home page — hero text, banner image, resource cards, "
 #~ "logos, and FAQ"

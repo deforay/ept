@@ -29566,6 +29566,12 @@ msgstr "Remplacements manuels annulés"
 msgid "Changes a lab's results or score"
 msgstr "Modifie les résultats ou le score d'un laboratoire"
 
+msgid "Please select the reason for not testing the PT panel."
+msgstr "Veuillez sélectionner la raison pour laquelle le panel PT n'a pas été testé."
+
+msgid "Please explain in the comments why the PT panel was not tested."
+msgstr "Veuillez expliquer dans les commentaires pourquoi le panel PT n'a pas été testé."
+
 #~ msgid ""
 #~ "Customize the public home page — hero text, banner image, resource cards, "
 #~ "logos, and FAQ"
