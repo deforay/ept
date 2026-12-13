@@ -29,6 +29,17 @@ $editUrl = $request instanceof Zend_Controller_Request_Http
         cursor: default;
     }
 
+    /* On a form marked data-view-as-text, a field in a table cell hides and its value
+       shows as text, which wraps, so a narrow column never clips it. See showAsText(). */
+    .response-view-only .response-view-field {
+        display: none !important;
+    }
+
+    .response-view-only .response-view-value {
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+
     .response-view-only ::placeholder {
         color: transparent !important;
     }
@@ -85,6 +96,40 @@ $editUrl = $request instanceof Zend_Controller_Request_Http
         }
         form.classList.add('response-view-only');
 
+        // On a form marked data-view-as-text, a locked field in a table cell shows its
+        // value as plain text next to it. Fixed-size inputs and selects clip their value
+        // in narrow columns, and text wraps instead. The field stays in the form, hidden,
+        // for the page's scripts.
+        var textInputTypes = ['text', 'number', 'date', 'email', 'tel', 'url'];
+        function showAsText(el) {
+            if (!el.closest('td, th')) {
+                return;
+            }
+            if (el.tagName === 'INPUT' && textInputTypes.indexOf(el.type) === -1) {
+                return;
+            }
+            if (el.tagName === 'SELECT' && (el.multiple || el.classList.contains('select2-hidden-accessible') || el.closest('.bootstrap-select'))) {
+                return;
+            }
+            var option = el.tagName === 'SELECT' ? el.options[el.selectedIndex] : null;
+            var text = el.tagName === 'SELECT' ? (el.value && option ? option.text : '') : el.value;
+            var value = el.nextElementSibling;
+            if (!value || !value.classList.contains('response-view-value')) {
+                value = document.createElement('span');
+                value.className = 'response-view-value';
+                el.after(value);
+                el.classList.add('response-view-field');
+            }
+            if (value.textContent !== text) {
+                value.textContent = text;
+            }
+            // A field the page hid itself stays hidden as text too.
+            var hidden = el.style.display === 'none';
+            if (value.hidden !== hidden) {
+                value.hidden = hidden;
+            }
+        }
+
         // Locks every field and shows an empty select as blank, not as its "Select" prompt.
         // It runs again whenever the page's scripts add or re-enable a field.
         function lock() {
@@ -99,6 +144,9 @@ $editUrl = $request instanceof Zend_Controller_Request_Http
                     option.text = '';
                 }
             });
+            if (form.hasAttribute('data-view-as-text')) {
+                form.querySelectorAll('input, select').forEach(showAsText);
+            }
         }
 
         new MutationObserver(lock).observe(form, {
