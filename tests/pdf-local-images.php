@@ -121,6 +121,35 @@ unlink($zero);
 unlink($unreadable);
 exec('rm -rf ' . escapeshellarg($docRoot));
 
+// TCPDF checks an attachment path, and an annotation's icon, with curl
+// before any reader runs. A remote one is refused before TCPDF sees it.
+$attachments = [
+    'Annotation() with a remote attachment' => fn (Pt_Reports_BasePdf $pdf, string $a) => $pdf->Annotation(10, 10, 5, 5, 'file', ['Subtype' => 'FileAttachment', 'FS' => "http://$a/report.pdf"]),
+    'Annotation() with a remote sound' => fn (Pt_Reports_BasePdf $pdf, string $a) => $pdf->Annotation(10, 10, 5, 5, 'sound', ['Subtype' => 'Sound', 'FS' => "http://$a/sound.wav"]),
+    'Annotation() with a remote icon' => fn (Pt_Reports_BasePdf $pdf, string $a) => $pdf->Annotation(10, 10, 5, 5, 'icon', ['Subtype' => 'Widget', 'mk' => ['i' => "http://$a/icon.png"]]),
+    'EmbedFile() with a remote file' => fn (Pt_Reports_BasePdf $pdf, string $a) => $pdf->EmbedFile(['Subtype' => 'FileAttachment', 'FS' => "http://$a/report.pdf"]),
+];
+foreach ($attachments as $name => $attach) {
+    $server = stream_socket_server('tcp://127.0.0.1:0');
+    $pdf = pdfWithPage();
+    @$attach($pdf, stream_socket_get_name($server, false));
+    $output = $pdf->Output('', 'S');
+    $connection = @stream_socket_accept($server, 0);
+    fclose($server);
+    check($connection === false, "$name: TCPDF fetched the URL");
+    check(!str_contains($output, '/EmbeddedFile'), "$name: a file was embedded");
+    if ($connection !== false) {
+        // Each fetch waits for TCPDF's 30-second curl timeout
+        break;
+    }
+}
+$attachment = tempnam(sys_get_temp_dir(), 'ept-pdf-attachment') . '.txt';
+file_put_contents($attachment, 'local attachment');
+$pdf = pdfWithPage();
+$pdf->EmbedFile(['Subtype' => 'FileAttachment', 'FS' => $attachment]);
+check(str_contains($pdf->Output('', 'S'), '/EmbeddedFile'), 'a local attachment is still embedded');
+unlink($attachment);
+
 $local = tempnam(sys_get_temp_dir(), 'ept-pdf-local') . '.png';
 file_put_contents($local, base64_decode(PNG));
 // Each source gets its own PDF: TCPDF stores an identical image only once.

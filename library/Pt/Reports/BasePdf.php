@@ -77,7 +77,7 @@ class Pt_Reports_BasePdf extends TCPDF
         if (!is_string($file) || $file === '') {
             return false;
         }
-        if (str_contains($file, '://') || str_starts_with($file, '//') || $file[0] === '*') {
+        if (self::isRemotePath($file)) {
             self::logDropped('file read', $file);
             return false;
         }
@@ -86,6 +86,51 @@ class Pt_Reports_BasePdf extends TCPDF
             $this->fileContentCache[$file] = $contents === false ? false : $contents;
         }
         return $this->fileContentCache[$file];
+    }
+
+    /**
+     * Refuses an annotation whose attachment or icon is a remote path. TCPDF
+     * checks those paths with curl before any reader runs, so the reader guard
+     * above cannot stop that request.
+     */
+    #[Override]
+    public function Annotation($x, $y, $w, $h, $text, $opt = ['Subtype' => 'Text'], $spaces = 0)
+    {
+        if (is_array($opt)) {
+            if (self::isRemotePath($opt['FS'] ?? null)) {
+                self::logDropped('attachment', $opt['FS']);
+                return;
+            }
+            foreach (['i', 'ri', 'ix'] as $icon) {
+                if (is_array($opt['mk'] ?? null) && self::isRemotePath($opt['mk'][$icon] ?? null)) {
+                    self::logDropped('annotation icon', $opt['mk'][$icon]);
+                    unset($opt['mk'][$icon]);
+                }
+            }
+        }
+        parent::Annotation($x, $y, $w, $h, $text, $opt, $spaces);
+    }
+
+    /**
+     * Refuses a remote attachment, for the same reason as Annotation().
+     */
+    #[Override]
+    public function EmbedFile($opt)
+    {
+        if (is_array($opt) && self::isRemotePath($opt['FS'] ?? null)) {
+            self::logDropped('attachment', $opt['FS']);
+            return;
+        }
+        parent::EmbedFile($opt);
+    }
+
+    /**
+     * True for a URL, a "//host" path or a "*" external stream.
+     */
+    private static function isRemotePath(mixed $path): bool
+    {
+        return is_string($path) && $path !== ''
+            && (str_contains($path, '://') || str_starts_with($path, '//') || $path[0] === '*');
     }
 
     /**
