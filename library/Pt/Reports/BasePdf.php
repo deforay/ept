@@ -62,16 +62,24 @@ class Pt_Reports_BasePdf extends TCPDF
     }
 
     /**
-     * Reads a local file and nothing else. TCPDF's own reader treats a file it
-     * cannot read, or a file whose content is "0", as missing and then retries
-     * the path as a URL on the SCRIPT_URI host. A path with a scheme is read by
-     * the parent, so every URL still goes through the checks above.
+     * Reads a local file and nothing else. Every file TCPDF reads comes through
+     * here: images, SVG and EPS files, HTML stylesheets and embedded files.
+     * TCPDF's own reader treats a file it cannot read, or a file whose content
+     * is "0", as missing and then retries the path as a URL on the SCRIPT_URI
+     * host. A URL, a "//host" path or a "*" external stream is refused here.
+     *
+     * @param string $file
+     * @return string|false false when the file cannot be read, as TCPDF's own reader returns
      */
     #[Override]
     protected function getCachedFileContents($file)
     {
-        if (!is_string($file) || $file === '' || str_contains($file, '://') || $file[0] === '*') {
-            return parent::getCachedFileContents($file);
+        if (!is_string($file) || $file === '') {
+            return false;
+        }
+        if (str_contains($file, '://') || str_starts_with($file, '//') || $file[0] === '*') {
+            self::logDropped('file read', $file);
+            return false;
         }
         if (!isset($this->fileContentCache[$file])) {
             $contents = is_file($file) && is_readable($file) ? @file_get_contents($file) : false;
