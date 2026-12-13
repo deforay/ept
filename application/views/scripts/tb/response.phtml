@@ -612,7 +612,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 
 
 		testNotPerformed($('#isPtTestNotPerformed').val());
-		// checkComments($('#ptNotTestedReason').val());
+		checkComments($('#ptNotTestedReason').val());
 		$('#supervisorApproval,#attestation,#isPtTestNotPerformed').change();
 		$('#supervisorApproval').change(function() {
 			if ($('#supervisorApproval').val() == 'yes') {
@@ -804,12 +804,13 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 			$('#shipmentTestDate,#receiptDate,#sampleRehydrationDate,#supervisorApproval,.vlResultValues,#supervisorApproval').removeClass('isRequired');
 			$('#ptNotTestedReason').addClass('isRequired');
 			$('#participantSupervisor').removeClass('isRequired');
+			checkComments($('#ptNotTestedReason').val());
 
 		} else {
 			$('.tbPTTestingRelatedFields,.ptTestPerformed,.vlResultValuesAsterisk,.vlResultValuesTable').show();
 			$('.ptNotPerformedSection').hide();
 			$('.vlResultMandatory').css('visibility', 'visible');
-			$('#ptNotTestedReason').removeClass('isRequired');
+			$('#ptNotTestedReason,#ptNotTestedComments').removeClass('isRequired');
 			$('#shipmentTestDate,#receiptDate,#sampleRehydrationDate,#supervisorApproval,.vlResultValues,#supervisorApproval').addClass('isRequired');
 		}
 	}
@@ -864,8 +865,9 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 		$("#" + id).val('');
 	}
 
+	// The comment is required only when the lab could not test and picked "Other".
 	function checkComments(val) {
-		if (val == '9999') {
+		if (val == '9999' && $('#isPtTestNotPerformed').val() == 'yes') {
 			$('#ptNotTestedComments').addClass('isRequired');
 			$('.ptNotTestedCommentsAsterisk, .ptNotTestedComment').show();
 		} else {
