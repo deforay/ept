@@ -78,7 +78,8 @@
             "@php tests/commit-sha.php",
             "@php tests/datatable.php",
             "@php tests/schema-healing.php",
-            "@php tests/pdf-local-images.php"
+            "@php tests/pdf-local-images.php",
+            "@php tests/not-tested-reason.php"
         ],
         "qc": [
             "@cs-check",

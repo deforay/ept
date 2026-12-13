@@ -471,6 +471,20 @@ class Application_Model_Tb
         return $tbAssayDb->fetchTbAssayDrugResistanceStatus($assayId);
     }
 
+    /**
+     * The Response Status cell of the results export. A participant who submitted a
+     * "could not test" declaration still responded, so 'nottested' reads as Responded.
+     * The "Is PT Panel Not Tested?" column carries the tested or not tested split.
+     */
+    public static function responseStatusForExport(?string $status): string
+    {
+        $status = (string) $status;
+        if ($status === 'nottested') {
+            return 'Responded';
+        }
+        return ucwords($status);
+    }
+
     public function generateTbExcelReport($shipmentId)
     {
         try {
@@ -635,12 +649,13 @@ class Application_Model_Tb
 
             //<-------- Second sheet start
             $reportHeadings = [
+                'Country',
                 'Participant Code',
                 'Participant Name',
                 'Region',
                 'Shipment Receipt Date',
                 'Testing Date',
-                'Date Reported',
+                'Date Reported (' . Pt_Commons_DateUtility::appTimezoneLabel() . ')',
                 'Assay Name',
                 'Assay Lot',
                 'Assay Expiration',
@@ -729,6 +744,8 @@ class Application_Model_Tb
                     $attributes = Pt_Commons_JsonUtility::safeDecode($aRow['attributes']);
 
                     $resultReportedSheet->getCell(Coordinate::stringFromColumnIndex($r++) . $currentRow)
+                        ->setValueExplicit((string) ($aRow['iso_name'] ?? ''))->getStyle()->getFont()->getColor()->setARGB($txtColor);
+                    $resultReportedSheet->getCell(Coordinate::stringFromColumnIndex($r++) . $currentRow)
                         ->setValueExplicit($aRow['unique_identifier'])->getStyle()->getFont()->getColor()->setARGB($txtColor);
                     $resultReportedSheet->getCell(Coordinate::stringFromColumnIndex($r++) . $currentRow)
                         ->setValueExplicit($aRow['first_name'] . ' ' . $aRow['last_name'])->getStyle()->getFont()->getColor()->setARGB($txtColor);
@@ -766,7 +783,7 @@ class Application_Model_Tb
                     $resultReportedSheet->getCell(Coordinate::stringFromColumnIndex($r++) . $currentRow)
                         ->setValueExplicit($expiryDate)->getStyle()->getFont()->getColor()->setARGB($txtColor);
                     $resultReportedSheet->getCell(Coordinate::stringFromColumnIndex($r++) . $currentRow)
-                        ->setValueExplicit(ucwords($aRow['response_status']))->getStyle()->getFont()->getColor()->setARGB($txtColor);
+                        ->setValueExplicit(self::responseStatusForExport($aRow['response_status']))->getStyle()->getFont()->getColor()->setARGB($txtColor);
                     //$aRow['is_pt_test_not_performed'] = (!empty($aRow['is_pt_test_not_performed'] && $aRow['is_pt_test_not_performed'] == 'yes') ? true : false);
                     $resultReportedSheet->getCell(Coordinate::stringFromColumnIndex($r++) . $currentRow)
                         ->setValueExplicit($aRow['is_pt_test_not_performed'] ?? 'Not Tested')->getStyle()->getFont()->getColor()->setARGB($txtColor);
