@@ -101,6 +101,21 @@ foreach (['a file containing "0"' => $zero, 'an unreadable file' => $unreadable]
     unset($_SERVER['DOCUMENT_ROOT']);
 }
 check($read->invoke(pdfWithPage(), $zero) === '0', 'a file containing "0" is read as it is');
+
+// Every file TCPDF reads goes through the reader, not only images. A remote
+// path given to it directly is refused, so nothing connects.
+foreach ([
+    'a URL' => fn (string $a) => "http://$a/style.css",
+    'a "//host" path' => fn (string $a) => "//$a/style.css",
+    'a "*" external stream' => fn (string $a) => "*http://$a/style.css",
+] as $name => $path) {
+    $server = stream_socket_server('tcp://127.0.0.1:0');
+    $result = @$read->invoke(pdfWithPage(), $path(stream_socket_get_name($server, false)));
+    $connection = @stream_socket_accept($server, 0);
+    fclose($server);
+    check($result === false, "the reader returned content for $name");
+    check($connection === false, "the reader fetched $name");
+}
 chmod($unreadable, 0600);
 unlink($zero);
 unlink($unreadable);
