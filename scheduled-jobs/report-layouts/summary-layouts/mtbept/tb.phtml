@@ -494,7 +494,7 @@ if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
                 $bar1X = (35 + ($sampleIndexMtbRif * $barSpaceMtbRif) + ($barSpaceMtbRif * 0.125));
                 $bar1Y = ((($ctMaxYAxisValueMtbRif - $sampleSummary['ref_expected_ct']) * $yAxis1UnitMtbRif) + 40);
                 $panelPerformanceMtbRifSvg .= '    <rect width="' . $barWidthMtbRif . '" height="' . ($sampleSummary['ref_expected_ct'] * $yAxis1UnitMtbRif) . '" x="' . $bar1X . '" y="' . $bar1Y . '" fill="#156082" />';
-                $panelPerformanceMtbRifSvg .= '    <text x="' . ($bar1X + ($barWidthMtbRif / 2)) . '" y="' . (267 - ($sampleSummary['ref_expected_ct'] * $yAxis1UnitMtbRif)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . round($sampleSummary['ref_expected_ct'], 1) . '</text>';
+                $panelPerformanceMtbRifSvg .= '    <text x="' . ($bar1X + ($barWidthMtbRif / 2)) . '" y="' . (267 - ($sampleSummary['ref_expected_ct'] * $yAxis1UnitMtbRif)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . number_format((float) $sampleSummary['ref_expected_ct'], 1) . '</text>';
             }
 
             // Bar 2: Field Testing - Red (skip if expected TB result is "Not Detected")
@@ -504,7 +504,7 @@ if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
                 $bar2X = (35 + ($sampleIndexMtbRif * $barSpaceMtbRif) + ($barSpaceMtbRif * 0.125) + $barWidthMtbRif);
                 $bar2Y = ((($ctMaxYAxisValueMtbRif - $sampleSummary['average_ct']) * $yAxis1UnitMtbRif) + 40);
                 $panelPerformanceMtbRifSvg .= '    <rect width="' . $barWidthMtbRif . '" height="' . ($sampleSummary['average_ct'] * $yAxis1UnitMtbRif) . '" x="' . $bar2X . '" y="' . $bar2Y . '" fill="#C00000" />';
-                $panelPerformanceMtbRifSvg .= '    <text x="' . ($bar2X + ($barWidthMtbRif / 2)) . '" y="' . (267 - ($sampleSummary['average_ct'] * $yAxis1UnitMtbRif)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . round($sampleSummary['average_ct'], 1) . '</text>';
+                $panelPerformanceMtbRifSvg .= '    <text x="' . ($bar2X + ($barWidthMtbRif / 2)) . '" y="' . (267 - ($sampleSummary['average_ct'] * $yAxis1UnitMtbRif)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . number_format((float) $sampleSummary['average_ct'], 1) . '</text>';
             }
 
             // Bar 3: Stability Testing - Green
@@ -512,7 +512,7 @@ if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
                 $bar3X = (35 + ($sampleIndexMtbRif * $barSpaceMtbRif) + ($barSpaceMtbRif * 0.125) + ($barWidthMtbRif * 2));
                 $bar3Y = ((($ctMaxYAxisValueMtbRif - $sampleSummary['ref_stability_ct']) * $yAxis1UnitMtbRif) + 40);
                 $panelPerformanceMtbRifSvg .= '    <rect width="' . $barWidthMtbRif . '" height="' . ($sampleSummary['ref_stability_ct'] * $yAxis1UnitMtbRif) . '" x="' . $bar3X . '" y="' . $bar3Y . '" fill="#196B24" />';
-                $panelPerformanceMtbRifSvg .= '    <text x="' . ($bar3X + ($barWidthMtbRif / 2)) . '" y="' . (267 - ($sampleSummary['ref_stability_ct'] * $yAxis1UnitMtbRif)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . round($sampleSummary['ref_stability_ct'], 1) . '</text>';
+                $panelPerformanceMtbRifSvg .= '    <text x="' . ($bar3X + ($barWidthMtbRif / 2)) . '" y="' . (267 - ($sampleSummary['ref_stability_ct'] * $yAxis1UnitMtbRif)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . number_format((float) $sampleSummary['ref_stability_ct'], 1) . '</text>';
             }
             $sampleIndexMtbRif++;
         }
@@ -594,7 +594,7 @@ if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
                 $bar1X = (35 + ($sampleIndexMtbUltra * $barSpaceMtbUltra) + ($barSpaceMtbUltra * 0.125));
                 $bar1Y = ((($ctMaxYAxisValueMtbUltra - $sampleSummary['ref_expected_ct']) * $yAxis1UnitMtbUltra) + 40);
                 $panelPerformanceMtbUltraSvg .= '    <rect width="' . $barWidthMtbUltra . '" height="' . ($sampleSummary['ref_expected_ct'] * $yAxis1UnitMtbUltra) . '" x="' . $bar1X . '" y="' . $bar1Y . '" fill="#156082" />';
-                $panelPerformanceMtbUltraSvg .= '    <text x="' . ($bar1X + ($barWidthMtbUltra / 2)) . '" y="' . (267 - ($sampleSummary['ref_expected_ct'] * $yAxis1UnitMtbUltra)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . round($sampleSummary['ref_expected_ct'], 1) . '</text>';
+                $panelPerformanceMtbUltraSvg .= '    <text x="' . ($bar1X + ($barWidthMtbUltra / 2)) . '" y="' . (267 - ($sampleSummary['ref_expected_ct'] * $yAxis1UnitMtbUltra)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . number_format((float) $sampleSummary['ref_expected_ct'], 1) . '</text>';
             }
 
             // Bar 2: Field Testing - Red (skip if expected TB result is "Not Detected")
@@ -604,7 +604,7 @@ if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
                 $bar2X = (35 + ($sampleIndexMtbUltra * $barSpaceMtbUltra) + ($barSpaceMtbUltra * 0.125) + $barWidthMtbUltra);
                 $bar2Y = ((($ctMaxYAxisValueMtbUltra - $sampleSummary['average_ct']) * $yAxis1UnitMtbUltra) + 40);
                 $panelPerformanceMtbUltraSvg .= '    <rect width="' . $barWidthMtbUltra . '" height="' . ($sampleSummary['average_ct'] * $yAxis1UnitMtbUltra) . '" x="' . $bar2X . '" y="' . $bar2Y . '" fill="#C00000" />';
-                $panelPerformanceMtbUltraSvg .= '    <text x="' . ($bar2X + ($barWidthMtbUltra / 2)) . '" y="' . (267 - ($sampleSummary['average_ct'] * $yAxis1UnitMtbUltra)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . round($sampleSummary['average_ct'], 1) . '</text>';
+                $panelPerformanceMtbUltraSvg .= '    <text x="' . ($bar2X + ($barWidthMtbUltra / 2)) . '" y="' . (267 - ($sampleSummary['average_ct'] * $yAxis1UnitMtbUltra)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . number_format((float) $sampleSummary['average_ct'], 1) . '</text>';
             }
 
             // Bar 3: Stability Testing - Green
@@ -612,7 +612,7 @@ if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
                 $bar3X = (35 + ($sampleIndexMtbUltra * $barSpaceMtbUltra) + ($barSpaceMtbUltra * 0.125) + ($barWidthMtbUltra * 2));
                 $bar3Y = ((($ctMaxYAxisValueMtbUltra - $sampleSummary['ref_stability_ct']) * $yAxis1UnitMtbUltra) + 40);
                 $panelPerformanceMtbUltraSvg .= '    <rect width="' . $barWidthMtbUltra . '" height="' . ($sampleSummary['ref_stability_ct'] * $yAxis1UnitMtbUltra) . '" x="' . $bar3X . '" y="' . $bar3Y . '" fill="#196B24" />';
-                $panelPerformanceMtbUltraSvg .= '    <text x="' . ($bar3X + ($barWidthMtbUltra / 2)) . '" y="' . (267 - ($sampleSummary['ref_stability_ct'] * $yAxis1UnitMtbUltra)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . round($sampleSummary['ref_stability_ct'], 1) . '</text>';
+                $panelPerformanceMtbUltraSvg .= '    <text x="' . ($bar3X + ($barWidthMtbUltra / 2)) . '" y="' . (267 - ($sampleSummary['ref_stability_ct'] * $yAxis1UnitMtbUltra)) . '" dominant-baseline="hanging" text-anchor="middle" style="fill:#FFFFFF;font-family:helvetica;font-size:4.5pt">' . number_format((float) $sampleSummary['ref_stability_ct'], 1) . '</text>';
             }
             $sampleIndexMtbUltra++;
         }
