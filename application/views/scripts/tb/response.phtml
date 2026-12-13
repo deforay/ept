@@ -111,7 +111,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 </section>
 <section class="content">
 	<div class="box">
-		<form name="tbResponseForm" id="tbResponseForm" method="post"
+		<form name="tbResponseForm" id="tbResponseForm" data-view-as-text method="post"
 			action="<?php echo $this->url(array("controller" => "tb", "action" => "response"), null, true) ?>"
 			onsubmit="return validateNow('submit');return false;">
 			<div class="box-body">
