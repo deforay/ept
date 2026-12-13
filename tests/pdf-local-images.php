@@ -101,7 +101,7 @@ foreach (['a file containing "0"' => $zero, 'an unreadable file' => $unreadable]
     unset($_SERVER['DOCUMENT_ROOT']);
 }
 check($read->invoke(pdfWithPage(), $zero) === '0', 'a file containing "0" is read as it is');
-chmod($unreadable, 0644);
+chmod($unreadable, 0600);
 unlink($zero);
 unlink($unreadable);
 exec('rm -rf ' . escapeshellarg($docRoot));
