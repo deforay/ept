@@ -38,6 +38,12 @@
         "platform": {
             "php": "8.4.27",
             "php-64bit": "8.4.27"
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-2q83-1815-s24b": "TCPDF 6 follows redirects when it loads a remote resource. No 6.x fix. Pt_Reports_BasePdf passes TCPDF no URL, and K_CURLOPTS turns redirects off. Remove when PDFs move off TCPDF 6.",
+                "GHSA-w76r-cf73-c2vx": "Same advisory as PKSA-2q83-1815-s24b."
+            }
         }
     },
     "require-dev": {
@@ -71,7 +77,8 @@
         "test": [
             "@php tests/commit-sha.php",
             "@php tests/datatable.php",
-            "@php tests/schema-healing.php"
+            "@php tests/schema-healing.php",
+            "@php tests/pdf-local-images.php"
         ],
         "qc": [
             "@cs-check",
