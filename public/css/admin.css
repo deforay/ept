@@ -9572,10 +9572,12 @@ a.rf-btn {
 	align-items: center;
 	gap: 5px;
 	padding: 4px 11px;
-	border: 1px solid #9fb3cf;
+	/* A grey-blue tint with a 4:1 border, so a plain button such as Send
+	   Reports via Email still shows on a dim screen. */
+	border: 1px solid #6d7f99;
 	border-radius: 4px;
-	background: #fff;
-	color: #1f3a5f;
+	background: #dde3ec;
+	color: #1f2d3d;
 	font-size: 12px;
 	font-weight: 600;
 	line-height: 18px;
@@ -9615,14 +9617,16 @@ a.rf-btn.is-finalize:focus {
 	background: #22693f;
 }
 
-/* Tinted outlines so each kind of button reads at a glance. Results is
-   teal. Blue means redo: Re-evaluate and Regenerate Reports. Brown means
-   draft and green means final, matching the Finalize button.
-   Hover fills the button with its own colour. */
+/* Tinted buttons so each kind reads at a glance. Results is teal. Blue
+   means redo: Re-evaluate and Regenerate Reports. Brown means draft and
+   green means final, matching the Finalize button. Only the next step is
+   solid. The tints are deep and the borders at least 3:1 against white, so
+   the buttons still show on dim or washed-out screens. Hover fills the
+   button with its own colour. */
 a.rf-btn.is-results {
-	border-color: #5fb6c2;
-	background: #dff3f6;
-	color: #085c67;
+	border-color: #2f8f9c;
+	background: #c6e8ee;
+	color: #064f58;
 }
 
 a.rf-btn.is-results:hover,
@@ -9634,9 +9638,9 @@ a.rf-btn.is-results:focus {
 
 a.rf-btn.is-reevaluate,
 a.rf-btn.is-redo {
-	border-color: #7fa6dc;
-	background: #e2ecfa;
-	color: #1f4f8f;
+	border-color: #3f74bd;
+	background: #cfdff5;
+	color: #163c70;
 }
 
 a.rf-btn.is-reevaluate:hover,
@@ -9648,12 +9652,12 @@ a.rf-btn.is-redo:focus {
 	color: #fff;
 }
 
-/* Draft Reports and Final Reports are the downloads, so they are solid with a
-   download icon, in the same brown and green as the Shipments Report. */
+/* Draft Reports and Final Reports are the downloads, tinted with a download
+   icon, in the same brown and green as the Shipments Report. */
 a.rf-btn.is-draft {
 	border-color: #b8650a;
-	background: #b8650a;
-	color: #fff;
+	background: #fbe0bf;
+	color: #6e3a00;
 }
 
 a.rf-btn.is-draft:hover,
@@ -9665,8 +9669,8 @@ a.rf-btn.is-draft:focus {
 
 a.rf-btn.is-final {
 	border-color: #2e7d4f;
-	background: #2e7d4f;
-	color: #fff;
+	background: #d3ecdc;
+	color: #1d5a37;
 }
 
 a.rf-btn.is-final:hover,
