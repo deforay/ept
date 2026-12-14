@@ -327,14 +327,14 @@ try {
     put($run . '/.replaced', ['DTS1-1.pdf' => 'old']);
     put($run, ['.replaced.zip' => 'old zip']);
     put($live, ['DTS1-1.pdf' => 'new']);
-    chmod($reports, 0555);
+    chmod($reports, 0500);
     $threw = false;
     try {
         Pt_Reports_OutputFolder::removeRun($run);
     } catch (RuntimeException) {
         $threw = true;
     }
-    chmod($reports, 0777);
+    chmod($reports, 0700);
     check($threw, 'a rollback that cannot move the reports throws');
     check(is_file("$run/.publishing") && read("$run/.replaced/DTS1-1.pdf") === 'old', 'a failed rollback keeps the old reports and the marker');
     Pt_Reports_OutputFolder::removeRun($run);
