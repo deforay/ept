@@ -9721,6 +9721,11 @@ a.rf-btn.is-warning:focus {
 	white-space: nowrap;
 }
 
+/* The whole survey row opens the panel (main.js.php), so it shows a hand. */
+table.dataTable > tbody > tr:has(> td .shipments-toggle) {
+	cursor: pointer;
+}
+
 .shipments-toggle .when-open,
 .shipments-toggle.is-open .when-closed {
 	display: none;

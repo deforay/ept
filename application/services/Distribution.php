@@ -143,7 +143,9 @@ class Application_Service_Distribution
     {
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
         $sql = $db->select()->from(['s' => 'shipment'])
-            ->where('distribution_id = ?', $distroId);
+            ->joinLeft(['sl' => 'scheme_list'], 's.scheme_type = sl.scheme_id', ['scheme_name'])
+            ->where('s.distribution_id = ?', $distroId)
+            ->order('s.shipment_code');
 
         return $db->fetchAll($sql);
     }

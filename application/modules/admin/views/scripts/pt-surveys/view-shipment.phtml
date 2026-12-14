@@ -1,45 +1,43 @@
-  <div class="modal-dialog" style="width:70%;">
-  	<div class="modal-content">
-  		<div class="modal-header">
-  			<button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
-  			<h4 class="modal-title"><?= $this->translate->_("Shipments Under This PT Survey"); ?></h4>
-  		</div>
-  		<div class="modal-body">
-  			<table class="table table-bordered table-striped table-hover">
-  				<tr>
-  					<th scope="col"><?= $this->translate->_("Shipment Code"); ?></th>
-  					<th scope="col"><?= $this->translate->_("Shipment Date"); ?></th>
-  					<th scope="col"><?= $this->translate->_("Scheme"); ?></th>
-  					<th scope="col"><?= $this->translate->_("No of Samples"); ?></th>
-  					<th scope="col"><?= $this->translate->_("Status"); ?></th>
-  				</tr>
-  				<?php
-					if (count($this->shipments) > 0) {
-						foreach ($this->shipments as $shipment) {
-					?>
-  						<tr>
-  							<td><?php echo $shipment['shipment_code'] ?></td>
-  							<td><?php echo $this->dateFormat($shipment['shipment_date']) ?></td>
-  							<td><?php echo strtoupper($shipment['scheme_name']) ?></td>
-  							<td><?php echo $shipment['number_of_samples'] ?></td>
-  							<td><?php echo ucwords($shipment['status']); ?></td>
-  						</tr>
-  					<?php
-						}
-					} else {
-						?>
-  					<tr>
-  						<td colspan="5" align="center" style="text-align:center">
-  							<?= $this->translate->_("No shipments for this distribution yet"); ?>
-  						</td>
-  					</tr>
-  				<?php
-					}
-					?>
-  			</table>
-  		</div>
-  		<div class="modal-footer">
-  			<button type="button" class="btn btn-primary" data-dismiss="modal"><?= $this->translate->_("Done"); ?></button>
-  		</div>
-  	</div><!-- /.modal-content -->
-  </div><!-- /.modal-dialog -->
+<?php
+// The shipments panel that opens under a PT survey row on the PT Surveys
+// listing. It uses the same markup as the panel on the Evaluate listing, so
+// admin.css styles both the same way.
+$shipments = $this->shipments ?? [];
+?>
+<div class="modal-dialog" style="width:100%;">
+	<div class="modal-header">
+		<h4 class="modal-title"><?= $this->translate->_("Shipments Under This PT Survey"); ?></h4>
+	</div>
+	<div class="modal-body">
+		<table class="table table-bordered table-striped table-hover">
+			<thead>
+				<tr>
+					<th scope="col" style="text-align: center;"><?= $this->translate->_("Shipment Code"); ?></th>
+					<th scope="col" style="text-align: center;"><?= $this->translate->_("Shipment Date"); ?></th>
+					<th scope="col" style="text-align: center;"><?= $this->translate->_("Scheme"); ?></th>
+					<th scope="col" style="text-align: center;"><?= $this->translate->_("No of Samples"); ?></th>
+					<th scope="col" style="text-align: center;"><?= $this->translate->_("Status"); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php if (count($shipments) > 0) { ?>
+					<?php foreach ($shipments as $shipment) { ?>
+						<tr>
+							<td style="text-align: center;"><?= $this->escape((string) $shipment['shipment_code']); ?></td>
+							<td style="text-align: center;"><?= $this->dateFormat($shipment['shipment_date']); ?></td>
+							<td style="text-align: center;"><?= $this->escape((string) $shipment['scheme_name']); ?></td>
+							<td style="text-align: center;"><?= (int) $shipment['number_of_samples']; ?></td>
+							<td style="text-align: center;"><?= $this->escape(ucwords((string) $shipment['status'])); ?></td>
+						</tr>
+					<?php } ?>
+				<?php } else { ?>
+					<tr>
+						<td colspan="5" style="text-align: center;">
+							<?= $this->translate->_("No shipments for this distribution yet"); ?>
+						</td>
+					</tr>
+				<?php } ?>
+			</tbody>
+		</table>
+	</div>
+</div>

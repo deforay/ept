@@ -53,9 +53,9 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
             $shipNowStatus = $this->checkShipmentStatus($aRow['distribution_id']);
             $shipmentCounts = self::stageCountsFromRow($aRow);
             $row = [];
-            // Opened by openSurveyShipments() in pt-surveys/index.phtml, not by Bootstrap's
-            // remote modal: that loads into a .modal-content the empty #myModal does not have.
-            $row[] = '<a class="btn btn-primary btn-xs js-survey-shipments" href="javascript:void(0);" data-url="/admin/pt-surveys/view-shipment/id/' . (int) $aRow['distribution_id'] . '" title="' . Pt_Commons_TranslateUtility::htmlTranslate('Shipments Under This PT Survey') . '"><span><i class="icon-search"></i></span></a>';
+            // Opens the shipments panel under this row (toggleSurveyShipments() in
+            // pt-surveys/index.phtml), the same button as on the Evaluate listing.
+            $row[] = Application_Service_Shipments::shipmentsToggleHtml("toggleSurveyShipments('" . (int) $aRow['distribution_id'] . "')");
             $row[] = ($aRow['scheme_name'] ? self::escapeCell($aRow['scheme_name']) : '<span style="color:#ccc;">' . Pt_Commons_TranslateUtility::htmlTranslate('No Shipment/Panel Added') . '</span>');
             $row[] = Pt_Commons_DateUtility::humanReadableDateFormat($aRow['distribution_date']);
             $row[] = '<a href="/admin/shipment/index/searchString/' . self::escapeCell($aRow['distribution_code']) . '">' . self::escapeCell($aRow['distribution_code']) . '</a>';

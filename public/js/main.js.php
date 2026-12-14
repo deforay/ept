@@ -304,4 +304,18 @@
         $(document).on('click', '.admin-shell table.dataTable tbody', scheduleFit);
         $(window).on('resize', scheduleFit);
     }
+
+    // A PT survey row with a View Shipments button opens its shipments panel
+    // when clicked anywhere, not only on the button. Clicks on links, buttons
+    // and form fields keep their own action. A text selection does not toggle.
+    $(document).on('click', 'table.dataTable > tbody > tr', function (e) {
+        var $toggle = $(this).children('td').find('.shipments-toggle').first();
+        if (!$toggle.length || $(e.target).closest('a, button, input, select, textarea, label').length) {
+            return;
+        }
+        if (window.getSelection && String(window.getSelection()).length) {
+            return;
+        }
+        $toggle[0].click();
+    });
 </script>
