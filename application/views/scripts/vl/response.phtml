@@ -686,10 +686,10 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 									$sampleScore = (string) ($sample['calculated_score'] ?? '');
 									if ($adminAccess && $evaluated && !$verdictsOutdated && $sampleScore !== '') {
 										if ($sampleScore === 'excluded') { ?>
-											<br><span class="sample-score" style="color:#777;"><?= $this->htmlTranslate("Excluded"); ?></span>
+											<br><span class="sample-score is-muted"><?= $this->htmlTranslate("Excluded"); ?></span>
 										<?php } elseif (($sample['z_score'] ?? '') !== '' && $sample['z_score'] !== null) {
-											$scoreColour = ['pass' => '#3c763d', 'warn' => '#c77c02', 'fail' => '#a94442'][$sampleScore] ?? '#777'; ?>
-											<br><span class="sample-score" style="color:<?= $scoreColour; ?>;"><?= $this->htmlTranslate("z ="); ?> <?= number_format((float) $sample['z_score'], 2); ?></span>
+											$scoreState = ['pass' => 'is-pass', 'warn' => 'is-partial', 'fail' => 'is-fail'][$sampleScore] ?? 'is-muted'; ?>
+											<br><span class="sample-score <?= $scoreState; ?>"><?= $this->htmlTranslate("z ="); ?> <?= number_format((float) $sample['z_score'], 2); ?></span>
 										<?php }
 									} ?>
 									<input type="hidden" id="sample<?php echo $count; ?>" class="sampleIds"
