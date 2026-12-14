@@ -144,10 +144,14 @@ FROM
             END AS `Date PT Results Reported`,
             CAST(attributes AS json) AS attributes_json,
             r_tb_assay.name AS assay_name,
-            CASE WHEN IFNULL(
-                shipment_participant_map.is_pt_test_not_performed,
-                'no'
-            ) = 'no' THEN 'Yes' ELSE 'No' END AS `Ability to test panel`,
+            -- Blank for a lab that did not submit: it never answered the question,
+            -- so an empty answer must not read as Yes.
+            CASE
+                WHEN IFNULL(shipment_participant_map.response_status, 'noresponse') NOT IN ('responded', 'late', 'nottested') THEN NULL
+                WHEN shipment_participant_map.response_status = 'nottested' THEN 'No'
+                WHEN IFNULL(shipment_participant_map.is_pt_test_not_performed, 'no') = 'no' THEN 'Yes'
+                ELSE 'No'
+            END AS `Ability to test panel`,
             -- The comment the lab typed when it picked "Other" (9999), otherwise the
             -- reason it picked. The form saves an empty comment for a listed reason,
             -- so an empty string counts as no comment. Matches
