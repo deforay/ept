@@ -9,6 +9,17 @@ Zend_Db_Table::setDefaultAdapter($db);
 $staleThresholdSeconds = 10; // Configurable
 
 try {
+    // First repair report runs that stopped while publishing. Such a run may
+    // have closed its queue row already, so it is not a stale job below.
+    // Unless the shipment records the run as complete, put the old reports
+    // back, fail the run, and move the shipment from 'processing' to the
+    // state its reports match. This runs first, so the reset below does not
+    // move that shipment to its pre-run status.
+    $repaired = Pt_Reports_OutputFolder::recoverInterruptedPublishes($db);
+    if ($repaired > 0) {
+        Pt_Commons_LoggerUtility::logInfo("Repaired {$repaired} report runs that stopped while publishing");
+    }
+
     // Reset stale shipments
     $resetCount = $db->update(
         'shipment',
@@ -61,11 +72,16 @@ try {
             'id IN (' . implode(',', $jobIds) . ')'
         );
 
-        // Un-stick the shipments so the admin can retry from the UI. A finalize crash
-        // leaves the previously-generated reports intact ('reports generated'); a plain
-        // generation crash rests at 'evaluated'. Both are non-ephemeral, so buttons re-enable.
+        // Un-stick the shipments so the admin can retry from the UI. A run writes into
+        // its own folder until it completes, so the live reports are still the last
+        // completed run's: 'reports generated' when the shipment has generated
+        // reports, else 'evaluated'. Both are non-ephemeral, so buttons re-enable.
+        // The next run of the shipment deletes the dead run's folder.
         foreach ($staleReportJobs as $job) {
-            $restingStatus = (($job['report_type'] ?? '') === 'finalized') ? 'reports generated' : 'evaluated';
+            $generatedAt = $db->fetchOne(
+                $db->select()->from('shipment', ['reports_generated_at'])->where('shipment_id = ?', (int) $job['shipment_id'])
+            );
+            $restingStatus = empty($generatedAt) ? 'evaluated' : 'reports generated';
             $db->update(
                 'shipment',
                 [
@@ -81,6 +97,7 @@ try {
 
         Pt_Commons_LoggerUtility::logInfo('Marked ' . count($jobIds) . ' stale report jobs as failed');
     }
+
 } catch (Throwable $e) {
     Pt_Commons_LoggerUtility::logError($e->getMessage(), [
         'line' => $e->getLine(),

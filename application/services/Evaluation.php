@@ -4362,17 +4362,15 @@ class Application_Service_Evaluation
                 'requested_on = ?' => $job['run'] ?? null,
             ], static fn ($v) => $v !== null));
             // Same resting states as a failed run (ReportGenerator::markShipmentFailed()).
-            // A generation run empties the reports folder when it starts, so a stopped
-            // one leaves no draft reports behind.
-            $shipmentUpdate = ['report_in_queue' => 'no', 'previous_status' => null, 'updated_on_admin' => new Zend_Db_Expr('NOW()')];
-            if ($job['reportType'] === 'finalized') {
-                $shipmentUpdate['status'] = 'reports generated';
-            } elseif ($job['state'] === 'running' || empty($shipment['reports_generated_at'])) {
-                $shipmentUpdate['status'] = 'evaluated';
-                $shipmentUpdate['reports_generated_at'] = null;
-            } else {
-                $shipmentUpdate['status'] = 'reports generated';
-            }
+            // A run writes into its own folder until it completes, so the live reports
+            // are still the last completed run's. The shipment rests at the state they
+            // match, and the worker deletes its unfinished run folder when it stops.
+            $shipmentUpdate = [
+                'status' => empty($shipment['reports_generated_at']) ? 'evaluated' : 'reports generated',
+                'report_in_queue' => 'no',
+                'previous_status' => null,
+                'updated_on_admin' => new Zend_Db_Expr('NOW()'),
+            ];
             $action = $job['state'] === 'running'
                 ? ($job['reportType'] === 'finalized' ? 'Stopped finalizing shipment - ' : 'Stopped report generation for shipment - ')
                 : ($job['reportType'] === 'finalized' ? 'Cancelled the queued finalization of shipment - ' : 'Cancelled queued report generation for shipment - ');
@@ -4465,7 +4463,8 @@ class Application_Service_Evaluation
                 ];
                 $saved = $db->insert('queue_report_generation', $data);
                 if ($saved > 0) {
-                    $db->update('shipment_participant_map', ['report_generated' => 'no'], ['shipment_id = ?' => $shipmentId]);
+                    // report_generated keeps describing the live reports until the
+                    // run publishes new ones (Pt_Reports_OutputFolder::syncReportFlags()).
                     $queued = $db->update('shipment', ['report_in_queue' => 'yes', 'status' => 'queued'], ['shipment_id = ?' => $shipmentId]);
                     $this->auditReportQueue((int) $shipmentId, (string) $params['type'], false, $params);
                     return $queued;
@@ -4490,8 +4489,8 @@ class Application_Service_Evaluation
             ];
             $updated = $db->update('queue_report_generation', $data, ['id = ?' => $existData['id']]);
             if ($updated > 0) {
-                // Reset report_generated flags so progress starts from 0%
-                $db->update('shipment_participant_map', ['report_generated' => 'no'], ['shipment_id = ?' => $shipmentId]);
+                // report_generated keeps describing the live reports until the
+                // run publishes new ones (Pt_Reports_OutputFolder::syncReportFlags()).
                 $db->update('shipment', ['report_in_queue' => 'yes', 'status' => 'queued'], ['shipment_id = ?' => $shipmentId]);
                 $this->auditReportQueue((int) $shipmentId, (string) $params['type'], true, $params);
             }
@@ -4869,47 +4868,44 @@ class Application_Service_Evaluation
                 ->where('shipment_id = ?', $shipmentId)
         );
 
-        // Workers set report_generated only when their whole share is done, so a
-        // running job read 0% until the end. The output folder is emptied when a run
-        // starts, so the participant PDFs already in it are the live count.
-        if (in_array($queueRow['status'], ['generating', 'finalizing'], true) && !empty($shipmentRow['shipment_code'])) {
-            // Every PDF in the folder, by name pattern only for what is NOT a participant
-            // report: the summary files (<code>-summary.pdf, -screening-summary.pdf,
-            // -confirmatory-summary.pdf) and the temporary <name>-tmp.pdf a layout writes
-            // before flattening. File names are normalised (repeated hyphens collapse), so
-            // matching on the shipment code would miss reports.
-            $written = glob(DOWNLOADS_FOLDER . DIRECTORY_SEPARATOR . 'reports' . DIRECTORY_SEPARATOR
-                . $shipmentRow['shipment_code'] . DIRECTORY_SEPARATOR . '*.pdf') ?: [];
-            $participantPdfs = count(array_filter(
-                $written,
-                static fn ($file) => !str_ends_with(basename($file), 'summary.pdf') && !str_ends_with($file, '-tmp.pdf')
-            ));
-            $completed = max($completed, min($participantPdfs, $total));
+        // A running job writes into its own run folder, named after its queue row
+        // and request, so its progress and summary are read there. A queued job has
+        // written nothing yet. Otherwise the live folder holds the last completed
+        // run's reports, and report_generated describes them.
+        // Participant PDFs are counted by name pattern for what is NOT a participant
+        // report: the summary files (<code>-summary.pdf, -screening-summary.pdf,
+        // -confirmatory-summary.pdf) and the temporary <name>-tmp.pdf a layout writes
+        // before flattening. File names are normalised (repeated hyphens collapse), so
+        // matching on the shipment code would miss reports.
+        $running = in_array($queueRow['status'], ['generating', 'finalizing'], true);
+        $runActive = $running || $queueRow['status'] === 'pending';
+        $code = (string) ($shipmentRow['shipment_code'] ?? '');
+        $folders = [];
+        if ($code !== '' && $running) {
+            $folders = [Pt_Reports_OutputFolder::runPath(
+                (int) $shipmentId,
+                Pt_Reports_OutputFolder::queuedRunName((int) $queueRow['id'], $queueRow['requested_on'] ?? null)
+            ) . DIRECTORY_SEPARATOR . $code];
+        } elseif ($code !== '' && !$runActive) {
+            $folders = [Pt_Reports_OutputFolder::reportsPath() . DIRECTORY_SEPARATOR . $code];
+        }
+        if ($runActive) {
+            $participantPdfs = 0;
+            foreach ($folders as $folder) {
+                $participantPdfs += count(array_filter(
+                    glob($folder . DIRECTORY_SEPARATOR . '*.pdf') ?: [],
+                    static fn ($file) => !str_ends_with(basename($file), 'summary.pdf') && !str_ends_with($file, '-tmp.pdf')
+                ));
+            }
+            $completed = min($participantPdfs, $total);
         }
         $percentage = $total > 0 ? round(($completed / $total) * 100, 1) : 0;
 
-        // Check if summary report exists
-        $summaryStatus = 'pending';
-        if ($shipmentRow) {
-            $summaryPath = DOWNLOADS_FOLDER . DIRECTORY_SEPARATOR . 'reports' . DIRECTORY_SEPARATOR .
-                $shipmentRow['shipment_code'] . DIRECTORY_SEPARATOR .
-                $shipmentRow['shipment_code'] . '-summary.pdf';
-
-            if (file_exists($summaryPath)) {
-                $summaryStatus = 'completed';
-            } else {
-                // Check for DTS-style summary reports
-                $screeningPath = DOWNLOADS_FOLDER . DIRECTORY_SEPARATOR . 'reports' . DIRECTORY_SEPARATOR .
-                    $shipmentRow['shipment_code'] . DIRECTORY_SEPARATOR .
-                    $shipmentRow['shipment_code'] . '-screening-summary.pdf';
-                $confirmatoryPath = DOWNLOADS_FOLDER . DIRECTORY_SEPARATOR . 'reports' . DIRECTORY_SEPARATOR .
-                    $shipmentRow['shipment_code'] . DIRECTORY_SEPARATOR .
-                    $shipmentRow['shipment_code'] . '-confirmatory-summary.pdf';
-
-                if (file_exists($screeningPath) || file_exists($confirmatoryPath)) {
+        $summaryStatus = $inProgress ? 'pending' : 'not_started';
+        foreach ($folders as $folder) {
+            foreach (['-summary.pdf', '-screening-summary.pdf', '-confirmatory-summary.pdf'] as $suffix) {
+                if (file_exists($folder . DIRECTORY_SEPARATOR . $code . $suffix)) {
                     $summaryStatus = 'completed';
-                } elseif (!$inProgress) {
-                    $summaryStatus = 'not_started';
                 }
             }
         }

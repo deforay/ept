@@ -29,6 +29,10 @@ declare(strict_types=1);
  *   - logs/*.log               30 days  (mtime; Monolog already rotates the
  *                                        app/client logs — this catches orphans)
  *   - public/temporary/*         7 days  (mtime; transient upload scratch)
+ *   - downloads/reports/.in-progress/*
+ *                                2 days  (mtime; folders of report runs that
+ *                                        were killed, skipped while the shipment
+ *                                        has a report job queued or running)
  *
  * Usage:
  *   php bin/housekeeping.php                    full sweep
@@ -157,6 +161,11 @@ try {
         [
             'name' => 'public/temporary',
             'fn'   => fn (bool $dry) => pruneTopLevelByMtime(TEMP_UPLOAD_PATH, days: 7, dryRun: $dry),
+        ],
+        [
+            // Folders of report runs that were killed and never run again.
+            'name' => 'reports/.in-progress',
+            'fn'   => fn (bool $dry) => Pt_Reports_OutputFolder::pruneAbandoned($db, days: 2, dryRun: $dry),
         ],
     ];
 
