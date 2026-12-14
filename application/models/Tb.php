@@ -2288,6 +2288,10 @@ class Application_Model_Tb
         $columnIndex = 1;
         if (!empty($results[0])) {
             foreach ($results[0] as $columnName => $value) {
+                // The report date carries a time: name the timezone it is in, as the results export does.
+                if ($columnName === 'Date PT Results Reported') {
+                    $columnName .= ' (' . Pt_Commons_DateUtility::appTimezoneLabel() . ')';
+                }
                 $sheet->setCellValue(Coordinate::stringFromColumnIndex($columnIndex) . 1, html_entity_decode($columnName, ENT_QUOTES, 'UTF-8'));
                 $sheet->getStyle(Coordinate::stringFromColumnIndex($columnIndex) . 1)->getFont()->setBold(true);
                 $columnIndex++;
