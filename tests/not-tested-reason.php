@@ -66,9 +66,16 @@ foreach (['updateDtsResults', 'updateVlResults', 'updateEidResults', 'updateRece
     $reflection = new ReflectionMethod(Application_Service_Shipments::class, $method);
     $lines = file($reflection->getFileName());
     $body = implode('', array_slice($lines, $reflection->getStartLine() - 1, $reflection->getEndLine() - $reflection->getStartLine() + 1));
-    $call = strpos($body, 'self::notTestedReasonProblem($params');
+    // The whole rejection block must be there: a call whose result is ignored, or
+    // a block that sets the message but does not return, would still save.
+    $block = '/\$notTestedProblem = self::notTestedReasonProblem\(\$params(?:, allowDraft: true)?\);\s*'
+        . 'if \(\$notTestedProblem !== null\) \{\s*'
+        . '\$alertMsg->message = \$this->translator->_\(\$notTestedProblem\);\s*'
+        . 'return false;\s*\}/';
+    $call = preg_match($block, $body, $found, PREG_OFFSET_CAPTURE) ? strpos($body, 'self::notTestedReasonProblem($params', $found[0][1]) : false;
+    check(substr_count($body, 'notTestedReasonProblem(') === 1, "$method checks the not-tested reason more than once or in another form");
     $write = preg_match('/->(update|insert|delete)\s*\(|->query\s*\(/', $body, $match, PREG_OFFSET_CAPTURE) ? $match[0][1] : PHP_INT_MAX;
-    check($call !== false, "$method does not check the not-tested reason");
+    check($call !== false, "$method does not refuse a response that fails the not-tested check");
     check($call !== false && $call < $write, "$method writes before it checks the not-tested reason");
     $allowsDraft = $call !== false && str_starts_with(substr($body, $call), 'self::notTestedReasonProblem($params, allowDraft: true)');
     check($allowsDraft === ($method === 'updateTbResults'), "$method: only the TB save lets a draft through");
