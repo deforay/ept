@@ -7,7 +7,7 @@ require_once '../constants.php';
 // Echoing the Origin with Allow-Credentials would let any site read pages
 // as the signed-in user.
 if (isset($_SERVER['HTTP_ORIGIN'])) {
-    header('Access-Control-Allow-Origin: *');
+    header('Access-Control-Allow-Origin: *'); // NOSONAR -- no Allow-Credentials, so browsers send no cookies
     header('Access-Control-Max-Age: 86400');    // cache for 1 day
 }
 // Access-Control headers are received during OPTIONS requests
