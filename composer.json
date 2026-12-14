@@ -80,7 +80,8 @@
             "@php tests/schema-healing.php",
             "@php tests/pdf-local-images.php",
             "@php tests/not-tested-reason.php",
-            "@php tests/override-corrective-actions.php"
+            "@php tests/override-corrective-actions.php",
+            "@php tests/shipment-export-total-score.php"
         ],
         "qc": [
             "@cs-check",
