@@ -74,9 +74,12 @@ class Application_Model_Covid19
             $testPlatformDb = new Application_Model_DbTable_TestTypenameCovid19();
             $testPlatform1 = '';
 
-            $testPlatformName = $testPlatformDb->getTestTypeNameById($results[0]['test_type_1']);
-            if (isset($testPlatformName[0])) {
-                $testPlatform1 = $testPlatformName[0];
+            // A lab with no response, or one that could not test, has no test type.
+            if (trim((string) $results[0]['test_type_1']) != '') {
+                $testPlatformName = $testPlatformDb->getTestTypeNameById($results[0]['test_type_1']);
+                if (isset($testPlatformName[0])) {
+                    $testPlatform1 = $testPlatformName[0];
+                }
             }
 
             $testPlatform2 = '';
