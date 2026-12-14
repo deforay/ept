@@ -233,7 +233,7 @@ pour le périmètre du nettoyage et [dépannage](troubleshooting.md) pour les co
 
 `Application_Model_DbTable_ScheduledJobs` gère la table `scheduled_jobs` :
 
-- Statuts : `pending` → `processing` → `completed`. `execute-job-queue.php` marque `failed` une tâche dont la commande est invalide. Un administrateur peut annuler une tâche en attente, qui passe à `cancelled` (`Application_Service_Evaluation`).
+- Statuts : `pending` → `processing` → `completed`. `execute-job-queue.php` marque `failed` une tâche dont la commande est invalide ou dont le script se termine en erreur. Un administrateur peut annuler une tâche en attente, qui passe à `cancelled` (`Application_Service_Evaluation`).
 - Les tâches sont planifiées par : `scheduleCertificationGeneration()`, `scheduleEvaluation()`, `scheduleCertificateDistribution()`.
 - `execute-job-queue.php` récupère les tâches en attente (dans l'ordre d'arrivée) et les exécute par le shell.
   Il ne prend une tâche que si son statut est encore `pending`.
