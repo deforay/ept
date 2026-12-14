@@ -29273,6 +29273,9 @@ msgstr "Vui lòng chọn lý do không thực hiện xét nghiệm bộ mẫu PT
 msgid "Please explain in the comments why the PT panel was not tested."
 msgstr "Vui lòng giải thích trong phần nhận xét lý do không thực hiện xét nghiệm bộ mẫu PT."
 
+msgid "PT Survey Status"
+msgstr "Trạng thái khảo sát PT"
+
 #~ msgid ""
 #~ "Customize the public home page — hero text, banner image, resource cards, "
 #~ "logos, and FAQ"

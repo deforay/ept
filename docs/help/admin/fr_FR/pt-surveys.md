@@ -47,9 +47,18 @@ expédier.
   Le bouton **Expédier maintenant** apparaît.
 - **Expédiée** : vous avez cliqué sur **Expédier maintenant**. Les
   participants voient les expéditions et peuvent répondre.
-- **Partially Finalized** : certaines expéditions de l'enquête sont
-  finalisées, d'autres pas encore.
+- **Évalué** : toutes les expéditions actives sont évaluées.
+- **Rapports générés** : les rapports de toutes les expéditions
+  actives sont générés.
 - **Finalisé** : toutes les expéditions actives sont finalisées.
+- **Évalué (1 sur 3)**, **Rapports générés (1 sur 3)** ou
+  **Finalisé (1 sur 3)** : seules certaines expéditions actives ont
+  atteint cette étape. Le libellé indique l'étape la plus avancée
+  atteinte, et combien d'expéditions actives l'ont atteinte.
+
+Les expéditions annulées ne sont pas comptées. Le même statut
+s'affiche sur **Évaluer les réponses**, **Générer les rapports**,
+**Finaliser les rapports** et **Voir les expéditions finalisées**.
 - **Annulée** : toutes les expéditions de l'enquête ont été annulées.
 
 ## Boutons de la colonne Action

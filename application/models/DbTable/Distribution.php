@@ -12,8 +12,8 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
          * you want to insert a non-database field (for example a counter or static image)
          */
 
-        $aColumns = ['d.distribution_id', 'scheme_name', "DATE_FORMAT(distribution_date,'%d-%b-%Y')", 'distribution_code', 's.shipment_code', 'd.status'];
-        $orderColumns = ['d.distribution_id', 'scheme_name', 'distribution_date', 'distribution_code', 's.shipment_code', 'd.status'];
+        $aColumns = ['d.distribution_id', 'scheme_name', "DATE_FORMAT(distribution_date,'%d-%b-%Y')", 'distribution_code', 's.shipment_code', self::surveyStageSql()];
+        $orderColumns = ['d.distribution_id', 'scheme_name', 'distribution_date', 'distribution_code', 's.shipment_code', self::surveyStageSql()];
 
         $sIndexColumn = $this->_primary;
 
@@ -21,6 +21,7 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
             ->joinLeft(['s' => 'shipment'], 's.distribution_id=d.distribution_id', ['shipments' => new Zend_Db_Expr("GROUP_CONCAT(DISTINCT s.shipment_code SEPARATOR ', ')")])
             ->joinLeft(['sl' => 'scheme_list'], 's.scheme_type=sl.scheme_id', ['scheme_name'])
             ->group('d.distribution_id');
+        self::joinSurveyStageCounts($sQuery);
 
         Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
 
@@ -50,7 +51,7 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
         foreach ($rResult as $aRow) {
             $shipNowStatus = false;
             $shipNowStatus = $this->checkShipmentStatus($aRow['distribution_id']);
-            $shipmentCounts = $this->getShipmentStateCounts($aRow['distribution_id']);
+            $shipmentCounts = self::stageCountsFromRow($aRow);
             $row = [];
             // Opened by openSurveyShipments() in pt-surveys/index.phtml, not by Bootstrap's
             // remote modal: that loads into a .modal-content the empty #myModal does not have.
@@ -260,6 +261,58 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
      *
      * @return array{total:int,cancelled:int,finalized:int,active:int}
      */
+    /**
+     * Per-survey shipment counts by stage, one row per distribution. Cancelled
+     * shipments (cancelled_at set) count in `total` only. A shipment at a later
+     * stage also counts at every earlier one, so `evaluated` includes shipments
+     * whose reports are generated or finalized.
+     */
+    private const STAGE_COUNTS_SQL = "(SELECT distribution_id,
+            COUNT(*) AS total,
+            SUM(cancelled_at IS NULL) AS active,
+            SUM(cancelled_at IS NULL AND status IN ('evaluated', 'reports generated', 'finalized')) AS evaluated,
+            SUM(cancelled_at IS NULL AND status IN ('reports generated', 'finalized')) AS reports,
+            SUM(cancelled_at IS NULL AND status = 'finalized') AS finalized
+        FROM shipment GROUP BY distribution_id)";
+
+    /**
+     * Joins the per-survey stage counts onto a listing query on `distributions d`.
+     * The columns come back as st_total, st_active, st_evaluated, st_reports and
+     * st_finalized. MAX() keeps them valid under ONLY_FULL_GROUP_BY when the
+     * listing groups its rows: there is one count row per survey.
+     */
+    public static function joinSurveyStageCounts(Zend_Db_Select $select): Zend_Db_Select
+    {
+        return $select->joinLeft(
+            ['stc' => new Zend_Db_Expr(self::STAGE_COUNTS_SQL)],
+            'stc.distribution_id = d.distribution_id',
+            [
+                'st_total' => new Zend_Db_Expr('MAX(stc.total)'),
+                'st_active' => new Zend_Db_Expr('MAX(stc.active)'),
+                'st_evaluated' => new Zend_Db_Expr('MAX(stc.evaluated)'),
+                'st_reports' => new Zend_Db_Expr('MAX(stc.reports)'),
+                'st_finalized' => new Zend_Db_Expr('MAX(stc.finalized)'),
+            ]
+        );
+    }
+
+    /**
+     * The survey's stage in English, as SQL, for the listing's search and sort
+     * columns. It names the furthest stage any active shipment has reached, so a
+     * search for "Evaluated" finds both "Evaluated" and "Evaluated (1 of 3)".
+     * Needs joinSurveyStageCounts() on the same query.
+     */
+    public static function surveyStageSql(): string
+    {
+        return "(CASE
+            WHEN stc.total > 0 AND stc.active = 0 THEN 'Cancelled'
+            WHEN d.status <> 'shipped' OR stc.active IS NULL THEN d.status
+            WHEN stc.finalized > 0 THEN 'Finalized'
+            WHEN stc.reports > 0 THEN 'Reports Generated'
+            WHEN stc.evaluated > 0 THEN 'Evaluated'
+            ELSE d.status END)";
+    }
+
     public function getShipmentStateCounts($distributionId)
     {
         $db = $this->getAdapter();
@@ -268,6 +321,8 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
                 ->from('shipment', [
                     'total' => new Zend_Db_Expr('COUNT(*)'),
                     'cancelled' => new Zend_Db_Expr('SUM(cancelled_at IS NOT NULL)'),
+                    'evaluated' => new Zend_Db_Expr("SUM(cancelled_at IS NULL AND status IN ('evaluated', 'reports generated', 'finalized'))"),
+                    'reports' => new Zend_Db_Expr("SUM(cancelled_at IS NULL AND status IN ('reports generated', 'finalized'))"),
                     'finalized' => new Zend_Db_Expr("SUM(cancelled_at IS NULL AND status = 'finalized')"),
                 ])
                 ->where('distribution_id = ?', (int) $distributionId)
@@ -277,38 +332,69 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
         return [
             'total' => $total,
             'cancelled' => $cancelled,
+            'evaluated' => (int) $counts['evaluated'],
+            'reports' => (int) $counts['reports'],
             'finalized' => (int) $counts['finalized'],
             'active' => $total - $cancelled,
         ];
     }
 
     /**
-     * Finalization-aware display status for a survey. `distributions.status` never
-     * advances past 'shipped', so we derive the label from the shipments underneath.
-     * Cancelled shipments (cancelled_at set) are "dead" and dropped from the count;
-     * finalization is judged against the surviving/active shipments:
-     *   - every shipment cancelled          => 'Cancelled'
-     *   - all active shipments finalized      => 'Finalized'
-     *   - some active shipments finalized      => 'Partially Finalized'
-     *   - otherwise                            => the stored status, title-cased.
-     * Finalization only applies once shipped; cancellation overrides any status.
+     * Stage counts from a listing row built with joinSurveyStageCounts(), in the
+     * shape getShipmentStateCounts() returns.
+     */
+    public static function stageCountsFromRow(array $row): array
+    {
+        $total = (int) ($row['st_total'] ?? 0);
+        $active = (int) ($row['st_active'] ?? 0);
+        return [
+            'total' => $total,
+            'cancelled' => $total - $active,
+            'evaluated' => (int) ($row['st_evaluated'] ?? 0),
+            'reports' => (int) ($row['st_reports'] ?? 0),
+            'finalized' => (int) ($row['st_finalized'] ?? 0),
+            'active' => $active,
+        ];
+    }
+
+    /**
+     * The survey's status, translated, for display. `distributions.status` never
+     * moves past 'shipped', so the label comes from the shipments underneath.
+     * Cancelled shipments are left out of the count.
+     *   - every shipment cancelled                 => Cancelled
+     *   - not shipped yet                          => the stored status
+     *   - the furthest stage any shipment reached  => Finalized, Reports Generated or Evaluated
+     *   - only some shipments reached it           => that stage plus "(n of m)"
+     *   - none evaluated yet                       => Shipped
      */
     public function getDisplayStatus($distributionId, $storedStatus, ?array $counts = null)
     {
         $counts = $counts ?? $this->getShipmentStateCounts($distributionId);
-
         if ($counts['total'] > 0 && $counts['cancelled'] === $counts['total']) {
-            return 'Cancelled';
+            return Pt_Commons_TranslateUtility::safeTranslate('Cancelled');
         }
-        if ($storedStatus === 'shipped' && $counts['active'] > 0) {
-            if ($counts['finalized'] === $counts['active']) {
-                return 'Finalized';
-            }
-            if ($counts['finalized'] > 0) {
-                return 'Partially Finalized';
-            }
+        $active = $counts['active'];
+        if ($storedStatus !== 'shipped' || $active <= 0) {
+            return Pt_Commons_TranslateUtility::safeTranslate(ucwords((string) $storedStatus));
         }
-        return ucwords((string) $storedStatus);
+
+        if ($counts['finalized'] > 0) {
+            $label = Pt_Commons_TranslateUtility::safeTranslate('Finalized');
+            $reached = $counts['finalized'];
+        } elseif ($counts['reports'] > 0) {
+            $label = Pt_Commons_TranslateUtility::safeTranslate('Reports Generated');
+            $reached = $counts['reports'];
+        } elseif ($counts['evaluated'] > 0) {
+            $label = Pt_Commons_TranslateUtility::safeTranslate('Evaluated');
+            $reached = $counts['evaluated'];
+        } else {
+            return Pt_Commons_TranslateUtility::safeTranslate('Shipped');
+        }
+
+        if ($reached < $active) {
+            $label .= ' (' . sprintf(Pt_Commons_TranslateUtility::safeTranslate('%s of %s'), $reached, $active) . ')';
+        }
+        return $label;
     }
 
     /** Codes of the shipments a survey-level cancel would actually cancel (active, non-finalized). */
@@ -415,8 +501,8 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
          * you want to insert a non-database field (for example a counter or static image)
          */
 
-        $aColumns = ["DATE_FORMAT(distribution_date,'%d-%b-%Y')", 'distribution_code', 's.shipment_code', 'd.status'];
-        $orderColumns = ['distribution_date', 'distribution_code', 's.shipment_code', 'd.status'];
+        $aColumns = ["DATE_FORMAT(distribution_date,'%d-%b-%Y')", 'distribution_code', 's.shipment_code', self::surveyStageSql()];
+        $orderColumns = ['distribution_date', 'distribution_code', 's.shipment_code', self::surveyStageSql()];
 
         $dbAdapter = Zend_Db_Table_Abstract::getDefaultAdapter();
         $sQuery = $dbAdapter->select()->from(['d' => 'distributions'])
@@ -424,6 +510,7 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
             ->where("s.status!='finalized'")
             ->where('s.cancelled_at IS NULL')
             ->group('d.distribution_id');
+        self::joinSurveyStageCounts($sQuery);
 
         Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
 
@@ -462,7 +549,7 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
             $row[] = Pt_Commons_DateUtility::humanReadableDateFormat($aRow['distribution_date']);
             $row[] = self::escapeCell($aRow['distribution_code']);
             $row[] = self::escapeCell($aRow['shipments']);
-            $row[] = self::escapeCell(ucwords($aRow['status']));
+            $row[] = self::escapeCell($this->getDisplayStatus($aRow['distribution_id'], $aRow['status'], self::stageCountsFromRow($aRow)));
             $row[] = Application_Service_Shipments::shipmentsToggleHtml("getShipmentInReports('" . (int) $aRow['distribution_id'] . "')");
 
             $output['aaData'][] = $row;

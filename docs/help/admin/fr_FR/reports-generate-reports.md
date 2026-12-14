@@ -44,7 +44,7 @@ Les deux dernières colonnes contiennent les boutons.
 
 | Bouton | Ce qu'il ouvre | Quand il apparaît |
 |---|---|---|
-| **Résultats** | La réponse et le score de chaque participant | Au moins un participant a répondu |
+| **Résultats** | La réponse et le score de chaque participant | Au moins un participant a répondu, et aucun rapport provisoire ou final n'existe encore. Ensuite, **Rapports provisoires** et **Rapports définitifs** affichent aussi les résultats |
 | **Rapports provisoires** *(ambre)* | Les rapports provisoires. La page porte la mention DRAFT | Rapports générés, non finalisés |
 | **Rapports définitifs** *(vert)* | Les rapports finalisés | L'expédition est finalisée |
 

@@ -457,10 +457,10 @@ class Application_Service_Evaluation
 
     public function getAllDistributions($parameters)
     {
-        $translator = Zend_Registry::get('translate');
+        $distributionDb = new Application_Model_DbTable_Distribution();
 
-        $aColumns = ["DATE_FORMAT(distribution_date,'%d-%b-%Y')", 'distribution_code', 's.shipment_code', 'd.status'];
-        $orderColumns = ['distribution_date', 'distribution_code', 's.shipment_code', 'd.status'];
+        $aColumns = ["DATE_FORMAT(distribution_date,'%d-%b-%Y')", 'distribution_code', 's.shipment_code', Application_Model_DbTable_Distribution::surveyStageSql()];
+        $orderColumns = ['distribution_date', 'distribution_code', 's.shipment_code', Application_Model_DbTable_Distribution::surveyStageSql()];
 
         $dbAdapter = Zend_Db_Table_Abstract::getDefaultAdapter();
 
@@ -470,6 +470,7 @@ class Application_Service_Evaluation
             ->where("s.status!='finalized'")
             ->where('s.cancelled_at IS NULL')
             ->group('s.distribution_id');
+        Application_Model_DbTable_Distribution::joinSurveyStageCounts($sQuery);
 
         Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
 
@@ -505,7 +506,7 @@ class Application_Service_Evaluation
             $row[] = Pt_Commons_DateUtility::humanReadableDateFormat($aRow['distribution_date']);
             $row[] = self::escapeCell($aRow['distribution_code']);
             $row[] = self::escapeCell($aRow['shipments']);
-            $row[] = $translator->_(ucwords($aRow['status'] ?? ''));
+            $row[] = self::escapeCell($distributionDb->getDisplayStatus($aRow['distribution_id'], $aRow['status'], Application_Model_DbTable_Distribution::stageCountsFromRow($aRow)));
             $row[] = Application_Service_Shipments::shipmentsToggleHtml("getShipments('" . (int) $aRow['distribution_id'] . "', '" . (($aRow['is_user_configured'] ?? '') === 'yes' ? 'yes' : 'no') . "')");
 
             $output['aaData'][] = $row;

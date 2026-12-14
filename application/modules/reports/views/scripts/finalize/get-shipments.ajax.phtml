@@ -70,17 +70,19 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 							// View & Downloads. Every participant's report is on the Reports
 							// page, in one ZIP, so the row does not list them.
 							$views = [];
-							if ($reported > 0 && $btnStates['viewEnabled']) {
-								$views[] = $flowButton($t->_('Results'), 'icon-eye-open', 'is-results', true, '/admin/evaluate/shipment/sid/' . $encodedShipmentId);
-							}
 							if ($isFinalized) {
-								$views[] = $flowButton($t->_('Final Reports'), 'icon-file-text', 'is-final', true, '/reports/finalize/view-finalized-shipment/sid/' . $encodedShipmentId);
+								$views[] = $flowButton($t->_('Final Reports'), 'icon-download-alt', 'is-final', true, '/reports/finalize/view-finalized-shipment/sid/' . $encodedShipmentId);
 								$summaryPath = DOWNLOADS_FOLDER . DIRECTORY_SEPARATOR . 'reports' . DIRECTORY_SEPARATOR . $shipment['shipment_code'] . DIRECTORY_SEPARATOR . $shipment['shipment_code'] . '-summary.pdf';
 								if (file_exists($summaryPath)) {
 									$views[] = $flowButton($t->_('Summary'), 'icon-download-alt', 'is-final', true, $this->escape(Pt_Commons_SignedDownload::url($summaryPath)), $t->_('Summary report (PDF)'), ' target="_blank"');
 								}
 							} elseif ($btnStates['hasReportsGenerated'] && empty($btnStates['isEphemeral'])) {
-								$views[] = $flowButton($t->_('Draft Reports'), 'icon-file-text', 'is-draft', true, '/reports/generate-reports/shipment/sid/' . $encodedShipmentId);
+								$views[] = $flowButton($t->_('Draft Reports'), 'icon-download-alt', 'is-draft', true, '/reports/generate-reports/shipment/sid/' . $encodedShipmentId);
+							}
+							// Draft Reports and Final Reports open a page that shows the results
+							// too, so Results is offered only while neither exists yet.
+							if ($views === [] && $reported > 0 && $btnStates['viewEnabled']) {
+								$views[] = $flowButton($t->_('Results'), 'icon-eye-open', 'is-results', true, '/admin/evaluate/shipment/sid/' . $encodedShipmentId);
 							}
 
 							// Actions.

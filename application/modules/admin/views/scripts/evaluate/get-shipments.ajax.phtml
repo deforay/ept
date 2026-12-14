@@ -163,9 +163,9 @@ if (isset($this->shipmentStatus['finalized']['status'])) {
 						if ($reported > 0) {
 							$views[] = $flowButton($t->_('Results'), 'icon-eye-open', 'is-results', $viewEnabled, $viewHref);
 							if ($isFinalized) {
-								$views[] = $flowButton($t->_('Final Reports'), 'icon-file-text', 'is-final', true, '/reports/finalize/view-finalized-shipment/sid/' . $encodedShipmentId);
+								$views[] = $flowButton($t->_('Final Reports'), 'icon-download-alt', 'is-final', true, '/reports/finalize/view-finalized-shipment/sid/' . $encodedShipmentId);
 							} elseif ($hasReportsGenerated && !$isEphemeral) {
-								$views[] = $flowButton($t->_('Draft Reports'), 'icon-file-text', 'is-draft', true, '/reports/generate-reports/shipment/sid/' . $encodedShipmentId);
+								$views[] = $flowButton($t->_('Draft Reports'), 'icon-download-alt', 'is-draft', true, '/reports/generate-reports/shipment/sid/' . $encodedShipmentId);
 							}
 						}
 
@@ -185,12 +185,12 @@ if (isset($this->shipmentStatus['finalized']['status'])) {
 									. '<i class="icon-plus" aria-hidden="true"></i> ' . $this->escape($t->_('Create Feedback Form')) . '</a>';
 								$others[] = $othersItem($finalReportTitle, 'icon-check', false, '', '', $finalizeReason);
 								$others[] = $othersItem($buttonText, 'icon-refresh', $evaluateEnabled, $evaluateHref, '', '', 'is-reevaluate');
-								$others[] = $othersItem($t->_('Regenerate Reports'), 'icon-refresh', true, 'javascript:void(0)', $generateOnClick, '', 'is-draft');
+								$others[] = $othersItem($t->_('Regenerate Reports'), 'icon-refresh', true, 'javascript:void(0)', $generateOnClick, '', 'is-redo');
 							} else {
 								$next = $flowButton($finalReportTitle, 'icon-check', 'is-finalize', $finalizeOn, $finalizeHref, '', $finalizeReason);
 								$others[] = $othersItem($buttonText, 'icon-refresh', $evaluateEnabled, $evaluateHref, '', '', 'is-reevaluate');
 								// Regenerating keeps its onclick when off, so a click still explains why.
-								$others[] = $othersItem($t->_('Regenerate Reports'), 'icon-refresh', true, 'javascript:void(0)', $generateOnClick, '', 'is-draft');
+								$others[] = $othersItem($t->_('Regenerate Reports'), 'icon-refresh', true, 'javascript:void(0)', $generateOnClick, '', 'is-redo');
 							}
 							if ($shipment['scheme_type'] === 'vl') {
 								$others[] = $othersItem($t->_('VL Range'), 'icon-resize-horizontal', $evaluateEnabled, 'javascript:void(0)', "getVLReferenceScores('" . $encodedShipmentId . "')");
@@ -205,7 +205,15 @@ if (isset($this->shipmentStatus['finalized']['status'])) {
 						</td>
 						<td style="text-align: center;">
 							<?php if ($next !== '' || $others): ?>
-								<div class="report-flow-main rf-actions"><?= $next . implode('', $others); ?></div>
+								<?php // The next step gets a line of its own. Redos and side actions share the line below it. ?>
+								<div class="row-action-lines">
+									<?php if ($next !== ''): ?>
+										<div class="report-flow-main rf-actions"><?= $next; ?></div>
+									<?php endif; ?>
+									<?php if ($others): ?>
+										<div class="report-flow-main rf-actions"><?= implode('', $others); ?></div>
+									<?php endif; ?>
+								</div>
 							<?php else: ?>
 								<span class="rf-none">&ndash;</span>
 							<?php endif; ?>

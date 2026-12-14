@@ -28116,6 +28116,9 @@ msgstr ""
 msgid "Please explain in the comments why the PT panel was not tested."
 msgstr ""
 
+msgid "PT Survey Status"
+msgstr ""
+
 #~ msgid "LABNAME"
 #~ msgstr "LABNAME"
 
