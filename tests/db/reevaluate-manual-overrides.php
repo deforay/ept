@@ -364,61 +364,52 @@ scenario('dts-late-override-excluded', function (string $s) use ($dts) {
     }
 });
 
-scenario('dts-nottested-override-excluded', function (string $s) use ($dts) {
+/**
+ * Give one scored DTS lab a state that evaluation excludes, save a Pass override on it,
+ * evaluate (clearing that override if asked) and return the lab's row afterwards. The
+ * lab's state is put back before it returns.
+ */
+function excludedWithPassOverride(int $dts, array $state, bool $clear, ?callable $beforeEvaluate = null): array
+{
     global $db;
-    $rows = baseline($dts);
-    [$lab] = scoredLabs($rows, 1);
-    $before = row($lab);
-    $db->update('shipment_participant_map', ['is_pt_test_not_performed' => 'yes'], ['map_id = ?' => $lab]);
+    [$lab] = scoredLabs(baseline($dts), 1);
+    $before = array_intersect_key(row($lab), $state);
+    $db->update('shipment_participant_map', $state, ['map_id = ?' => $lab]);
     try {
         override($lab, ['final_result' => 1, 'shipment_score' => 100, 'is_excluded' => 'no']);
-        check($s, reviewRow($dts, $lab)['excludedAs'] === 'nottested', 'the dialog notes that the not-tested lab is excluded whatever the override');
-        evaluate($dts);
-        $notTested = row($lab);
-        check($s, (int) $notTested['final_result'] === 3 && $notTested['is_excluded'] === 'yes', 'a not-tested response cannot be overridden to Pass');
-        check($s, (float) $notTested['shipment_score'] === 0.0, 'its score is 0');
+        if ($beforeEvaluate !== null) {
+            $beforeEvaluate(reviewRow($dts, $lab));
+        }
+        evaluate($dts, $clear ? [$lab] : []);
+        return row($lab);
     } finally {
-        $db->update('shipment_participant_map', [
-            'is_pt_test_not_performed' => $before['is_pt_test_not_performed'],
-        ], ['map_id = ?' => $lab]);
+        $db->update('shipment_participant_map', $before, ['map_id = ?' => $lab]);
     }
+}
+
+function isExcludedWithNoScore(array $row): bool
+{
+    return (int) $row['final_result'] === 3 && $row['is_excluded'] === 'yes' && (float) $row['shipment_score'] === 0.0;
+}
+
+scenario('dts-nottested-override-excluded', function (string $s) use ($dts) {
+    $row = excludedWithPassOverride($dts, ['is_pt_test_not_performed' => 'yes'], false, function (array $review) use ($s) {
+        check($s, $review['excludedAs'] === 'nottested', 'the dialog notes that the not-tested lab is excluded whatever the override');
+    });
+    check($s, isExcludedWithNoScore($row), 'a not-tested response cannot be overridden to Pass, and scores 0');
 });
 
 scenario('dts-noresponse-override-excluded', function (string $s) use ($dts) {
-    global $db;
-    $rows = baseline($dts);
-    [$lab] = scoredLabs($rows, 1);
-    $before = row($lab);
-    $db->update('shipment_participant_map', ['response_status' => 'noresponse'], ['map_id = ?' => $lab]);
-    try {
-        override($lab, ['final_result' => 1, 'shipment_score' => 100, 'is_excluded' => 'no']);
-        check($s, reviewRow($dts, $lab)['excludedAs'] === 'noresponse', 'the dialog notes that the lab with no response is excluded whatever the override');
-        evaluate($dts);
-        $noResponse = row($lab);
-        check($s, (int) $noResponse['final_result'] === 3 && $noResponse['is_excluded'] === 'yes', 'a lab with no response cannot be overridden to Pass');
-        check($s, (float) $noResponse['shipment_score'] === 0.0, 'its score is 0');
-    } finally {
-        $db->update('shipment_participant_map', [
-            'response_status' => $before['response_status'],
-        ], ['map_id = ?' => $lab]);
-    }
+    $row = excludedWithPassOverride($dts, ['response_status' => 'noresponse'], false, function (array $review) use ($s) {
+        check($s, $review['excludedAs'] === 'noresponse', 'the dialog notes that the lab with no response is excluded whatever the override');
+    });
+    check($s, isExcludedWithNoScore($row), 'a lab with no response cannot be overridden to Pass, and scores 0');
 });
 
 scenario('dts-cleared-noresponse-excluded', function (string $s) use ($dts) {
-    global $db;
-    $rows = baseline($dts);
-    [$lab] = scoredLabs($rows, 1);
-    $before = row($lab);
-    $db->update('shipment_participant_map', ['response_status' => 'noresponse'], ['map_id = ?' => $lab]);
-    try {
-        override($lab, ['final_result' => 1, 'shipment_score' => 100, 'is_excluded' => 'no']);
-        evaluate($dts, [$lab]);
-        $cleared = row($lab);
-        check($s, $cleared['manual_override'] !== 'yes', 'the job clears the override');
-        check($s, (int) $cleared['final_result'] === 3 && $cleared['is_excluded'] === 'yes' && (float) $cleared['shipment_score'] === 0.0, 'a lab with no response keeps no Pass once its override is cleared');
-    } finally {
-        $db->update('shipment_participant_map', ['response_status' => $before['response_status']], ['map_id = ?' => $lab]);
-    }
+    $row = excludedWithPassOverride($dts, ['response_status' => 'noresponse'], true);
+    check($s, $row['manual_override'] !== 'yes', 'the job clears the override');
+    check($s, isExcludedWithNoScore($row), 'a lab with no response keeps no Pass once its override is cleared');
 });
 
 scenario('dialog-blank-status-note', function (string $s) use ($dts, $vl) {
