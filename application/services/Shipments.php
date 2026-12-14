@@ -129,11 +129,11 @@ class Application_Service_Shipments
         }
         $reason = trim((string) ($params['ptNotTestedReason'] ?? ''));
         if (!ctype_digit($reason) || (int) $reason <= 0) {
-            return 'Please select the reason for not testing the PT panel.';
+            return Pt_Commons_TranslateUtility::markForTranslation('Please select the reason for not testing the PT panel.');
         }
         if ((int) $reason === Application_Model_DbTable_ResponseNotTestedReasons::OTHER_REASON_ID
             && trim((string) ($params['ptNotTestedComments'] ?? '')) === '') {
-            return 'Please explain in the comments why the PT panel was not tested.';
+            return Pt_Commons_TranslateUtility::markForTranslation('Please explain in the comments why the PT panel was not tested.');
         }
         return null;
     }

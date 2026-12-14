@@ -11,6 +11,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../application/models/DbTable/ResponseNotTestedReasons.php';
 require_once __DIR__ . '/../library/Pt/Commons/DateUtility.php';
+require_once __DIR__ . '/../library/Pt/Commons/TranslateUtility.php';
 require_once __DIR__ . '/../application/services/Shipments.php';
 
 $failures = 0;
