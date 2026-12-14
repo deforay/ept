@@ -1043,6 +1043,13 @@ $schemeRows = $this->schemeEngagement;
 		return $rate >= 50 ? 'rate-mid' : 'rate-bad';
 	};
 	?>
+	<?php
+	// The flow only helps when it spreads several shipments across stages.
+	// With one shipment (or none) it is four zeros and a 1, which the round
+	// table below already says more plainly.
+	$pipelineTotal = array_sum(array_map(fn($stage) => (int) $stage['count'], $this->pipelineStages ?? []));
+	?>
+	<?php if ($pipelineTotal > 1): ?>
 	<!-- Pipeline, left to right in the order a round travels. -->
 	<div class="row">
 		<div class="col-lg-12">
@@ -1057,6 +1064,7 @@ $schemeRows = $this->schemeEngagement;
 			</div>
 		</div>
 	</div>
+	<?php endif; ?>
 
 	<!-- Task 3: round table — currently-running shipments only (deadline not yet crossed) -->
 	<div class="row">
