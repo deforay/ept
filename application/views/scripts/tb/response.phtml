@@ -53,7 +53,18 @@ if (isset($this->shipment['pt_not_tested_reason']) && ($this->shipment['pt_not_t
 		vertical-align: middle;
 	}
 
-	#tbResponseForm .table > tbody > tr > th .tb-field {
+	#tbResponseForm .table > tbody > tr > th {
+		white-space: nowrap;
+	}
+
+	/* The sample rows of the results tables, a little smaller so the wide table fits. */
+	#tbResponseForm .table-responsive .table > tbody > tr > td,
+	#tbResponseForm .table-responsive .table > tbody > tr > th {
+		font-size: 0.9em;
+	}
+
+	/* A test date reads as one value: never break it at its hyphens. */
+	#tbResponseForm .table-responsive td:has(.sampleTestDate) .response-view-value {
 		white-space: nowrap;
 	}
 
