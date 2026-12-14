@@ -44,7 +44,7 @@ Les deux dernières colonnes contiennent les boutons.
 
 | Bouton | Ce qu'il ouvre | Quand il apparaît |
 |---|---|---|
-| **Résultats** | La réponse et le score de chaque participant | Au moins un participant a répondu |
+| **Résultats** | La réponse et le score de chaque participant | Au moins un participant a répondu, et aucun rapport provisoire ou final n'existe encore. Ensuite, **Rapports provisoires** et **Rapports définitifs** affichent aussi les résultats |
 | **Rapports provisoires** *(ambre)* | Les rapports provisoires | Rapports générés, non finalisés |
 | **Rapports définitifs** *(vert)* | Les rapports finalisés, avec le fichier de tous les rapports des participants et le nombre de téléchargements | L'expédition est finalisée |
 | **Résumé** *(vert)* | Le PDF du rapport de synthèse | L'expédition est finalisée |

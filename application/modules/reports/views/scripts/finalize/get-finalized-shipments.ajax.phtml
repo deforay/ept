@@ -55,7 +55,7 @@ if ($this->shipments == false && count($this->shipments) <= 0) {
 								$encodedShipmentId = base64_encode((string) $shipmentId);
 								?>
 								<div class="report-flow-main rf-actions">
-									<a class="rf-btn is-final" href="/reports/finalize/view-finalized-shipment/sid/<?= $encodedShipmentId; ?>"><i class="icon-file-text" aria-hidden="true"></i> <?= $this->escape($this->translate->_('Final Reports')); ?></a>
+									<a class="rf-btn is-final" href="/reports/finalize/view-finalized-shipment/sid/<?= $encodedShipmentId; ?>"><i class="icon-download-alt" aria-hidden="true"></i> <?= $this->escape($this->translate->_('Final Reports')); ?></a>
 									<a class="rf-btn send-report-btn-<?= $shipmentId; ?>" href="javascript:void(0);" onclick="sendReportsInMail(<?= $shipmentId; ?>, <?= $this->escape(json_encode((string) $shipment['shipment_code'])); ?>);"><i class="icon-bullhorn" aria-hidden="true"></i> <?= $this->escape($this->translate->_('Send Reports via Email')); ?></a>
 									<?php if ($canReplaceSummary) : ?>
 										<a class="rf-btn" href="/reports/finalize/replace-summary-report/id/<?= $encodedShipmentId; ?>"><i class="icon-exchange" aria-hidden="true"></i> <?= $this->escape($this->translate->_('Replace Summary Report')); ?></a>

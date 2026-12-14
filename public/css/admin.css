@@ -8641,14 +8641,23 @@ td.center {
 	/* Centred, matching the global `.dataTable th` rule — stated explicitly so a
 	   plain .table inside a card lines up with a DataTables-driven one. */
 	text-align: center;
-	background: #f4f7fb;
-	color: #3a5a8a;
+	background: #e9eff7;
+	color: #1f3a5f;
 	font-size: 12px;
-	font-weight: 600;
+	font-weight: 700;
 	text-transform: uppercase;
 	letter-spacing: 0.03em;
-	border-bottom: 1px solid #e2e8f0;
+	border-bottom: 2px solid #c9d5e5;
 	vertical-align: middle;
+}
+
+/* The filter inputs under the headings sit on white, so the heading band
+   stays the one strong band at the top of the table. */
+.data-list table.table > thead > tr.column-search-row > th {
+	background: #fff;
+	border-bottom: 1px solid #dde4ee;
+	padding-top: 6px;
+	padding-bottom: 6px;
 }
 
 .data-list table.table > tbody > tr > td {
@@ -8657,8 +8666,124 @@ td.center {
 	border-top: 1px solid #eef1f5;
 }
 
-.data-list table.table > tbody > tr:hover > td {
-	background-color: #f7f9fc;
+/* jquery.dataTables.css stripes odd rows lavender (#E2E4FF) and shades the
+   sorted column grey. Both fight the blue-grey heading band and wash the grid
+   out, so cards use a neutral stripe and no sorted-column shading. */
+.data-list table.dataTable > tbody > tr.odd,
+.data-list table.dataTable > tbody > tr.odd > td {
+	background-color: #f7f9fb;
+}
+
+.data-list table.dataTable > tbody > tr.even,
+.data-list table.dataTable > tbody > tr.even > td {
+	background-color: #fff;
+}
+
+.data-list table.dataTable > tbody > tr > td.sorting_1,
+.data-list table.dataTable > tbody > tr > td.sorting_2,
+.data-list table.dataTable > tbody > tr > td.sorting_3 {
+	background-color: transparent;
+}
+
+.data-list table.table > tbody > tr:hover > td,
+.data-list table.dataTable > tbody > tr.odd:hover > td,
+.data-list table.dataTable > tbody > tr.even:hover > td {
+	background-color: #eef3f9;
+}
+
+/* Contrast. Pale text on near-white rows behind near-white rules made the grids
+   look faded. Darker cell text and firmer rules give the rows definition without
+   changing the colour scheme. */
+.data-list table.table {
+	border-color: #d3dce7;
+}
+
+.data-list table.table-bordered > thead > tr > th,
+.data-list table.table-bordered > tbody > tr > td {
+	border-color: #dde4ee;
+}
+
+.data-list table.table > tbody > tr > td {
+	color: #1f2d3d;
+	font-weight: 500;
+}
+
+/* The shipment table under an open survey row: white rows on the amber inset,
+   so it reads as a table and not as more inset. */
+.data-list .shipments-child-container table.table > tbody > tr > td {
+	background-color: #fff;
+}
+
+.data-list .shipments-child-container table.table > tbody > tr:hover > td {
+	background-color: #eef3f9;
+}
+
+/* An open survey row and its shipments panel read as one block: the row takes
+   a pale tint of the panel's amber, and the panel sits right under it with no
+   white gap above. */
+.data-list table.dataTable > tbody > tr:has(.shipments-toggle.is-open) > td {
+	background-color: #fff6e3;
+}
+
+.data-list table.dataTable > tbody > tr > td.shipments-child-container,
+.data-list table.dataTable > tbody > tr:hover > td.shipments-child-container {
+	background-color: #fff;
+	padding-top: 0;
+	border-top: 0;
+}
+
+/* The panel reuses modal markup, and the global .modal-dialog rule pads it 30px
+   top and bottom. Inside a row that is dead space, so the panel hugs its table. */
+.data-list .shipments-child-row .modal-dialog {
+	padding: 4px 0 2px;
+}
+
+/* The panel's title repeats the survey row above it, so it is set small and
+   quiet: a caption, not a heading. */
+.data-list .shipments-child-row .modal-header h4 {
+	font-size: 12.5px;
+	font-weight: 600;
+	color: #6b5a3a;
+}
+
+/* The table inside the panel is detail under its survey row. A lighter header
+   than the main grid's keeps that order visible. */
+.data-list .shipments-child-row table.table > thead > tr > th {
+	background: #f4f7fb;
+	color: #3a5a8a;
+	font-size: 11px;
+	font-weight: 600;
+	border-bottom: 1px solid #dde4ee;
+}
+
+/* A row's actions sit side by side on one line, so they read as a set and the
+   row stays one button tall. */
+.data-list .shipments-child-row .report-flow-main.rf-actions {
+	flex-wrap: nowrap;
+	gap: 6px;
+}
+
+/* Three or more actions on one line squeeze the data columns (Scheme ran to
+   three lines on Evaluate), so a longer set wraps. */
+.data-list .shipments-child-row .report-flow-main.rf-actions:has(> :nth-child(3)) {
+	flex-wrap: wrap;
+}
+
+/* View / Hide Shipments is the way into each survey's actions, so it gets a
+   firm outline instead of the quiet pale fill. */
+.data-list table.dataTable .shipments-toggle {
+	background: #fff;
+	border-color: #9fb3cf;
+	color: #1f3a5f;
+	font-weight: 600;
+}
+
+.data-list table.dataTable .shipments-toggle:hover,
+.data-list table.dataTable .shipments-toggle:focus,
+.data-list table.dataTable .shipments-toggle.is-open {
+	background: #e9eff7;
+	border-color: #7f97b8;
+	color: #1f3a5f;
 }
 
 /* The per-participant grids expand a row into a warnings / corrective-actions
@@ -8683,10 +8808,11 @@ td.center {
 }
 
 .data-list table.dataTable td.details table.table > thead > tr > th {
-	background: #eef3f9;
-	color: #3a5a8a;
+	background: #e9eff7;
+	color: #1f3a5f;
 	font-size: 11.5px;
-	font-weight: 600;
+	font-weight: 700;
+	border-bottom: 2px solid #c9d5e5;
 	text-transform: uppercase;
 	letter-spacing: 0.03em;
 	padding: 6px 10px;
@@ -9446,10 +9572,10 @@ a.rf-btn {
 	align-items: center;
 	gap: 5px;
 	padding: 4px 11px;
-	border: 1px solid #cfdae8;
+	border: 1px solid #9fb3cf;
 	border-radius: 4px;
-	background: #f5f8fc;
-	color: #2f4f7a;
+	background: #fff;
+	color: #1f3a5f;
 	font-size: 12px;
 	font-weight: 600;
 	line-height: 18px;
@@ -9490,13 +9616,13 @@ a.rf-btn.is-finalize:focus {
 }
 
 /* Tinted outlines so each kind of button reads at a glance. Results is
-   teal and Re-evaluate is blue. Amber means draft: Draft Reports and
-   Regenerate Reports. Green means final, matching the Finalize button.
+   teal. Blue means redo: Re-evaluate and Regenerate Reports. Brown means
+   draft and green means final, matching the Finalize button.
    Hover fills the button with its own colour. */
 a.rf-btn.is-results {
-	border-color: #8fd0d8;
-	background: #e8f7f9;
-	color: #0b6e7b;
+	border-color: #5fb6c2;
+	background: #dff3f6;
+	color: #085c67;
 }
 
 a.rf-btn.is-results:hover,
@@ -9506,36 +9632,41 @@ a.rf-btn.is-results:focus {
 	color: #fff;
 }
 
-a.rf-btn.is-reevaluate {
-	border-color: #a8c3e8;
-	background: #ebf2fc;
-	color: #2a5c9e;
+a.rf-btn.is-reevaluate,
+a.rf-btn.is-redo {
+	border-color: #7fa6dc;
+	background: #e2ecfa;
+	color: #1f4f8f;
 }
 
 a.rf-btn.is-reevaluate:hover,
-a.rf-btn.is-reevaluate:focus {
+a.rf-btn.is-reevaluate:focus,
+a.rf-btn.is-redo:hover,
+a.rf-btn.is-redo:focus {
 	border-color: #2a5c9e;
 	background: #2a5c9e;
 	color: #fff;
 }
 
+/* Draft Reports and Final Reports are the downloads, so they are solid with a
+   download icon, in the same brown and green as the Shipments Report. */
 a.rf-btn.is-draft {
-	border-color: #ebc88a;
-	background: #fff6e5;
-	color: #8a5300;
+	border-color: #b8650a;
+	background: #b8650a;
+	color: #fff;
 }
 
 a.rf-btn.is-draft:hover,
 a.rf-btn.is-draft:focus {
-	border-color: #8a5300;
-	background: #8a5300;
+	border-color: #8a4b00;
+	background: #8a4b00;
 	color: #fff;
 }
 
 a.rf-btn.is-final {
-	border-color: #a6d3b5;
-	background: #ebf6ef;
-	color: #22693f;
+	border-color: #2e7d4f;
+	background: #2e7d4f;
+	color: #fff;
 }
 
 a.rf-btn.is-final:hover,

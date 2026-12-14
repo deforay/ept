@@ -43,9 +43,18 @@ you create, edit, and ship them.
   **Ship Now** button appears.
 - **Shipped** — you clicked **Ship Now**. Participants can see
   the shipments and respond.
-- **Partially Finalized** — some of the survey's shipments are
-  finalized, and others are not yet.
+- **Evaluated** — every active shipment is evaluated.
+- **Reports Generated** — every active shipment has its reports
+  generated.
 - **Finalized** — every active shipment is finalized.
+- **Evaluated (1 of 3)**, **Reports Generated (1 of 3)** or
+  **Finalized (1 of 3)** — only some active shipments reached that
+  stage. The label names the furthest stage a shipment reached, and
+  how many of the active shipments reached it.
+
+Cancelled shipments are left out of these counts. The same status
+shows on **Evaluate Responses**, **Generate Reports**, **Finalize
+Reports** and **View Finalized Shipments**.
 - **Cancelled** — every shipment in the survey was cancelled.
 
 ## Action column buttons

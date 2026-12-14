@@ -41,7 +41,7 @@ last two columns hold the buttons.
 
 | Button | What it opens | When it shows |
 |---|---|---|
-| **Results** | Each participant's response and score | At least one participant responded |
+| **Results** | Each participant's response and score | At least one participant responded, and no draft or final reports exist yet. After that, **Draft Reports** and **Final Reports** show the results too |
 | **Draft Reports** *(amber)* | The draft reports. The page is marked DRAFT | Reports are generated, not finalized |
 | **Final Reports** *(green)* | The finalized reports | The shipment is finalized |
 

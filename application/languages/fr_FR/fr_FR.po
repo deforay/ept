@@ -29581,6 +29581,9 @@ msgstr "Veuillez sélectionner la raison pour laquelle le panel PT n'a pas été
 msgid "Please explain in the comments why the PT panel was not tested."
 msgstr "Veuillez expliquer dans les commentaires pourquoi le panel PT n'a pas été testé."
 
+msgid "PT Survey Status"
+msgstr "Statut de l'enquête PT"
+
 #~ msgid ""
 #~ "Customize the public home page — hero text, banner image, resource cards, "
 #~ "logos, and FAQ"

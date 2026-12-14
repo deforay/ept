@@ -1334,15 +1334,17 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
          * you want to insert a non-database field (for example a counter or static image)
          */
 
-        $aColumns = ["DATE_FORMAT(distribution_date,'%d-%b-%Y')", 'distribution_code', 's.shipment_code', 'd.status'];
-        $orderColumns = ['distribution_date', 'distribution_code', 's.shipment_code', 'd.status'];
+        $aColumns = ["DATE_FORMAT(distribution_date,'%d-%b-%Y')", 'distribution_code', 's.shipment_code', Application_Model_DbTable_Distribution::surveyStageSql()];
+        $orderColumns = ['distribution_date', 'distribution_code', 's.shipment_code', Application_Model_DbTable_Distribution::surveyStageSql()];
 
         $dbAdapter = Zend_Db_Table_Abstract::getDefaultAdapter();
-        $sQuery = $dbAdapter->select()->from(['d' => 'distributions'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS *')])
+        // survey_status: SELECT * also returns s.status, which would shadow d.status.
+        $sQuery = $dbAdapter->select()->from(['d' => 'distributions'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS *'), 'survey_status' => 'd.status'])
             ->joinLeft(['s' => 'shipment'], 's.distribution_id=d.distribution_id', ['shipments' => new Zend_Db_Expr("GROUP_CONCAT(DISTINCT s.shipment_code SEPARATOR ', ')")])
             ->where("s.status='finalized'")
             ->where('s.cancelled_at IS NULL')
             ->group('d.distribution_id');
+        Application_Model_DbTable_Distribution::joinSurveyStageCounts($sQuery);
 
         Pt_Commons_DataTable::applySearch($sQuery, $parameters, $aColumns);
 
@@ -1378,7 +1380,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
             $row[] = Pt_Commons_DateUtility::humanReadableDateFormat($aRow['distribution_date']);
             $row[] = self::escapeCell($aRow['distribution_code']);
             $row[] = self::escapeCell($aRow['shipments']);
-            $row[] = self::escapeCell(ucwords($aRow['status']));
+            $row[] = self::escapeCell((new Application_Model_DbTable_Distribution())->getDisplayStatus($aRow['distribution_id'], $aRow['survey_status'], Application_Model_DbTable_Distribution::stageCountsFromRow($aRow)));
             // A survey can hold several finalized shipments. Emailing reports and
             // replacing a summary act on one shipment, so those buttons sit on
             // each shipment's row in the panel this button opens.
