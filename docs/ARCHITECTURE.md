@@ -233,7 +233,7 @@ for cleanup scope and [troubleshooting](troubleshooting.md) for execution checks
 
 `Application_Model_DbTable_ScheduledJobs` manages the `scheduled_jobs` table:
 
-- Statuses: `pending` → `processing` → `completed`. `execute-job-queue.php` marks a job with an invalid command `failed`. An admin can cancel a pending job, which sets it to `cancelled` (`Application_Service_Evaluation`).
+- Statuses: `pending` → `processing` → `completed`. `execute-job-queue.php` marks a job `failed` when its command is invalid or its script exits with an error. An admin can cancel a pending job, which sets it to `cancelled` (`Application_Service_Evaluation`).
 - Jobs scheduled via: `scheduleCertificationGeneration()`, `scheduleEvaluation()`, `scheduleCertificateDistribution()`.
 - `execute-job-queue.php` fetches pending jobs (FIFO) and executes via shell.
   It claims a job only while its status is still `pending`.
