@@ -532,8 +532,13 @@ $selected = static fn ($field, $value) => (($shipment[$field] ?? '') === $value)
         }
         var form = $('#manualOverride').closest('form');
         if (form.length) {
-            // Pages that submit natively (custom tests, through onsubmit).
+            // Pages that submit natively (TB and custom tests, through onsubmit).
+            // The inline onsubmit runs first: when its validation fails, or it already
+            // called form.submit() (asked below), it returns false and nothing is asked here.
             form.on('submit', function (event) {
+                if (event.isDefaultPrevented()) {
+                    return;
+                }
                 if (!confirmClearedFindings()) {
                     event.preventDefault();
                 }

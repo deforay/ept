@@ -1152,17 +1152,7 @@ final class Application_Model_Dts
             }
         }
 
-        // A kept manual override keeps the corrective actions saved with it.
-        $isOverridden = ($shipment['manual_override'] ?? '') === 'yes';
-        if (!$isOverridden) {
-            $this->db->delete('dts_shipment_corrective_action_map', $this->db->quoteInto('shipment_map_id = ?', $shipment['map_id']));
-        }
-        if (!$isOverridden && $shipment['is_excluded'] != 'yes' && $shipment['is_pt_test_not_performed'] != 'yes') {
-            $correctiveActionList = array_unique($correctiveActionList);
-            foreach ($correctiveActionList as $ca) {
-                $this->db->insert('dts_shipment_corrective_action_map', ['shipment_map_id' => $shipment['map_id'], 'corrective_action_id' => $ca]);
-            }
-        }
+        $this->saveCorrectiveActions($shipment, $correctiveActionList);
 
         $shipmentResultEntry = array_merge($shipment, $shipmentResultEntry);
 
@@ -1173,6 +1163,27 @@ final class Application_Model_Dts
             'maxScore' => $maxScore,
         ];
     }
+
+    /**
+     * Replaces a response's corrective actions with the ones this evaluation found.
+     * An excluded or not-tested response gets none. A kept manual override keeps the
+     * corrective actions saved with it: a passing override removed them, and
+     * re-evaluating must not bring them back.
+     */
+    private function saveCorrectiveActions(array $shipment, array $correctiveActionList): void
+    {
+        if (($shipment['manual_override'] ?? '') === 'yes') {
+            return;
+        }
+        $this->db->delete('dts_shipment_corrective_action_map', $this->db->quoteInto('shipment_map_id = ?', $shipment['map_id']));
+        if ($shipment['is_excluded'] == 'yes' || $shipment['is_pt_test_not_performed'] == 'yes') {
+            return;
+        }
+        foreach (array_unique($correctiveActionList) as $ca) {
+            $this->db->insert('dts_shipment_corrective_action_map', ['shipment_map_id' => $shipment['map_id'], 'corrective_action_id' => $ca]);
+        }
+    }
+
     /**
      * Whether a rehydration date was reported and is possible: a panel can only be
      * rehydrated after it was received. A missing receipt date loses its own
