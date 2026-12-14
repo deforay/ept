@@ -184,12 +184,13 @@ final class Application_Model_Dts
             $shipment['is_excluded'] = 'yes';
             // A lab that did not test or did not respond has no result to pass. It is
             // excluded, as in every scheme, whatever its manual override, and keeps no
-            // result from an earlier evaluation.
+            // result or corrective action from an earlier evaluation.
             $this->db->update(
                 'shipment_participant_map',
                 ['final_result' => 3, 'shipment_score' => 0, 'documentation_score' => 0, 'is_excluded' => 'yes', 'is_followup' => 'yes'],
                 $this->db->quoteInto('map_id = ?', $shipment['map_id'])
             );
+            $this->clearCorrectiveActions($shipment['map_id']);
             return [
                 'shouldSkip' => true,
                 'shipmentResultEntry' => $shipment,
@@ -1180,6 +1181,12 @@ final class Application_Model_Dts
         ];
     }
 
+    /** Deletes every corrective action of a response. */
+    private function clearCorrectiveActions(int|string $mapId): void
+    {
+        $this->db->delete('dts_shipment_corrective_action_map', $this->db->quoteInto('shipment_map_id = ?', $mapId));
+    }
+
     /**
      * Whether evaluation keeps a response's manual override. A late or not-tested
      * response is evaluated as one, whatever the override.
@@ -1202,7 +1209,7 @@ final class Application_Model_Dts
         if (self::keepsOverride($shipment)) {
             return;
         }
-        $this->db->delete('dts_shipment_corrective_action_map', $this->db->quoteInto('shipment_map_id = ?', $shipment['map_id']));
+        $this->clearCorrectiveActions($shipment['map_id']);
         if ($shipment['is_excluded'] == 'yes' || $shipment['is_pt_test_not_performed'] == 'yes') {
             return;
         }
