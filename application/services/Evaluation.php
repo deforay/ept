@@ -3624,9 +3624,15 @@ class Application_Service_Evaluation
                     //->join(array('p' => 'participant'), 'p.participant_id=spm.participant_id', array('p.unique_identifier', 'p.first_name', 'p.last_name', 'p.status'))
                     ->joinLeft(['res' => 'r_results'], 'res.result_id=spm.final_result', ['result_name'])
                     ->where('spm.shipment_id = ?', $shipmentId)
-                    //->where("spm.shipment_test_date IS NOT NULL AND spm.shipment_test_date not like '' AND spm.shipment_test_date not like '0000-00-00' OR IFNULL(spm.is_pt_test_not_performed, 'no') ='yes'")
-                    ->where("spm.shipment_test_date IS NOT NULL AND spm.shipment_test_date not like '' AND spm.shipment_test_date not like '0000-00-00'")
-                    //->where("IFNULL(spm.is_pt_test_not_performed, 'no') not like 'yes'")
+                    // Labs scored on results they submitted: on time or late. A lab
+                    // that could not test sent no results, and a draft is not a
+                    // submission. An excluded lab has no score, so it would count as
+                    // "scoring below" and lower the percentage. The sample table
+                    // below leaves excluded labs out too. The test date is not used:
+                    // it is blank for whole rounds on some instances.
+                    ->where(self::sqlResponseSubmitted('spm'))
+                    ->where("spm.response_status <> 'nottested'")
+                    ->where("IFNULL(spm.is_excluded, 'no') <> 'yes'")
                     ->group('spm.map_id');
 
                 $sQueryRes = $db->fetchAll($sQuery);
@@ -3640,7 +3646,7 @@ class Application_Service_Evaluation
                     ->join(['spm' => 'shipment_participant_map'], 's.shipment_id=spm.shipment_id', ['spm.map_id', 'spm.attributes', 'spm.shipment_score'])
                     ->joinLeft(['reseid' => 'response_result_eid'], 'reseid.shipment_map_id = spm.map_id and reseid.sample_id = refeid.sample_id', ['reported_result'])
                     ->where('spm.shipment_id = ? ', $shipmentId)
-                    ->where("spm.shipment_test_date IS NOT NULL AND spm.shipment_test_date not like '' AND spm.shipment_test_date not like '0000-00-00' OR IFNULL(spm.is_pt_test_not_performed, 'no') ='yes'")
+                    ->where(self::sqlResponseSubmitted('spm'))
                     ->where("spm.is_excluded!='yes'")
                     ->where('refeid.control = 0');
 
@@ -3761,7 +3767,7 @@ class Application_Service_Evaluation
                         ['result_name']
                     )
                     ->where('spm.shipment_id = ?', $shipmentId)
-                    ->where("spm.shipment_test_date IS NOT NULL AND spm.shipment_test_date not like '' AND spm.shipment_test_date not like '0000-00-00' OR IFNULL(spm.is_pt_test_not_performed, 'no') ='yes'")
+                    ->where(self::sqlResponseSubmitted('spm'))
                     ->group('spm.map_id');
 
                 $sQueryRes = $db->fetchAll($sQuery);
