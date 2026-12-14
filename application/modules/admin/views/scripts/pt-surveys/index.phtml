@@ -44,11 +44,6 @@ $status = [
     </div><!-- /.data-list-body -->
 </div><!-- /.data-list -->
 
-<!-- Modal -->
-<div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
-
-</div><!-- /.modal -->
-
 <style>
     #deleteDistributionConfirmModal { z-index: 10600; }
     .modal-backdrop.delete-distribution-backdrop { z-index: 10500; }
@@ -137,24 +132,36 @@ $status = [
 </div>
 
 <script type="text/javascript" charset="utf-8">
-    $('#myModal').on('hidden.bs.modal', function () {
-        $(this).removeData('bs.modal');
-    });
-
-    // The magnifier on each survey lists its shipments. The response is a whole
-    // .modal-dialog, so it replaces the modal's contents before the modal opens.
-    $(document).on('click', '.js-survey-shipments', function (e) {
-        e.preventDefault();
-        var url = $(this).data('url');
-        $.blockUI();
-        $.get(url)
+    // The View Shipments button on each survey opens a panel under its row
+    // that lists the survey's shipments. One panel is open at a time.
+    function toggleSurveyShipments(did) {
+        var $toggle = $('#usersTable .shipments-toggle[onclick*="\'' + did + '\'"]');
+        var tr = $toggle.closest('tr')[0];
+        if (!tr) {
+            return;
+        }
+        var wasOpen = oTable.fnIsOpen(tr);
+        $('#usersTable tbody tr').each(function () {
+            if (oTable.fnIsOpen(this)) {
+                oTable.fnClose(this);
+            }
+        });
+        $('#usersTable .shipments-toggle').removeClass('is-open');
+        if (wasOpen) {
+            return;
+        }
+        var childStyle = 'padding:6px 8px;background:#fffcf4;border-left:4px solid #f3c47a;';
+        oTable.fnOpen(tr, '<div class="shipments-child-row" style="' + childStyle + 'color:#888;"><i class="icon-refresh"></i> <?= $this->jsTranslate("Loading shipments…"); ?></div>', 'shipments-child-container');
+        $toggle.addClass('is-open');
+        var $cell = $(tr).next('tr').find('td').first();
+        $.get('/admin/pt-surveys/view-shipment/id/' + encodeURIComponent(did))
             .done(function (html) {
-                $('#myModal').html(html).modal('show');
+                $cell.html('<div class="shipments-child-row" style="' + childStyle + '">' + html + '</div>');
             })
-            .always(function () {
-                $.unblockUI();
+            .fail(function () {
+                $cell.html('<div class="shipments-child-row" style="' + childStyle + 'color:#a94442;"><?= $this->jsTranslate("Failed to load shipments. Please try again."); ?></div>');
             });
-    });
+    }
     /* Table initialisation */
     var oTable = null;
     $(document).ready(function () {
