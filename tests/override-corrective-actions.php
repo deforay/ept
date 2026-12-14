@@ -7,41 +7,7 @@ declare(strict_types=1);
 // Runs the real save methods on an in-memory SQLite database, so it needs no server.
 // Run: php tests/override-corrective-actions.php
 
-require_once __DIR__ . '/../constants.php';
-require_once __DIR__ . '/../vendor/autoload.php';
-
-spl_autoload_register(static function (string $class): void {
-    foreach (['Application_Service_' => 'services', 'Application_Model_' => 'models'] as $prefix => $folder) {
-        if (str_starts_with($class, $prefix)) {
-            require_once __DIR__ . "/../application/$folder/" . str_replace('_', '/', substr($class, strlen($prefix))) . '.php';
-        }
-    }
-    if (str_starts_with($class, 'Pt_')) {
-        require_once __DIR__ . '/../library/' . str_replace('_', '/', $class) . '.php';
-    }
-});
-
-$failures = 0;
-
-function check(bool $condition, string $message): void
-{
-    global $failures;
-    if (!$condition) {
-        $failures++;
-        fwrite(STDERR, "FAIL: $message\n");
-    }
-}
-
-Zend_Session::$_unitTestEnabled = true;
-Zend_Registry::set('translate', new Zend_Translate('array', ['x' => 'x'], 'en'));
-
-$db = new Zend_Db_Adapter_Pdo_Sqlite(['dbname' => ':memory:']);
-Zend_Db_Table_Abstract::setDefaultAdapter($db);
-// The MySQL functions these queries use.
-$pdo = $db->getConnection();
-$pdo->sqliteCreateFunction('now', static fn (): string => date('Y-m-d H:i:s'), 0);
-$pdo->sqliteCreateFunction('concat', static fn (...$parts): string => implode('', $parts));
-$pdo->sqliteCreateFunction('json_unquote', static fn ($value) => $value, 1);
+require_once __DIR__ . '/lib/sqlite-app.php';
 
 $pdo->exec('CREATE TABLE shipment (shipment_id INTEGER, scheme_type TEXT)');
 $pdo->exec('CREATE TABLE scheme_list (scheme_id TEXT, is_user_configured TEXT, user_test_config TEXT)');
@@ -132,8 +98,4 @@ $source = (string) file_get_contents(__DIR__ . '/../application/models/Dts.php')
 check(substr_count($source, '$this->saveCorrectiveActions($shipment, $correctiveActionList);') === 1, 'evaluation calls saveCorrectiveActions() once');
 check(preg_match_all("/->(?:insert|delete|update)\(\s*'dts_shipment_corrective_action_map'/", $source) === 2, 'evaluation writes corrective actions outside saveCorrectiveActions()');
 
-if ($failures > 0) {
-    fwrite(STDERR, "$failures check(s) failed\n");
-    exit(1);
-}
-echo "override-corrective-actions: all checks passed\n";
+finish('override-corrective-actions');
