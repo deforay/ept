@@ -9788,3 +9788,37 @@ a.rf-btn.is-cancel:focus {
 	color: #555;
 	font-size: 13px;
 }
+
+/* The points or z-score a sample earned, under its label on the admin response
+   pages (TB, VL). A small pill, coloured by the result. */
+.sample-score {
+	display: inline-block;
+	margin-top: 4px;
+	padding: 1px 8px;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.5;
+	white-space: nowrap;
+	border: 1px solid #ddd;
+	border-radius: 10px;
+	background: #f2f2f2;
+	color: #555;
+}
+
+.sample-score.is-pass {
+	background: #eaf5e6;
+	border-color: #c3dfb8;
+	color: #2f6a2f;
+}
+
+.sample-score.is-partial {
+	background: #fdf3e1;
+	border-color: #efd5a0;
+	color: #8a5a00;
+}
+
+.sample-score.is-fail {
+	background: #f9e9e8;
+	border-color: #e8c3c1;
+	color: #a94442;
+}
