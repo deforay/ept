@@ -73,7 +73,7 @@ if ($isLoggedInAsAdmin) {
     </div>
 <?php } ?>
 <?php if (isset($this->type) && $this->type == "xpert-mtb-rif") { ?>
-    <div style="overflow-x:scroll;" class="table-responsive">
+    <div style="overflow-x:auto;" class="table-responsive">
         <table class="table table-bordered table-striped" style="width:100%;margin:10px auto;">
             <thead>
                 <tr style="text-align:center;" class="light">
@@ -179,14 +179,14 @@ if ($isLoggedInAsAdmin) {
                         <input type="text" class="form-control tb-field <?php echo ($sample['mandatory'] == 1 && !$disabled) ? " isRequired" : ""; ?> " placeholder="<?= $this->htmlTranslate("Name"); ?>" name="testerName[<?php echo $sample['sample_id']; ?>]" value="<?php echo $sample['tester_name']; ?>" title="<?= $this->htmlTranslate("Please enter the tester name"); ?>" />
                     </td>
                     <td>
-                        <input type="text" class="form-control tb-field" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?php echo (isset($sample['error_code']) && $sample['error_code'] != ""); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
+                        <input type="text" class="form-control tb-field" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?= htmlspecialchars((string) ($sample['error_code'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
                     </td>
                 </tr>
             <?php } ?>
         </table>
     </div>
 <?php } elseif (isset($this->type) && $this->type == "xpert-mtb-rif-ultra") { ?>
-    <div style="overflow-x:scroll;" class="table-responsive">
+    <div style="overflow-x:auto;" class="table-responsive">
         <table class="table table-bordered table-striped" style="width:100%;margin:10px auto;">
             <thead>
                 <tr style="text-align:center;" class="light">
@@ -297,7 +297,7 @@ if ($isLoggedInAsAdmin) {
                             <input type="text" class="form-control tb-field <?php echo ($sample['mandatory'] == 1 && !$disabled) ? " isRequired" : ""; ?>" placeholder="<?= $this->htmlTranslate("Name"); ?>" name="testerName[<?php echo $sample['sample_id']; ?>]" value="<?php echo $sample['tester_name']; ?>" title="<?= $this->htmlTranslate("Please enter the tester name"); ?>" />
                         </td>
                         <td>
-                            <input type="text" class="form-control tb-field" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?php echo (isset($sample['error_code']) && $sample['error_code'] != ""); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
+                            <input type="text" class="form-control tb-field" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?= htmlspecialchars((string) ($sample['error_code'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
                         </td>
                     </tr>
                 <?php } ?>
@@ -415,7 +415,7 @@ if ($isLoggedInAsAdmin) {
                         <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Enter the tester name"); ?>" name="cepheidMTBXDRTest[<?php echo $sample['sample_id']; ?>][testerName]" value="<?php echo $responseAttributes['testerName']; ?>" title="<?= $this->htmlTranslate("Please enter the tester name"); ?>" />
                     </td>
                     <td>
-                        <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="cepheidMTBXDRTest[<?php echo $sample['sample_id']; ?>][errCode]" value="<?php echo (isset($responseAttributes['errCode']) && $responseAttributes['errCode'] != ""); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
+                        <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="cepheidMTBXDRTest[<?php echo $sample['sample_id']; ?>][errCode]" value="<?= htmlspecialchars((string) ($responseAttributes['errCode'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
                     </td>
                 </tr>
             <?php } ?>
@@ -446,7 +446,7 @@ if ($isLoggedInAsAdmin) {
 
     </table>
     <hr>
-    <div style="overflow-x:scroll;" class="table-responsive">
+    <div style="overflow-x:auto;" class="table-responsive">
         <table class="table table-bordered table-striped" style="width:100%;margin:10px auto;">
             <thead>
                 <tr style="text-align:center;" class="light">
@@ -522,7 +522,7 @@ if ($isLoggedInAsAdmin) {
                         <input type="text" class="form-control <?php echo ($sample['mandatory'] == 1 && !$disabled) ? " isRequired" : ""; ?>" placeholder="<?= $this->htmlTranslate("Enter the tester name"); ?>" name="testerName[<?php echo $sample['sample_id']; ?>]" value="<?php echo $sample['tester_name']; ?>" title="<?= $this->htmlTranslate("Please enter the tester name"); ?>" />
                     </td>
                     <td class="dna-hidden dna-available-<?php echo $sample['sample_id']; ?>">
-                        <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?php echo (isset($sample['error_code']) && $sample['error_code'] != ""); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
+                        <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?= htmlspecialchars((string) ($sample['error_code'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
                     </td>
                 </tr>
             <?php } ?>
@@ -534,7 +534,7 @@ if ($isLoggedInAsAdmin) {
         </table>
     </div>
     <br>
-    <div style="overflow-x:scroll;" class="table-responsive">
+    <div style="overflow-x:auto;" class="table-responsive">
         <table class="table table-bordered table-striped" style="width:100%;margin:10px auto;display: none;" id="tb-plus">
             <tr class="dark">
                 <th scope="col" style="width:20%;"> <label class="control-lable" for="cartridge"><?= $this->translate->_("Assay Lot"); ?></label> </th>
@@ -611,7 +611,7 @@ if ($isLoggedInAsAdmin) {
                             <input type="text" class="form-control <?php echo ($sample['mandatory'] == 1) ? " isRequired" : ""; ?>" placeholder="<?= $this->htmlTranslate("Name"); ?>" name="testerName[<?php echo $sample['sample_id']; ?>]" value="<?php echo $sample['tester_name']; ?>" title="<?= $this->htmlTranslate("Please enter the tester name"); ?>" />
                         </td>
                         <td>
-                            <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?php echo (isset($sample['error_code']) && $sample['error_code'] != ""); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
+                            <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?= htmlspecialchars((string) ($sample['error_code'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
                         </td>
                     </tr>
                 <?php } ?>
@@ -643,7 +643,7 @@ if ($isLoggedInAsAdmin) {
 
     </table>
     <hr>
-    <div style="overflow-x:scroll;" class="table-responsive">
+    <div style="overflow-x:auto;" class="table-responsive">
         <table class="table table-bordered table-striped" style="width:100%;margin:10px auto;">
             <thead>
                 <tr style="text-align:center;" class="light">
@@ -726,7 +726,7 @@ if ($isLoggedInAsAdmin) {
                         <input type="text" class="form-control <?php echo ($sample['mandatory'] == 1 && !$disabled) ? " isRequired" : ""; ?>" placeholder="<?= $this->htmlTranslate("Enter the tester name"); ?>" name="testerName[<?php echo $sample['sample_id']; ?>]" value="<?php echo $sample['tester_name']; ?>" title="<?= $this->htmlTranslate("Please enter the tester name"); ?>" />
                     </td>
                     <td class="dna-hidden dna-available-<?php echo $sample['sample_id']; ?>">
-                        <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?php echo (isset($sample['error_code']) && $sample['error_code'] != ""); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
+                        <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?= htmlspecialchars((string) ($sample['error_code'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
                     </td>
                 </tr>
             <?php } ?>
@@ -747,7 +747,7 @@ if ($isLoggedInAsAdmin) {
                         <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Enter the tester name"); ?>" name="testerName" value="" title="<?= $this->htmlTranslate("Please enter the tester name"); ?>" />
                     </td>
                     <td>
-                        <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode" value="<?php echo (isset($sample['error_code']) && $sample['error_code'] != ""); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
+                        <input type="text" class="form-control" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode" value="<?= htmlspecialchars((string) ($sample['error_code'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
                     </td>
                 </tr>
             </tbody> -->
@@ -759,7 +759,7 @@ if ($isLoggedInAsAdmin) {
         </table>
     </div>
     <br>
-    <div style="overflow-x:scroll;" class="table-responsive">
+    <div style="overflow-x:auto;" class="table-responsive">
         <table class="table table-bordered table-striped" style="width:100%;margin:10px auto;display: none;" id="tb-plus">
             <tr class="dark">
                 <th scope="col" style="width:20%;"> <label class="control-lable" for="cartridge"><?= $this->translate->_("Assay Lot"); ?></label> </th>
@@ -900,7 +900,7 @@ if ($isLoggedInAsAdmin) {
                     <input type="text" class="form-control <?php echo ($sample['mandatory'] == 1 && !$disabled) ? " isRequired" : ""; ?>" placeholder="<?= $this->htmlTranslate("Enter the tester name"); ?>" name="testerName[<?php echo $sample['sample_id']; ?>]" value="<?php echo $sample['tester_name']; ?>" title="<?= $this->htmlTranslate("Please enter the tester name"); ?>" />
                 </td>
                 <td>
-                    <input type="text" class="form-control <?php echo ($sample['mandatory'] == 1 && !$disabled) ? " isRequired" : ""; ?>" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?php echo (isset($sample['error_code']) && $sample['error_code'] != "") ? $sample['error_code'] : ''; ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
+                    <input type="text" class="form-control <?php echo ($sample['mandatory'] == 1 && !$disabled) ? " isRequired" : ""; ?>" placeholder="<?= $this->htmlTranslate("Error code"); ?>" name="errCode[<?php echo $sample['sample_id']; ?>]" id="errorCode<?php echo $count; ?>" value="<?= htmlspecialchars((string) ($sample['error_code'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" title="<?= $this->htmlTranslate("Please enter the error code"); ?>" />
                 </td>
                 <td>
                     <?= round($this->evaluateData['results'][$key]['calculated_score'], 2); ?>

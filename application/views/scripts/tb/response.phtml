@@ -46,6 +46,17 @@ if (isset($this->shipment['pt_not_tested_reason']) && ($this->shipment['pt_not_t
 		text-align: center;
 	}
 
+	/* Results tables: centre each cell's content in the row, and keep the sample
+	   label (2026-A-1) on one line. */
+	#tbResponseForm .table > tbody > tr > td,
+	#tbResponseForm .table > tbody > tr > th {
+		vertical-align: middle;
+	}
+
+	#tbResponseForm .table > tbody > tr > th .tb-field {
+		white-space: nowrap;
+	}
+
 	table,
 	th,
 	td {
@@ -431,7 +442,6 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 					<div class="tbPTTestingRelatedFields vlResultBlock" id="ptPanelTable">
 
 					</div>
-					<br>
 					<hr>
 					<table class="table table-bordered table-striped vlResultValuesTable"
 						style="width:100%;margin:10px auto;">
