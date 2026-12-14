@@ -89,6 +89,30 @@ date_default_timezone_set('America/New_York');
 check(!str_contains(Pt_Commons_DateUtility::appTimezoneLabel(), 'UTC'), 'a daylight-saving zone shows no single offset');
 date_default_timezone_set($timezone);
 
+// The TB All Sites' Results export picks its reason in SQL. Run that exact expression
+// on SQLite: the form saves an empty comment for a listed reason, so the listed reason
+// must show, and "Other" must show the lab's comment.
+$allSitesSql = (string) file_get_contents(__DIR__ . '/../application/models/Reports/getTbAllSitesResultsSheet.sql');
+$reasonExpr = preg_match('/(CASE\s+WHEN shipment_participant_map\.pt_not_tested_reason = 9999.*?END) AS `Reason for No Submission`/s', $allSitesSql, $m) ? $m[1] : null;
+check($reasonExpr !== null, 'All Sites SQL picks the reason with the 9999 CASE');
+if ($reasonExpr !== null) {
+    $lite = new PDO('sqlite::memory:');
+    $lite->exec('CREATE TABLE shipment_participant_map (pt_not_tested_reason INT, pt_test_not_performed_comments TEXT)');
+    $lite->exec('CREATE TABLE r_response_not_tested_reasons (ntr_reason TEXT)');
+    $allSitesReason = static function ($reasonId, $reasonName, $comment) use ($lite, $reasonExpr) {
+        $lite->exec('DELETE FROM shipment_participant_map');
+        $lite->exec('DELETE FROM r_response_not_tested_reasons');
+        $lite->prepare('INSERT INTO shipment_participant_map VALUES (?, ?)')->execute([$reasonId, $comment]);
+        $lite->prepare('INSERT INTO r_response_not_tested_reasons VALUES (?)')->execute([$reasonName]);
+        return $lite->query("SELECT $reasonExpr FROM shipment_participant_map, r_response_not_tested_reasons")->fetchColumn();
+    };
+    check($allSitesReason(3, ' Reagent Stock Out', '') === 'Reagent Stock Out', 'All Sites: a listed reason with an empty comment shows the reason');
+    check($allSitesReason(3, 'Reagent Stock Out', 'Ran out in May') === 'Reagent Stock Out', 'All Sites: a listed reason shows the reason, not the comment');
+    check($allSitesReason(9999, 'Other', 'Power cut') === 'Power cut', 'All Sites: Other shows the comment');
+    check($allSitesReason(9999, 'Other', '  ') === 'Other', 'All Sites: Other with a blank comment falls back to Other');
+    check($allSitesReason(null, null, null) === null, 'All Sites: a lab that tested has no reason');
+}
+
 if ($failures > 0) {
     fwrite(STDERR, "$failures check(s) failed\n");
     exit(1);

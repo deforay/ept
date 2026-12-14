@@ -148,10 +148,20 @@ FROM
                 shipment_participant_map.is_pt_test_not_performed,
                 'no'
             ) = 'no' THEN 'Yes' ELSE 'No' END AS `Ability to test panel`,
-            IFNULL(
-                shipment_participant_map.pt_test_not_performed_comments,
-                r_response_not_tested_reasons.ntr_reason
-            ) AS `Reason for No Submission`,
+            -- The comment the lab typed when it picked "Other" (9999), otherwise the
+            -- reason it picked. The form saves an empty comment for a listed reason,
+            -- so an empty string counts as no comment. Matches
+            -- Application_Model_DbTable_ResponseNotTestedReasons::reasonText().
+            CASE
+                WHEN shipment_participant_map.pt_not_tested_reason = 9999 THEN COALESCE(
+                    NULLIF(TRIM(shipment_participant_map.pt_test_not_performed_comments), ''),
+                    NULLIF(TRIM(r_response_not_tested_reasons.ntr_reason), '')
+                )
+                ELSE COALESCE(
+                    NULLIF(TRIM(r_response_not_tested_reasons.ntr_reason), ''),
+                    NULLIF(TRIM(shipment_participant_map.pt_test_not_performed_comments), '')
+                )
+            END AS `Reason for No Submission`,
             response_result_tb_1.test_date AS `1-Test Date`,
             CASE
                 WHEN response_result_tb_1.error_code = 'error' THEN 'Error'
