@@ -32,6 +32,7 @@ function reset_responses(): void
     foreach ([LAB, OTHER_LAB] as $mapId) {
         $db->insert('shipment_participant_map', [
             'map_id' => $mapId, 'shipment_id' => 1, 'final_result' => 2, 'manual_override' => 'no',
+            'shipment_score' => 40, 'documentation_score' => 5,
             'failure_reason' => '[{"warning":"Wrong result","correctiveAction":"Retrain"}]',
         ]);
         foreach ([13, 16] as $action) {
@@ -103,7 +104,35 @@ reset_responses();
 re_evaluate('yes');
 check(corrective_actions(LAB) === [13, 16], 'an on-time response keeps the corrective actions saved with its override');
 
-// Evaluation writes corrective actions only through saveCorrectiveActions().
+// A response that was not tested, got no response or is still a draft is
+// excluded before scoring. It keeps no corrective actions from an earlier
+// evaluation, whatever its override.
+$context = [
+    'config' => [], 'correctiveActions' => [], 'recommendedTestkits' => [], 'finalResultArray' => [],
+    'shipmentAttributes' => [], 'dtsSchemeType' => 'standard', 'syphilisEnabled' => false,
+    'rtriEnabled' => false, 'possibleRecencyResults' => [],
+];
+$cases = [
+    'a not-tested response' => [['map_id' => LAB, 'is_pt_test_not_performed' => 'yes', 'response_status' => 'nottested']],
+    'a response that never came' => [['map_id' => LAB, 'is_pt_test_not_performed' => 'no', 'response_status' => 'noresponse']],
+    'a draft response' => [['map_id' => LAB, 'is_pt_test_not_performed' => 'no', 'response_status' => 'draft']],
+    'a response with no results' => [],
+];
+foreach ($cases as $label => $results) {
+    foreach (['no', 'yes'] as $override) {
+        reset_responses();
+        $dts = new Application_Model_Dts();
+        $outcome = (new ReflectionMethod($dts, 'evaluateSingleShipment'))->invoke($dts, ['map_id' => LAB, 'manual_override' => $override], $results, $context);
+        check($outcome['shouldSkip'] === true, "$label is skipped before scoring");
+        $row = $db->fetchRow('SELECT final_result, shipment_score, documentation_score, is_excluded FROM shipment_participant_map WHERE map_id = ' . LAB);
+        check((int) $row['final_result'] === 3 && (float) $row['shipment_score'] === 0.0 && (float) $row['documentation_score'] === 0.0 && $row['is_excluded'] === 'yes', "$label (override $override) is saved as excluded with no score");
+        check(corrective_actions(LAB) === [], "$label (override $override) keeps no corrective actions");
+        check(corrective_actions(OTHER_LAB) === [13, 16], "$label leaves another response's corrective actions");
+    }
+}
+
+// Evaluation writes corrective actions only through saveCorrectiveActions()
+// and clearCorrectiveActions().
 $source = (string) file_get_contents(__DIR__ . '/../application/models/Dts.php');
 check(substr_count($source, '$this->saveCorrectiveActions($shipment, $correctiveActionList);') === 1, 'evaluation calls saveCorrectiveActions() once');
 check(preg_match_all("/->(?:insert|delete|update)\(\s*'dts_shipment_corrective_action_map'/", $source) === 2, 'evaluation writes corrective actions outside saveCorrectiveActions()');
