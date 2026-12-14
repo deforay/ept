@@ -28074,6 +28074,15 @@ msgstr ""
 msgid "Keep all overrides"
 msgstr ""
 
+msgid "Late response: evaluation excludes this lab whatever the override. Extend the deadline and untick this lab to count it."
+msgstr ""
+
+msgid "Not tested: evaluation excludes this lab whatever the override."
+msgstr ""
+
+msgid "No response: evaluation excludes this lab whatever the override."
+msgstr ""
+
 msgid "Lab"
 msgstr ""
 

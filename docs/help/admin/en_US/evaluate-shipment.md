@@ -40,6 +40,12 @@ saved.
 - Untick a lab to evaluate it again from its responses. Its
   override is removed.
 
+An override does not count a lab that did not respond, responded
+late or did not test. Evaluation excludes those labs whatever the
+override, and the list says so next to them. A response saved as a
+draft counts as no response. To count a late response, extend the
+shipment's deadline and untick the lab.
+
 Click **Re-evaluate** to queue the job, or **Cancel** to change
 nothing. When the job finishes, **Job Tracking** shows how many
 overrides it kept and cleared.

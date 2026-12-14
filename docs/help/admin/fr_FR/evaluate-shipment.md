@@ -43,6 +43,14 @@ remplacés, et la date d'enregistrement du remplacement.
 - Décochez un laboratoire pour l'évaluer à nouveau à partir de ses
   réponses. Son remplacement est supprimé.
 
+Un remplacement ne fait pas compter un laboratoire qui n'a pas
+répondu, qui a répondu en retard ou qui n'a pas effectué le test.
+L'évaluation exclut ces laboratoires quel que soit le remplacement,
+et la liste l'indique à côté d'eux. Une réponse enregistrée comme
+brouillon compte comme une absence de réponse. Pour compter une
+réponse tardive, prolongez la date limite de l'envoi et décochez le
+laboratoire.
+
 Cliquez sur **Réévaluer** pour mettre la tâche en file d'attente, ou
 sur **Annuler** pour ne rien changer. Une fois la tâche terminée,
 **Suivi des tâches** indique combien de remplacements elle a

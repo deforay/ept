@@ -9783,6 +9783,12 @@ a.rf-btn.is-cancel:focus {
 	white-space: nowrap;
 }
 
+.keep-overrides-note {
+	margin-top: 3px;
+	color: #8a6d3b;
+	font-size: 12px;
+}
+
 .keep-overrides-summary {
 	margin: 10px 0 0;
 	color: #555;
