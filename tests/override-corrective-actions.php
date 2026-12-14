@@ -51,11 +51,12 @@ function corrective_actions(int $mapId): array
 }
 
 /** What evaluation does with the corrective actions it found for a response. */
-function re_evaluate(string $override, string $excluded = 'no'): void
+function re_evaluate(string $override, string $excluded = 'no', string $late = 'no'): void
 {
     $dts = new Application_Model_Dts();
     (new ReflectionMethod($dts, 'saveCorrectiveActions'))->invoke($dts, [
         'map_id' => LAB, 'manual_override' => $override, 'is_excluded' => $excluded, 'is_pt_test_not_performed' => 'no',
+        'is_response_late' => $late,
     ], [4, 7, 7]);
 }
 
@@ -92,6 +93,15 @@ re_evaluate('no');
 check(corrective_actions(LAB) === [4, 7], 'evaluation replaces the corrective actions of a response without an override');
 re_evaluate('no', 'yes');
 check(corrective_actions(LAB) === [], 'an excluded response has no corrective actions');
+
+// Evaluation ignores the override of a late response, which is excluded. Its
+// corrective actions go too, even those saved with the override.
+reset_responses();
+re_evaluate('yes', 'yes', 'yes');
+check(corrective_actions(LAB) === [], 'a late response with an override has no corrective actions');
+reset_responses();
+re_evaluate('yes');
+check(corrective_actions(LAB) === [13, 16], 'an on-time response keeps the corrective actions saved with its override');
 
 // Evaluation writes corrective actions only through saveCorrectiveActions().
 $source = (string) file_get_contents(__DIR__ . '/../application/models/Dts.php');
