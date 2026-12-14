@@ -2,10 +2,12 @@
 
 require_once '../constants.php';
 
-// Allow from any origin
+// Any origin may call the API, but without cookies: the mobile app (origin
+// https://localhost) sends its auth token in the request, never a cookie.
+// Echoing the Origin with Allow-Credentials would let any site read pages
+// as the signed-in user.
 if (isset($_SERVER['HTTP_ORIGIN'])) {
-    header("Access-Control-Allow-Origin: {$_SERVER['HTTP_ORIGIN']}");
-    header('Access-Control-Allow-Credentials: true');
+    header('Access-Control-Allow-Origin: *');
     header('Access-Control-Max-Age: 86400');    // cache for 1 day
 }
 // Access-Control headers are received during OPTIONS requests
