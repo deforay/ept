@@ -776,22 +776,29 @@ class Application_Service_Reports
             new Zend_Db_Expr(self::sqlValidResponses()),
         ];
 
-        if (isset($parameters['scheme']) && is_string($parameters['scheme']) && preg_match('/^[a-z0-9_]+$/', $parameters['scheme'])) {
-            $refTable = 'reference_result_' . $parameters['scheme'];
-            $resTable = 'response_result_' . $parameters['scheme'];
-
-            // to count the total positive and negative, we need to know which r_possibleresults are positive and negative
-            // so the following ...
-            $rInderminate = 0;
-            if ($parameters['scheme'] == 'dts') {
-                $rPositive = 4;
-                $rNegative = 5;
-                $rInderminate = 6;
-            } elseif ($parameters['scheme'] == 'eid') {
-                $rPositive = 10;
-                $rNegative = 11;
-            }
+        // The report counts positive, negative and invalid final results per
+        // sample, so it works only for schemes with those results: DTS and EID.
+        // For any other scheme, or none, it returns an empty table instead of
+        // building SQL with no result codes in it.
+        $resultCodes = [
+            'dts' => ['positive' => 4, 'negative' => 5, 'invalid' => 6],
+            'eid' => ['positive' => 10, 'negative' => 11, 'invalid' => 0],
+        ];
+        $scheme = is_string($parameters['scheme'] ?? null) ? $parameters['scheme'] : '';
+        if (!isset($resultCodes[$scheme])) {
+            echo json_encode([
+                'sEcho' => (int) ($parameters['sEcho'] ?? 0),
+                'iTotalRecords' => 0,
+                'iTotalDisplayRecords' => 0,
+                'aaData' => [],
+            ]);
+            return;
         }
+        $refTable = 'reference_result_' . $scheme;
+        $resTable = 'response_result_' . $scheme;
+        $rPositive = $resultCodes[$scheme]['positive'];
+        $rNegative = $resultCodes[$scheme]['negative'];
+        $rInderminate = $resultCodes[$scheme]['invalid'];
 
         //$aColumns = array('sl.scheme_name', "ref.sample_label", 'ref.reference_result', 'positive_responses', 'negative_responses', new Zend_Db_Expr("SUM(sp.shipment_test_date <> '')"), new Zend_Db_Expr("SUM(sp.final_result = 1) + SUM(sp.final_result = 2)"));
         $dbAdapter = Zend_Db_Table_Abstract::getDefaultAdapter();

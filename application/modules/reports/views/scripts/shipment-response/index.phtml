@@ -1,5 +1,7 @@
 <?php
-$hideSchemes = array('vl', 'tb');
+// The report counts positive, negative and invalid results per sample, which
+// only DTS and EID have (Application_Service_Reports::getShipmentResponseReport).
+$reportSchemes = ['dts', 'eid'];
 ?>
 <link rel="stylesheet" href="<?php echo $this->baseUrl('css/daterangepicker.css'); ?>" type="text/css" media="all">
 <style>
@@ -51,7 +53,7 @@ $hideSchemes = array('vl', 'tb');
                 <option value=""> -- Select Scheme Type --</option>
                 <?php
                 foreach ($this->schemes as $scheme) {
-                    if (!in_array($scheme['scheme_id'], $hideSchemes)) {
+                    if (in_array($scheme['scheme_id'], $reportSchemes, true)) {
                         ?>
                         <option value="<?php echo $scheme['scheme_id']; ?>"><?php echo $scheme['scheme_name']; ?></option>
                         <?php
