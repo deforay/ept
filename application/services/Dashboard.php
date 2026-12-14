@@ -154,7 +154,10 @@ class Application_Service_Dashboard
                 SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ") AS responded,
                 SUM(sp.response_status = 'late') AS late,
                 SUM(sp.response_status = 'nottested') AS unable_to_test,
-                SUM(sp.final_result IN (1, 2, 3, 4)) AS evaluated,
+                -- Labs scored Pass or Fail. Excluded and not-evaluated labs
+                -- got no score, so they are not part of the pass rate, the
+                -- same rule the Shipments Report uses.
+                SUM(sp.final_result IN (1, 2)) AS evaluated,
                 SUM(sp.final_result = 1) AS passed
             FROM shipment s
             JOIN scheme_list sl ON sl.scheme_id = s.scheme_type

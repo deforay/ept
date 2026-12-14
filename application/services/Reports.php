@@ -737,7 +737,7 @@ class Application_Service_Reports
             'positive_responses',
             'negative_responses',
             'invalid_responses',
-            new Zend_Db_Expr("SUM(response_status IN ('responded', 'nottested'))"),
+            new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
             new Zend_Db_Expr('SUM(sp.final_result=1)'),
             new Zend_Db_Expr("(SUM(sp.shipment_test_date not like '0000-00-00'))"),
         ];
@@ -1191,7 +1191,7 @@ class Application_Service_Reports
 
         for ($i = $step; $i <= $maxDays; $i += $step) {
             $sQuery = $dbAdapter->select()->from(['s' => 'shipment'], [''])
-                ->joinLeft(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['reported_count' => new Zend_Db_Expr("SUM(response_status IN ('responded', 'nottested'))")])
+                ->joinLeft(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['reported_count' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')')])
                 ->where('s.shipment_id = ?', $shipmentId)
                 ->group('s.shipment_id');
 
@@ -4180,7 +4180,7 @@ class Application_Service_Reports
                     "DATE_FORMAT(s.shipment_date,'%d-%b-%Y')",
                     'total_shipped' => new Zend_Db_Expr('count("sp.map_id")'),
                     // "total_responses" => new Zend_Db_Expr("SUM(sp.shipment_test_date not like '0000-00-00')"),
-                    'total_responses' => new Zend_Db_Expr("SUM(response_status IN ('responded', 'nottested'))"),
+                    'total_responses' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
                     'valid_responses' => new Zend_Db_Expr("(SUM(sp.shipment_test_date not like '0000-00-00%' AND is_excluded != 'yes'))"),
                     'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (sp.final_result = 2 AND NOT ' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline() . ') THEN 1 ELSE 0 END)'),
                     'score' => new Zend_Db_Expr('(SUM(sp.shipment_score) + SUM(sp.documentation_score))'),

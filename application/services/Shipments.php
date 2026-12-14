@@ -903,7 +903,7 @@ class Application_Service_Shipments
 
         $sQuery = $db->select()->from(['s' => 'shipment'])
             ->join(['d' => 'distributions'], 'd.distribution_id = s.distribution_id', ['distribution_code', 'distribution_date'])
-            ->joinLeft(['spm' => 'shipment_participant_map'], 's.shipment_id = spm.shipment_id', ['total_participants' => new Zend_Db_Expr('count(map_id)'), 'reported_count' => new Zend_Db_Expr("SUM(response_status IN ('responded', 'nottested'))"), 'last_new_shipment_mailed_on', 'new_shipment_mail_count', 'shipment_test_report_date', 'response_status', 'notResponded' => new Zend_Db_Expr("SUM( CASE WHEN (spm.shipment_test_report_date IS NULL OR DATE(spm.shipment_test_report_date) = '0000-00-00' OR spm.response_status like 'noresponse') THEN 1 ELSE 0 END )")])
+            ->joinLeft(['spm' => 'shipment_participant_map'], 's.shipment_id = spm.shipment_id', ['total_participants' => new Zend_Db_Expr('count(map_id)'), 'reported_count' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('spm') . ')'), 'last_new_shipment_mailed_on', 'new_shipment_mail_count', 'shipment_test_report_date', 'response_status', 'notResponded' => new Zend_Db_Expr("SUM( CASE WHEN (spm.shipment_test_report_date IS NULL OR DATE(spm.shipment_test_report_date) = '0000-00-00' OR spm.response_status like 'noresponse') THEN 1 ELSE 0 END )")])
             ->join(['sl' => 'scheme_list'], 'sl.scheme_id=s.scheme_type', ['SCHEME' => 'sl.scheme_name', 'is_user_configured'])
             ->group('s.shipment_id');
 
@@ -4134,7 +4134,7 @@ class Application_Service_Shipments
             ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', [
                 'report_generated',
                 'participant_count' => new Zend_Db_Expr('COUNT(sp.participant_id)'),
-                'reported_count' => new Zend_Db_Expr("SUM(sp.response_status IN ('responded', 'nottested'))"),
+                'reported_count' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
                 // A lab that comes back saying "no kits" or "nobody trained" has taken part, but it
                 // has not submitted results, so the three counts below split that population apart.
                 // They read the same whether the declaration was stored as response_status
@@ -4382,7 +4382,7 @@ class Application_Service_Shipments
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
         $sql = $db->select()->from(['s' => 'shipment'], ['shipment_id', 'shipment_code', 'status', 'number_of_samples'])
             ->join(['d' => 'distributions'], 'd.distribution_id=s.distribution_id', ['distribution_code', 'distribution_date'])
-            ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['participant_count' => new Zend_Db_Expr('count("participant_id")'), 'reported_count' => new Zend_Db_Expr("SUM(response_status IN ('responded', 'nottested'))"), 'number_passed' => new Zend_Db_Expr('SUM(final_result = 1)')])
+            ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['participant_count' => new Zend_Db_Expr('count("participant_id")'), 'reported_count' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'), 'number_passed' => new Zend_Db_Expr('SUM(final_result = 1)')])
             ->join(['sl' => 'scheme_list'], 'sl.scheme_id=s.scheme_type', ['scheme_name'])
             ->joinLeft(['rr' => 'r_results'], 'sp.final_result=rr.result_id')
             ->where("s.status='finalized'")
