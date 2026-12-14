@@ -241,11 +241,13 @@ class ReportJobOptions
     public int $workerOffset;
     public int $workerLimit;
     public ?string $reportType;
+    // The run folder a worker writes into (Pt_Reports_OutputFolder::runPath()).
+    public ?string $runPath;
 
     public static function parseCliOptions(): self
     {
         $opts = new self();
-        $options = getopt('sp', ['worker', 'shipment:', 'offset:', 'limit:', 'procs:', 'reportType:', 'force', 'lockTtl:', 'debug']);
+        $options = getopt('sp', ['worker', 'shipment:', 'offset:', 'limit:', 'procs:', 'reportType:', 'runPath:', 'force', 'lockTtl:', 'debug']);
 
         $opts->isCli = php_sapi_name() === 'cli';
         $opts->isSubProcess = isset($options['worker']);
@@ -269,6 +271,7 @@ class ReportJobOptions
         $opts->workerOffset = isset($options['offset']) ? (int) $options['offset'] : 0;
         $opts->workerLimit = isset($options['limit']) ? (int) $options['limit'] : 0;
         $opts->reportType = $options['reportType'] ?? null;
+        $opts->runPath = $options['runPath'] ?? null;
         $opts->lockTtlMinutes = isset($options['lockTtl']) ? max(0, (int) $options['lockTtl']) : 0;
 
         // Process count
@@ -336,6 +339,9 @@ class ReportGenerator
     private ?array $currentParticipantCounts = null;
     private ?array $currentGeneTypes = null;
     private $currentShipmentLock = null;
+    // The folder the current run writes into. The live reports change only
+    // when the run completes (Pt_Reports_OutputFolder::publish()).
+    private ?string $runPath = null;
     private ?array $evaluatedShipments = [];
     // Standing approver from report-config. Constant for the whole run, so it is
     // read once rather than per shipment.
@@ -350,6 +356,13 @@ class ReportGenerator
 
     public function __destruct()
     {
+        // A run that did not finish (a signal, a fatal error) leaves the live
+        // reports alone. Its run folder goes while the lock is still held. A
+        // run that stopped while publishing may have closed its queue row, so
+        // its folder stays for reset-stale-jobs.php, which repairs the files,
+        // the queue row and the shipment together.
+        $this->removeRunFolder(leavePublishing: true);
+
         // Release lock if still held (e.g., if exception occurred)
         if (is_resource($this->currentShipmentLock)) {
             flock($this->currentShipmentLock, LOCK_UN);
@@ -466,7 +479,7 @@ class ReportGenerator
 
     private static function lockPath(int $shipmentId): string
     {
-        return rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . "ept-generate-shipment-reports-{$shipmentId}.lock";
+        return Pt_Reports_OutputFolder::shipmentLockPath($shipmentId);
     }
 
     // -------------------------------------------------------------------------
@@ -518,18 +531,28 @@ class ReportGenerator
                 }
                 return false;
             }
+            // The run folder is named after the request this claim took. A re-queue
+            // since the row was fetched changed requested_on, so read it again.
+            $evalRow['requested_on'] = $this->db->fetchOne(
+                $this->db->select()->from('queue_report_generation', ['requested_on'])->where('id = ?', (int) $evalRow['id'])
+            );
         }
 
         $evalRow['report_approver'] = $this->resolveReportApprover($evalRow);
         $this->currentShipment = $evalRow;
         $this->currentShipmentLock = $shipmentLock;
 
+        // Clear what earlier runs of the shipment left behind, before anything
+        // here changes the shipment. A run that died after recording its result
+        // keeps its reports only while the shipment still shows that result.
+        Pt_Reports_OutputFolder::removeRuns((int) $evalRow['shipment_id'], $this->db);
+
         // Evaluate shipment if needed
         $this->evaluateShipmentIfNeeded($evalRow, $this->evaluatedShipments);
 
-        // Prepare output directory
+        // Prepare the run folder. The live reports stay until the run completes.
         if (!empty($evalRow['shipment_code'])) {
-            $this->prepareShipmentOutputDirectory($evalRow);
+            $this->prepareRunFolder($evalRow);
         }
 
         // Load COVID-19 gene types if needed
@@ -619,7 +642,7 @@ class ReportGenerator
         // Create ZIP archive
         $this->createZipArchive($evalRow);
 
-        // Send notifications and update status
+        // Close the run, put its reports live, then send notifications.
         $this->completeShipmentProcessing($evalRow, $totParticipantsRes);
 
         // Release lock
@@ -650,7 +673,8 @@ class ReportGenerator
         $status = $this->db->fetchOne(
             $this->db->select()->from('queue_report_generation', ['status'])->where('id = ?', (int) $evalRow['id'])
         );
-        if ($status === 'cancelled' || $status === 'pending') {
+        // A cancelled shipment deletes its queue rows, so a missing row is a cancel too.
+        if ($status === false || $status === 'cancelled' || $status === 'pending') {
             throw new RunCancelledException("An admin cancelled the report job for shipment {$evalRow['shipment_code']}.");
         }
     }
@@ -662,6 +686,8 @@ class ReportGenerator
      */
     public function abandonCancelledRun(): void
     {
+        $this->removeRunFolder();
+        $this->restoreStateAfterStop();
         if (is_resource($this->currentShipmentLock)) {
             flock($this->currentShipmentLock, LOCK_UN);
             fclose($this->currentShipmentLock);
@@ -670,6 +696,33 @@ class ReportGenerator
         $this->currentParticipantCounts = null;
         $this->currentGeneTypes = null;
         $this->currentShipmentLock = null;
+    }
+
+    /**
+     * An evaluation inside the run (evaluate_before_generating_reports) ends by
+     * setting the shipment to 'evaluated'. If the admin stopped the run during
+     * it, that write came after the Stop set the shipment's resting state. Put
+     * the resting state back, but only while the stopped run is still the last
+     * thing that happened: its queue row is still 'cancelled', and the shipment
+     * is still 'processing' or 'evaluated'. A re-queue or a new job changes both.
+     */
+    private function restoreStateAfterStop(): void
+    {
+        $evalRow = $this->currentShipment;
+        if ($evalRow === null || empty($evalRow['id']) || empty($evalRow['shipment_id'])) {
+            return;
+        }
+        try {
+            $this->db->update('shipment', [
+                'status' => new Zend_Db_Expr("IF(reports_generated_at IS NULL, 'evaluated', 'reports generated')"),
+            ], [
+                'shipment_id = ?' => (int) $evalRow['shipment_id'],
+                "status IN ('processing', 'evaluated')",
+                $this->db->quoteInto("EXISTS (SELECT 1 FROM queue_report_generation q WHERE q.id = ? AND q.status = 'cancelled')", (int) $evalRow['id']),
+            ]);
+        } catch (Throwable $e) {
+            self::error('Could not restore the status of shipment ' . $evalRow['shipment_id'] . ' after a stop: ' . $e->getMessage(), $this->opts->isCli);
+        }
     }
 
     /**
@@ -686,10 +739,23 @@ class ReportGenerator
         $queueId = isset($evalRow['id']) ? (int) $evalRow['id'] : 0;
         $reportType = $evalRow['report_type'] ?? 'generateReport';
 
-        // A finalize failure leaves the previously-generated reports intact, so the
-        // shipment rests at 'reports generated'; a plain generation failure rests at
-        // 'evaluated'. Both are non-ephemeral, so the retry buttons re-enable.
-        $restingStatus = ($reportType === 'finalized') ? 'reports generated' : 'evaluated';
+        // The run wrote only into its run folder, so the live reports are as
+        // they were before it started.
+        $this->removeRunFolder();
+
+        // The shipment goes back to the state its live reports match:
+        // 'reports generated' when it has generated reports, else 'evaluated'.
+        // Both are non-ephemeral, so the retry buttons re-enable.
+        $restingStatus = 'evaluated';
+        try {
+            if ($shipmentId > 0 && !empty($this->db->fetchOne(
+                $this->db->select()->from('shipment', ['reports_generated_at'])->where('shipment_id = ?', $shipmentId)
+            ))) {
+                $restingStatus = 'reports generated';
+            }
+        } catch (Throwable $inner) {
+            self::error('Could not read the report state of shipment ' . $shipmentId . ': ' . $inner->getMessage(), $this->opts->isCli);
+        }
 
         // Keep the stored reason short and human-readable; the full trace is already logged.
         $message = basename($e->getFile()) . ':' . $e->getLine() . ' — ' . $e->getMessage();
@@ -799,8 +865,17 @@ class ReportGenerator
             $allGeneTypes = $this->config->schemeService->getAllCovid19GeneTypeResponseWise();
         }
 
+        // Write into the run folder the main process created, never the live folder.
+        if ($this->opts->runPath !== null) {
+            if (!Pt_Reports_OutputFolder::isRunPath($this->opts->runPath)) {
+                self::log('Worker run folder is not inside ' . Pt_Reports_OutputFolder::IN_PROGRESS . ': ' . $this->opts->runPath, $this->opts->isCli);
+                exit(1);
+            }
+            $this->runPath = $this->opts->runPath;
+        }
+
         // Ensure output directory exists
-        $shipmentCodePath = $this->config->reportsPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code'];
+        $shipmentCodePath = $this->outputRoot() . DIRECTORY_SEPARATOR . $evalRow['shipment_code'];
         if (!is_dir($shipmentCodePath)) {
             mkdir($shipmentCodePath, 0777, true);
         }
@@ -890,9 +965,6 @@ class ReportGenerator
                 $this->opts->isCli,
                 $this->opts->debug
             );
-
-            // Mark reports as generated
-            $this->markReportsGenerated($resultArray);
         }
     }
 
@@ -933,7 +1005,7 @@ class ReportGenerator
         }
 
         if ($this->opts->isCli) {
-            $pdfCount = count(glob($this->config->reportsPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code'] . DIRECTORY_SEPARATOR . '*.pdf'));
+            $pdfCount = count(glob($this->outputRoot() . DIRECTORY_SEPARATOR . $evalRow['shipment_code'] . DIRECTORY_SEPARATOR . '*.pdf'));
             Pt_Commons_MiscUtility::console()->writeln("  <fg=green>✓</> Participant reports: <comment>{$pdfCount}</comment> PDFs generated");
         }
     }
@@ -1016,8 +1088,6 @@ class ReportGenerator
                 $this->opts->debug
             );
 
-            $this->markReportsGenerated($resultArray);
-
             $newCount = $this->getPdfCount($evalRow['shipment_code']);
             $delta = $newCount - $lastCount;
             if ($delta > 0 && $progressBar) {
@@ -1092,7 +1162,7 @@ class ReportGenerator
         }
 
         // Verify PDFs were created
-        $participantPdfs = glob($this->config->reportsPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code'] . DIRECTORY_SEPARATOR . '*.pdf');
+        $participantPdfs = glob($this->outputRoot() . DIRECTORY_SEPARATOR . $evalRow['shipment_code'] . DIRECTORY_SEPARATOR . '*.pdf');
         if (empty($participantPdfs)) {
             self::warn('Parallel generation finished without errors but produced no participant PDFs.', $this->opts->isCli);
         }
@@ -1120,6 +1190,7 @@ class ReportGenerator
                 $batchSize,
                 '--reportType',
                 $resultStatus,
+                ...($this->runPath !== null ? ['--runPath', $this->runPath] : []),
             ]);
             $process->setTimeout(null);
             $process->start();
@@ -1362,7 +1433,7 @@ class ReportGenerator
             'trainingInstance' => $this->config->trainingInstance,
             'evalRow' => $evalRow,
             'totParticipantsRes' => $totParticipantsRes,
-            'reportsPath' => $this->config->reportsPath,
+            'reportsPath' => $this->outputRoot(),
             'resultStatus' => $resultStatus,
             'layout' => $this->config->layout,
             'header' => $this->config->header,
@@ -1393,7 +1464,7 @@ class ReportGenerator
             'evalService' => $this->config->evalService,
             'trainingInstance' => $this->config->trainingInstance,
             'evalRow' => $evalRow,
-            'reportsPath' => $this->config->reportsPath,
+            'reportsPath' => $this->outputRoot(),
             'resultStatus' => $resultStatus,
             'layout' => $this->config->layout,
             'header' => $this->config->header,
@@ -1672,23 +1743,105 @@ class ReportGenerator
     }
 
     /**
-     * Prepare the output directory for a shipment.
+     * Create this run's folder and delete what earlier runs of the shipment
+     * left behind. The caller holds the shipment's lock, so no run is writing.
      */
-    private function prepareShipmentOutputDirectory(array $evalRow): void
+    private function prepareRunFolder(array $evalRow): void
     {
         if ($this->opts->isCli) {
             Pt_Commons_MiscUtility::console()->writeln('');
             Pt_Commons_MiscUtility::console()->writeln("<info>Processing shipment:</info> <comment>{$evalRow['shipment_code']}</comment> (ID: {$evalRow['shipment_id']})");
         }
 
-        $shipmentCodePath = $this->config->reportsPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code'];
-        if (file_exists($shipmentCodePath)) {
-            Pt_Commons_General::rmdirRecursive($shipmentCodePath);
-            mkdir($shipmentCodePath, 0777, true);
+        $shipmentId = (int) $evalRow['shipment_id'];
+        $this->runPath = Pt_Reports_OutputFolder::runPath(
+            $shipmentId,
+            !empty($evalRow['id'])
+                ? Pt_Reports_OutputFolder::queuedRunName((int) $evalRow['id'], $evalRow['requested_on'] ?? null)
+                : Pt_Reports_OutputFolder::manualRunName()
+        );
+        $shipmentFolder = $this->runPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code'];
+        if (!is_dir($shipmentFolder) && !mkdir($shipmentFolder, 0777, true) && !is_dir($shipmentFolder)) {
+            throw new RuntimeException("Could not create the run folder {$shipmentFolder}.");
         }
-        if (file_exists($this->config->reportsPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code'] . '.zip')) {
-            unlink($this->config->reportsPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code'] . '.zip');
+
+        // -s regenerates only the summary and -p only the participant reports. The
+        // run starts from a copy of the live reports of the other kind, so they are
+        // still there when it goes live. A participant report is <...>-<map_id>.pdf.
+        if ($this->opts->skipParticipantReports || $this->opts->skipSummaryReport) {
+            $live = $this->config->reportsPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code'];
+            foreach (glob($live . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
+                $isParticipantReport = preg_match('/-\d+\.pdf$/', basename($file)) === 1;
+                if ($isParticipantReport !== $this->opts->skipParticipantReports) {
+                    continue;
+                }
+                if (is_file($file) && !copy($file, $shipmentFolder . DIRECTORY_SEPARATOR . basename($file))) {
+                    throw new RuntimeException('Could not copy ' . basename($file) . ' into the run folder.');
+                }
+            }
         }
+    }
+
+    private function isShipmentCancelled(int $shipmentId): bool
+    {
+        return !empty($this->db->fetchOne(
+            $this->db->select()->from('shipment', ['cancelled_at'])->where('shipment_id = ?', $shipmentId)
+        ));
+    }
+
+    /** Delete the current run's folder, if this process is the run's main process. */
+    private function removeRunFolder(bool $leavePublishing = false): void
+    {
+        if ($leavePublishing && $this->runPath !== null && Pt_Reports_OutputFolder::isPublishing($this->runPath)) {
+            $this->runPath = null;
+
+            return;
+        }
+        if ($this->runPath !== null && !$this->opts->isSubProcess) {
+            try {
+                Pt_Reports_OutputFolder::removeRun($this->runPath, $this->db);
+            } catch (Throwable $e) {
+                // The run folder stays. reset-stale-jobs.php retries it.
+                self::error('Could not clean up the report run ' . basename($this->runPath) . ': ' . $e->getMessage(), $this->opts->isCli);
+            }
+        }
+        $this->runPath = null;
+    }
+
+    /**
+     * Replace the live reports with this run's. Until finishRun(), the run
+     * folder keeps the old reports, and removeRunFolder() puts them back.
+     */
+    private function publishRun(array $evalRow): void
+    {
+        if ($this->runPath !== null) {
+            Pt_Reports_OutputFolder::publish($this->runPath, $evalRow['shipment_code']);
+        }
+    }
+
+    /**
+     * The run's result is recorded: match each lab's report_generated to the
+     * live reports, then drop the old reports. If that fails, or the process
+     * dies before it ends, the run folder keeps its marker and
+     * reset-stale-jobs.php does both. The run is complete either way.
+     */
+    private function finishRun(array $evalRow): void
+    {
+        try {
+            Pt_Reports_OutputFolder::syncReportFlags($this->db, (int) $evalRow['shipment_id']);
+            if ($this->runPath !== null) {
+                Pt_Reports_OutputFolder::finishPublish($this->runPath);
+            }
+        } catch (Throwable $e) {
+            self::error("Could not finish the report run of shipment {$evalRow['shipment_code']}. reset-stale-jobs.php finishes it: " . $e->getMessage(), $this->opts->isCli);
+        }
+        $this->runPath = null;
+    }
+
+    /** The folder this run writes reports into: <run folder>/<code>. */
+    private function outputRoot(): string
+    {
+        return $this->runPath ?? $this->config->reportsPath;
     }
 
     /**
@@ -1712,29 +1865,21 @@ class ReportGenerator
             ], ['id = ?' => (int) $evalRow['id'], "status IN ('generating', 'finalizing')"]);
         }
 
-        // Update shipment status to processing
+        // Update shipment status to processing, only while the run is still this
+        // process's own. An admin who stopped it since the claim has already set
+        // the shipment's resting state, and that must not turn back to 'processing'.
         if (!empty($evalRow['shipment_id'])) {
+            $where = ['shipment_id = ?' => (int) $evalRow['shipment_id']];
+            if (!empty($evalRow['id'])) {
+                $where[] = $this->db->quoteInto(
+                    "EXISTS (SELECT 1 FROM queue_report_generation q WHERE q.id = ? AND q.status IN ('generating', 'finalizing'))",
+                    (int) $evalRow['id']
+                );
+            }
             $this->db->update('shipment', [
                 'status' => 'processing',
                 'updated_on_admin' => new Zend_Db_Expr('now()'),
-            ], 'shipment_id=' . $evalRow['shipment_id']);
-        }
-    }
-
-    /**
-     * Mark participant reports as generated in the database.
-     */
-    private function markReportsGenerated(array $resultArray): void
-    {
-        if (empty($resultArray['shipment'])) {
-            return;
-        }
-
-        $mapIds = array_map(fn ($row) => (int) $row['map_id'], $resultArray['shipment']);
-        $mapIds = array_values(array_unique(array_filter($mapIds)));
-
-        if (!empty($mapIds)) {
-            $this->db->update('shipment_participant_map', ['report_generated' => 'yes'], 'map_id IN (' . implode(',', $mapIds) . ')');
+            ], $where);
         }
     }
 
@@ -1747,8 +1892,11 @@ class ReportGenerator
             Pt_Commons_MiscUtility::console()->writeln('  Creating ZIP archive...');
         }
 
-        $shipmentCodePath = $this->config->reportsPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code'];
-        $this->config->generalModel->zipFolder($shipmentCodePath, $this->config->reportsPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code'] . '.zip');
+        $shipmentCodePath = $this->outputRoot() . DIRECTORY_SEPARATOR . $evalRow['shipment_code'];
+        // A run without its ZIP fails, so the live reports keep theirs.
+        if ($this->config->generalModel->zipFolder($shipmentCodePath, $shipmentCodePath . '.zip') !== true || !is_file($shipmentCodePath . '.zip')) {
+            throw new RuntimeException("Could not create the ZIP of the reports of {$evalRow['shipment_code']}.");
+        }
 
         if ($this->opts->isCli) {
             Pt_Commons_MiscUtility::console()->writeln("  <fg=green>✓</> ZIP created: <comment>{$evalRow['shipment_code']}.zip</comment>");
@@ -1788,6 +1936,13 @@ class ReportGenerator
 
         $feedbackExpiryDate = (isset($this->config->feedbackOption) && !empty($this->config->feedbackOption) && $this->config->feedbackOption == 'yes') ? $feedbackExpiryDate : null;
 
+        // From here on, a run that dies is repaired by reset-stale-jobs.php
+        // (Pt_Reports_OutputFolder::recoverInterruptedPublishes()). It puts
+        // the old reports back unless the shipment update below went through.
+        if ($this->runPath !== null) {
+            Pt_Reports_OutputFolder::beginPublish($this->db, $this->runPath, $evalRow['shipment_code'], $reportCompletedStatus);
+        }
+
         // Close the queue row first, and only while the run is still this
         // process's own. An admin can cancel or re-queue it until this moment.
         // If that happened, the shipment already has its status from the
@@ -1801,6 +1956,42 @@ class ReportGenerator
             if ($stillOurs === 0) {
                 throw new RunCancelledException("An admin cancelled the report job for shipment {$evalRow['shipment_code']} before it completed.");
             }
+        }
+
+        // The run is closed, so no Stop can act on it any more. Only now do its
+        // reports replace the live ones. If that or recording the result fails,
+        // the old reports go back live (removeRunFolder()), the queue row goes back
+        // to 'failed', and the main loop's failure handler sets the shipment's
+        // resting state. If the process dies here, reset-stale-jobs.php does the
+        // same.
+        $reopenAsFailed = function () use ($evalRow, $reportCompletedStatus): void {
+            if (!empty($evalRow['id'])) {
+                $this->db->update('queue_report_generation', [
+                    'status' => 'failed',
+                    'last_updated_on' => new Zend_Db_Expr('now()'),
+                ], ['id = ?' => $evalRow['id'], 'status = ?' => $reportCompletedStatus]);
+            }
+        };
+        try {
+            $this->publishRun($evalRow);
+        } catch (Throwable $publishError) {
+            $reopenAsFailed();
+            throw $publishError;
+        }
+
+        // Cancelling a shipment deletes its queue rows and its live reports. A
+        // cancel that came after the row was closed, but before the reports went
+        // live, would leave this run's reports on a cancelled shipment. Take them
+        // down again. A cancel that comes later deletes them itself.
+        if ($this->isShipmentCancelled((int) $evalRow['shipment_id'])) {
+            if ($this->runPath !== null) {
+                Pt_Reports_OutputFolder::removeTree($this->runPath);
+                $this->runPath = null;
+            }
+            Pt_Reports_OutputFolder::removeTree($this->config->reportsPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code']);
+            Pt_Reports_OutputFolder::removeTree($this->config->reportsPath . DIRECTORY_SEPARATOR . $evalRow['shipment_code'] . '.zip');
+            Pt_Reports_OutputFolder::syncReportFlags($this->db, (int) $evalRow['shipment_id']);
+            throw new RunCancelledException("Shipment {$evalRow['shipment_code']} was cancelled before its reports went live.");
         }
 
         // Update shipment status and milestone timestamps
@@ -1822,7 +2013,16 @@ class ReportGenerator
             $shipmentUpdate['finalized_at'] = new Zend_Db_Expr('now()');
         }
 
-        $this->db->update('shipment', $shipmentUpdate, ['shipment_id = ?' => $evalRow['shipment_id']]);
+        // A shipment cancelled since the check above keeps its cancelled state.
+        // Once this update goes through, the run is complete: a process that
+        // dies before finishRun() keeps its new reports live.
+        try {
+            $this->db->update('shipment', $shipmentUpdate, ['shipment_id = ?' => $evalRow['shipment_id'], 'cancelled_at IS NULL']);
+        } catch (Throwable $recordError) {
+            $reopenAsFailed();
+            throw $recordError;
+        }
+        $this->finishRun($evalRow);
 
         // Send completion alert email
         if (
@@ -1957,7 +2157,7 @@ class ReportGenerator
      */
     private function getPdfCount(string $shipmentCode): int
     {
-        return count(glob($this->config->reportsPath . DIRECTORY_SEPARATOR . $shipmentCode . DIRECTORY_SEPARATOR . '*.pdf'));
+        return count(glob($this->outputRoot() . DIRECTORY_SEPARATOR . $shipmentCode . DIRECTORY_SEPARATOR . '*.pdf'));
     }
 
     /**

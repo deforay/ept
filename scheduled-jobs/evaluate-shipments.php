@@ -93,6 +93,8 @@ try {
 		if (file_exists($reportsPath . DIRECTORY_SEPARATOR . $shipmentCode . ".zip")) {
 			unlink($reportsPath . DIRECTORY_SEPARATOR . $shipmentCode . ".zip");
 		}
+		// No lab has a report now.
+		Pt_Reports_OutputFolder::syncReportFlags($db, (int) $shipmentId);
 
 		// Cleanup and notify
 		$executionTime = ($timeEnd - $timeStart) / 60;
