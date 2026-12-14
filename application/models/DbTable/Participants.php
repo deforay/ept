@@ -8,6 +8,20 @@ use Pt_Commons_MiscUtility as MiscUtility;
 
 class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 {
+    /**
+     * SQL: the Response label for a lab on a shipment: Excluded, Responded or
+     * Not Responded. Responded follows Evaluation::sqlResponseSubmitted(), so a
+     * lab that could not test or replied late reads as Responded and a draft
+     * does not. The test date is not used: it is blank for a lab that could
+     * not test.
+     */
+    private static function responseLabelSql(): string
+    {
+        return "CASE WHEN (sp.is_excluded = 'yes') THEN 'Excluded' WHEN "
+            . Application_Service_Evaluation::sqlResponseSubmitted('sp')
+            . " THEN 'Responded' ELSE 'Not Responded' END";
+    }
+
     protected $_name = 'participant';
     protected $_primary = 'participant_id';
 
@@ -978,7 +992,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
         $aColumns = ['first_name', 'iso_name', 'mobile', 'email', 'p.status'];
 
         $sQuery = $this->getAdapter()->select()->from(['p' => 'participant'], new Zend_Db_Expr('SQL_CALC_FOUND_ROWS p.*'))
-            ->join(['sp' => 'shipment_participant_map'], 'sp.participant_id=p.participant_id', ['sp.map_id', 'sp.created_on_user', 'sp.attributes', 'sp.final_result', 'sp.shipment_test_date', 'RESPONSE' => new Zend_Db_Expr("CASE WHEN (sp.is_excluded ='yes') THEN 'Excluded'  WHEN (sp.shipment_test_date not like '' AND sp.shipment_test_date not like '0000-00-00' AND sp.shipment_test_date not like 'NULL') THEN 'Responded' ELSE 'Not Responded' END")])
+            ->join(['sp' => 'shipment_participant_map'], 'sp.participant_id=p.participant_id', ['sp.map_id', 'sp.shipment_id', 'sp.created_on_user', 'sp.attributes', 'sp.final_result', 'sp.shipment_test_date', 'RESPONSE' => new Zend_Db_Expr(self::responseLabelSql())])
             ->join(['s' => 'shipment'], 'sp.shipment_id=s.shipment_id', ['shipmentStatus' => 's.status'])
             ->joinLeft(['c' => 'countries'], 'c.id=p.country', ['c.iso_name'])
             ->where("p.status='active'");
@@ -1320,7 +1334,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
         //  $sIndexColumn = "participant_id";
 
-        $sQuery = $this->getAdapter()->select()->from(['sp' => 'shipment_participant_map'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS sp.map_id'), 'sp.participant_id', 'sp.shipment_test_date', 'shipment_id', 'RESPONSE' => new Zend_Db_Expr("CASE WHEN (sp.is_excluded ='yes') THEN 'Excluded'  WHEN (sp.shipment_test_date not like '' AND sp.shipment_test_date!='0000-00-00' AND sp.shipment_test_date not like 'NULL') THEN 'Responded' ELSE 'Not Responded' END")])
+        $sQuery = $this->getAdapter()->select()->from(['sp' => 'shipment_participant_map'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS sp.map_id'), 'sp.participant_id', 'sp.shipment_test_date', 'shipment_id', 'RESPONSE' => new Zend_Db_Expr(self::responseLabelSql())])
             ->joinLeft(['p' => 'participant'], 'p.participant_id=sp.participant_id', ['p.participant_id', 'p.unique_identifier', 'p.institute_name', 'p.department_name', 'p.city', 'p.state', 'p.district', 'p.country', 'p.mobile', 'p.state', 'p.phone', 'p.affiliation', 'p.email', 'p.phone', 'p.status', 'participantName' => new Zend_Db_Expr(self::participantNameGroupConcatExpr('p'))])
             ->joinLeft(['c' => 'countries'], 'c.id=p.country')
             // ->where("(sp.shipment_test_date = '0000-00-00' OR sp.shipment_test_date IS NULL)")
@@ -3030,7 +3044,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
         $db = $this->getAdapter();
         $sQuery = $db->select()
             ->from(['sp' => 'shipment_participant_map'], [
-                'RESPONSE' => new Zend_Db_Expr("CASE WHEN (sp.is_excluded ='yes') THEN 'Excluded' WHEN (sp.shipment_test_date not like '' AND sp.shipment_test_date!='0000-00-00' AND sp.shipment_test_date not like 'NULL') THEN 'Responded' ELSE 'Not Responded' END"),
+                'RESPONSE' => new Zend_Db_Expr(self::responseLabelSql()),
             ])
             ->join(['p' => 'participant'], 'p.participant_id = sp.participant_id', [
                 'p.unique_identifier',
@@ -3053,7 +3067,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
     public function notRespondedParticipants($shipmentId)
     {
-        $sQuery = $this->getAdapter()->select()->from(['sp' => 'shipment_participant_map'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS sp.map_id'), 'sp.participant_id', 'sp.shipment_test_date', 'shipment_id', 'RESPONSE' => new Zend_Db_Expr("CASE WHEN (sp.is_excluded ='yes') THEN 'Excluded'  WHEN (sp.shipment_test_date not like '' AND sp.shipment_test_date!='0000-00-00' AND sp.shipment_test_date not like 'NULL') THEN 'Responded' ELSE 'Not Responded' END")])
+        $sQuery = $this->getAdapter()->select()->from(['sp' => 'shipment_participant_map'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS sp.map_id'), 'sp.participant_id', 'sp.shipment_test_date', 'shipment_id', 'RESPONSE' => new Zend_Db_Expr(self::responseLabelSql())])
             ->joinLeft(['p' => 'participant'], 'p.participant_id=sp.participant_id', ['p.participant_id', 'p.unique_identifier', 'p.institute_name', 'p.department_name', 'p.city', 'p.state', 'p.district', 'p.country', 'p.mobile', 'p.state', 'p.phone', 'p.affiliation', 'p.email', 'p.phone', 'p.status', 'participantName' => new Zend_Db_Expr(self::participantNameGroupConcatExpr('p'))])
             ->joinLeft(['c' => 'countries'], 'c.id=p.country')
             ->where("(sp.shipment_test_report_date IS NULL OR DATE(sp.shipment_test_report_date) = '0000-00-00' OR response_status like 'noresponse')")
@@ -3064,7 +3078,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
     public function fetchNotRespondedParticipantsByDmId($dmId)
     {
-        $sQuery = $this->getAdapter()->select()->from(['sp' => 'shipment_participant_map'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS sp.map_id'), 'sp.participant_id', 'sp.shipment_test_date', 'shipment_id', 'RESPONSE' => new Zend_Db_Expr("CASE WHEN (sp.is_excluded ='yes') THEN 'Excluded'  WHEN (sp.shipment_test_date not like '' AND sp.shipment_test_date!='0000-00-00' AND sp.shipment_test_date not like 'NULL') THEN 'Responded' ELSE 'Not Responded' END")])
+        $sQuery = $this->getAdapter()->select()->from(['sp' => 'shipment_participant_map'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS sp.map_id'), 'sp.participant_id', 'sp.shipment_test_date', 'shipment_id', 'RESPONSE' => new Zend_Db_Expr(self::responseLabelSql())])
             ->join(['p' => 'participant'], 'p.participant_id=sp.participant_id', ['p.participant_id', 'p.unique_identifier', 'p.institute_name', 'p.department_name', 'p.city', 'p.state', 'p.district', 'p.country', 'p.mobile', 'p.state', 'p.phone', 'p.affiliation', 'p.email', 'p.phone', 'p.status', 'participantName' => new Zend_Db_Expr(self::participantNameGroupConcatExpr('p'))])
             ->join(['pmm' => 'participant_manager_map'], 'p.participant_id=pmm.participant_id', [])
             ->join(['s' => 'shipment'], 's.shipment_id=sp.shipment_id', [])
@@ -3123,7 +3137,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
         $sQuery = $this->getAdapter()->select()->from(['p' => 'participant'], [new Zend_Db_Expr('p.participant_id'), 'p.unique_identifier', 'p.institute_name', 'p.country', 'p.state', 'p.district', 'p.status', 'participantName' => new Zend_Db_Expr(self::participantNameGroupConcatExpr('p'))])
             ->joinLeft(['c' => 'countries'], 'c.id=p.country')
-            ->joinLeft(['sp' => 'shipment_participant_map'], 'p.participant_id=sp.participant_id', ['shipment_test_report_date', 'final_result', 'RESPONSE' => new Zend_Db_Expr("CASE WHEN (sp.is_excluded ='yes') THEN 'Excluded'  WHEN (sp.shipment_test_date not like '' AND sp.shipment_test_date!='0000-00-00' AND sp.shipment_test_date not like 'NULL') THEN 'Responded' ELSE 'Not Responded' END")])
+            ->joinLeft(['sp' => 'shipment_participant_map'], 'p.participant_id=sp.participant_id', ['shipment_test_report_date', 'final_result', 'RESPONSE' => new Zend_Db_Expr(self::responseLabelSql())])
             ->joinLeft(['s' => 'shipment'], 's.shipment_id=sp.shipment_id', ['shipment_code', 'scheme_type', 'response_deadline', 'status'])
             ->where('s.cancelled_at IS NULL')
             ->group('p.participant_id');

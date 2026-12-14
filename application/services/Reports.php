@@ -7,6 +7,17 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class Application_Service_Reports
 {
+    /**
+     * SQL: how many labs sent a response that counts for scoring. A response
+     * is what Evaluation::sqlResponseSubmitted() says (late counts, a draft does
+     * not), less the labs that were excluded. The test date is not used: it is
+     * blank for a lab that could not test and for some whole rounds.
+     */
+    private static function sqlValidResponses(): string
+    {
+        return 'SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . " AND IFNULL(sp.is_excluded, 'no') <> 'yes')";
+    }
+
     protected $db;
     protected $common;
     protected $tempUploadDirectory;
@@ -602,8 +613,8 @@ class Application_Service_Reports
             's.shipment_date',
             's.shipment_code',
             new Zend_Db_Expr('count("sp.map_id")'),
-            new Zend_Db_Expr("SUM(sp.shipment_test_date not like '0000-00-00')"),
-            new Zend_Db_Expr("(SUM(sp.shipment_test_date not like '0000-00-00') - SUM(is_excluded = 'yes'))"),
+            new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
+            new Zend_Db_Expr(self::sqlValidResponses()),
             new Zend_Db_Expr('SUM(final_result = 1)'),
             new Zend_Db_Expr('((SUM(final_result = 1))/(SUM(final_result = 1) + SUM(final_result = 2)))*100'),
             //'average_score'
@@ -618,8 +629,8 @@ class Application_Service_Reports
                 [
                     "DATE_FORMAT(s.shipment_date,'%d-%b-%Y')",
                     'total_shipped' => new Zend_Db_Expr('count("sp.map_id")'),
-                    'total_responses' => new Zend_Db_Expr("SUM(sp.shipment_test_date not like '0000-00-00')"),
-                    'valid_responses' => new Zend_Db_Expr("(SUM(sp.shipment_test_date not like '0000-00-00%' AND is_excluded != 'yes'))"),
+                    'total_responses' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
+                    'valid_responses' => new Zend_Db_Expr(self::sqlValidResponses()),
                     'total_passed' => new Zend_Db_Expr('(SUM(final_result = 1))'),
                     'pass_percentage' => new Zend_Db_Expr('((SUM(final_result = 1))/(SUM(final_result = 1) + SUM(final_result = 2)))*100'),
                 ]
@@ -739,7 +750,7 @@ class Application_Service_Reports
             'invalid_responses',
             new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
             new Zend_Db_Expr('SUM(sp.final_result=1)'),
-            new Zend_Db_Expr("(SUM(sp.shipment_test_date not like '0000-00-00'))"),
+            new Zend_Db_Expr(self::sqlValidResponses()),
         ];
 
         $searchColumns = [
@@ -760,9 +771,9 @@ class Application_Service_Reports
             'positive_responses',
             'negative_responses',
             'invalid_responses',
-            new Zend_Db_Expr("SUM(sp.shipment_test_date not like '0000-00-00')"),
+            new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
             new Zend_Db_Expr('SUM(sp.final_result=1)'),
-            new Zend_Db_Expr("(SUM(sp.shipment_test_date not like '0000-00-00') - SUM(is_excluded = 'yes'))"),
+            new Zend_Db_Expr(self::sqlValidResponses()),
         ];
 
         if (isset($parameters['scheme']) && is_string($parameters['scheme']) && preg_match('/^[a-z0-9_]+$/', $parameters['scheme'])) {
@@ -786,7 +797,7 @@ class Application_Service_Reports
         $dbAdapter = Zend_Db_Table_Abstract::getDefaultAdapter();
         $sQuery = $dbAdapter->select()->from(['s' => 'shipment'], ['shipment_code'])
             ->join(['sl' => 'scheme_list'], 's.scheme_type=sl.scheme_id')
-            ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['total_responses' => new Zend_Db_Expr("SUM(sp.shipment_test_date not like '0000-00-00')"), 'total_passed' => new Zend_Db_Expr('SUM(sp.final_result=1)'), 'valid_responses' => new Zend_Db_Expr("(SUM(sp.shipment_test_date not like '0000-00-00') - SUM(is_excluded = 'yes'))")])
+            ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['total_responses' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'), 'total_passed' => new Zend_Db_Expr('SUM(sp.final_result=1)'), 'valid_responses' => new Zend_Db_Expr(self::sqlValidResponses())])
             //->join(array('p' => 'participant'), 'p.participant_id=sp.participant_id')
             ->join(['ref' => $refTable], 's.shipment_id=ref.shipment_id')
             ->join(['res' => $resTable], 'sp.map_id=res.shipment_map_id', ['positive_responses' => new Zend_Db_Expr('SUM(if(res.reported_result = ' . $rPositive . ', 1, 0))'), 'negative_responses' => new Zend_Db_Expr('SUM(if(res.reported_result = ' . $rNegative . ', 1, 0))'), 'invalid_responses' => new Zend_Db_Expr('SUM(if(res.reported_result = ' . $rInderminate . ', 1, 0))')])
@@ -4179,9 +4190,8 @@ class Application_Service_Reports
                 [
                     "DATE_FORMAT(s.shipment_date,'%d-%b-%Y')",
                     'total_shipped' => new Zend_Db_Expr('count("sp.map_id")'),
-                    // "total_responses" => new Zend_Db_Expr("SUM(sp.shipment_test_date not like '0000-00-00')"),
                     'total_responses' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
-                    'valid_responses' => new Zend_Db_Expr("(SUM(sp.shipment_test_date not like '0000-00-00%' AND is_excluded != 'yes'))"),
+                    'valid_responses' => new Zend_Db_Expr(self::sqlValidResponses()),
                     'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (sp.final_result = 2 AND NOT ' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline() . ') THEN 1 ELSE 0 END)'),
                     'score' => new Zend_Db_Expr('(SUM(sp.shipment_score) + SUM(sp.documentation_score))'),
                     'number_passed' => new Zend_Db_Expr('SUM(CASE WHEN (sp.final_result = 1 AND NOT ' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline() . ') THEN 1 ELSE 0 END)'),
