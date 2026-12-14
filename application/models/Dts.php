@@ -1094,9 +1094,7 @@ final class Application_Model_Dts
         // found in the response: a missing kit expiry date, kit name or lot number, an
         // unreported sample, or no algorithm. A late response stays excluded, as in every
         // scheme. Not-tested responses never get here.
-        $keepOverride = ($shipment['manual_override'] ?? '') === 'yes'
-            && $shipment['is_response_late'] !== 'yes'
-            && ($shipment['is_pt_test_not_performed'] ?? '') !== 'yes';
+        $keepOverride = self::keepsOverride($shipment);
         if ($keepOverride) {
             // It keeps the admin's scores, final result and exclusion. It leaves the
             // stored failure_reason and corrective actions as they are, so the findings
@@ -1183,14 +1181,25 @@ final class Application_Model_Dts
     }
 
     /**
+     * Whether evaluation keeps a response's manual override. A late or not-tested
+     * response is evaluated as one, whatever the override.
+     */
+    private static function keepsOverride(array $shipment): bool
+    {
+        return ($shipment['manual_override'] ?? '') === 'yes'
+            && ($shipment['is_response_late'] ?? '') !== 'yes'
+            && ($shipment['is_pt_test_not_performed'] ?? '') !== 'yes';
+    }
+
+    /**
      * Replaces a response's corrective actions with the ones this evaluation found.
-     * An excluded or not-tested response gets none. A kept manual override keeps the
-     * corrective actions saved with it: a passing override removed them, and
-     * re-evaluating must not bring them back.
+     * An excluded, late or not-tested response gets none. A kept manual override
+     * keeps the corrective actions saved with it: a passing override removed them,
+     * and re-evaluating must not bring them back.
      */
     private function saveCorrectiveActions(array $shipment, array $correctiveActionList): void
     {
-        if (($shipment['manual_override'] ?? '') === 'yes') {
+        if (self::keepsOverride($shipment)) {
             return;
         }
         $this->db->delete('dts_shipment_corrective_action_map', $this->db->quoteInto('shipment_map_id = ?', $shipment['map_id']));
