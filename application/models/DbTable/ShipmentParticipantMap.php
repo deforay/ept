@@ -403,6 +403,11 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
         // changing evaluation status 4th character to 0 = no response
         $params['evaluation_status'][3] = 0;
 
+        // The response is gone, so the lab has not responded. Counts and reports read
+        // response_status alone. An app save that deletes and re-sends a response sets
+        // its own status right after this.
+        $params['response_status'] = 'noresponse';
+
         return $this->update($params, ['map_id = ?' => $mapId]);
     }
 

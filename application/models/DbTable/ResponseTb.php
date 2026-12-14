@@ -90,7 +90,9 @@ class Application_Model_DbTable_ResponseTb extends Zend_Db_Table_Abstract
 
         $authNameSpace = new Zend_Session_Namespace('datamanagers');
         $data = [
-            'response_attributes' => '',
+            // A JSON column: MySQL rejects an empty string here, which failed the
+            // whole delete, so it is cleared to NULL.
+            'response_attributes' => null,
             'assay_id' => '',
             'mtb_detected' => '',
             'rif_resistance' => '',
