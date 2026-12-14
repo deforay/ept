@@ -1272,7 +1272,7 @@ $schemeRows = $this->schemeEngagement;
 								</span>
 							</div>
 							<div class="round-card-score">
-								<span class="score-value"><?php echo $this->escape($card['averageScore']); ?></span>
+								<span class="score-value"><?php echo $card['averageScore'] === null ? '&ndash;' : $this->escape((string) $card['averageScore']); ?></span>
 								<?php if ($card['scoreDelta'] !== null): ?>
 									<span
 										class="score-delta <?php echo $card['scoreDelta'] > 0 ? 'trend-up' : ($card['scoreDelta'] < 0 ? 'trend-down' : ''); ?>">

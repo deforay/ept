@@ -18,11 +18,13 @@
  *   Confirmed:
  *     shipment_participant_map.response_status is a STRING enum:
  *       'responded' | 'noresponse' | 'late' | 'nottested'
- *     "Took part / responded" = response_status != 'noresponse' (late and
- *     nottested both count as having responded — the round table's numbers
- *     only reconcile if responded + outstanding = total, which requires
- *     late/nottested to be a subset of responded, not separate from it).
- *     "Outstanding" = response_status = 'noresponse'.
+ *     "Took part / responded" = a submitted response, as
+ *     Application_Service_Evaluation::sqlResponseSubmitted() defines it: not
+ *     'noresponse', not blank and not a saved 'draft' (late and nottested both
+ *     count as having responded — the round table's numbers only reconcile if
+ *     responded + outstanding = total, which requires late/nottested to be a
+ *     subset of responded, not separate from it).
+ *     "Outstanding" = everything else, saved drafts included.
  *     "Late" = response_status = 'late'. "Unable to test" = response_status
  *     = 'nottested'. This replaced an earlier guess at separate
  *     is_response_late / is_pt_test_not_performed boolean columns, which
@@ -137,7 +139,7 @@ class Application_Service_Dashboard
      */
     public function getOpenRoundsStatus()
     {
-        $sql = "
+        $sql = '
             SELECT
                 s.shipment_id,
                 s.shipment_code,
@@ -149,7 +151,7 @@ class Application_Service_Dashboard
                 s.evaluated_at,
                 s.reports_generated_at,
                 COUNT(sp.participant_id) AS total,
-                SUM(sp.response_status IS NOT NULL AND sp.response_status NOT IN ('', 'noresponse')) AS responded,
+                SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ") AS responded,
                 SUM(sp.response_status = 'late') AS late,
                 SUM(sp.response_status = 'nottested') AS unable_to_test,
                 SUM(sp.final_result IN (1, 2, 3, 4)) AS evaluated,
@@ -417,11 +419,10 @@ class Application_Service_Dashboard
     public function getOutstandingLabs()
     {
         $row = $this->db->fetchRow(
-            "SELECT
+            'SELECT
                 COUNT(DISTINCT sp.participant_id) AS total,
                 COUNT(DISTINCT CASE
-                    WHEN sp.response_status IS NULL
-                      OR sp.response_status IN ('', 'noresponse')
+                    WHEN NOT ' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . "
                     THEN sp.participant_id END) AS outstanding
              FROM shipment_participant_map sp
              JOIN shipment s ON s.shipment_id = sp.shipment_id
@@ -493,8 +494,7 @@ class Application_Service_Dashboard
                JOIN participant p ON p.participant_id = sp.participant_id AND p.status = 'active'
                JOIN scheme_list sl ON sl.scheme_id = s.scheme_type AND sl.status = 'active'
               WHERE s.shipment_date >= DATE_SUB(CURDATE(), INTERVAL {$window} MONTH)
-                AND sp.response_status IS NOT NULL
-                AND sp.response_status NOT IN ('', 'noresponse')"
+                AND " . Application_Service_Evaluation::sqlResponseSubmitted('sp')
         );
 
         // Clamped so a lab that responded under a scheme it has since left can
@@ -561,8 +561,7 @@ class Application_Service_Dashboard
                 UNION ALL
                 SELECT s.scheme_type AS scheme_id, sp.participant_id,
                        CASE WHEN s.shipment_date >= DATE_SUB(CURDATE(), INTERVAL {$window} MONTH)
-                             AND sp.response_status IS NOT NULL
-                             AND sp.response_status NOT IN ('', 'noresponse')
+                             AND " . Application_Service_Evaluation::sqlResponseSubmitted('sp') . "
                             THEN 1 ELSE 0 END AS responded
                   FROM shipment_participant_map sp
                   JOIN shipment s ON s.shipment_id = sp.shipment_id AND s.cancelled_at IS NULL
@@ -636,20 +635,25 @@ class Application_Service_Dashboard
             // three side by side against `enrolled`, so counting a lab as
             // both "took part" and "unable to test" would read as an error.
             // Blank/NULL response_status is treated as no-response, matching
-            // the column's 'noresponse' default.
+            // the column's 'noresponse' default, and so is a saved draft: it
+            // was never submitted.
+            $submitted = Application_Service_Evaluation::sqlResponseSubmitted('shipment_participant_map');
+            $tookPartSql = "($submitted AND response_status <> 'nottested')";
             $participantStats = $this->db->fetchRow(
                 "SELECT
                     COUNT(*) AS in_shipment,
-                    SUM(response_status IS NOT NULL AND response_status NOT IN ('', 'noresponse', 'nottested')) AS took_part,
-                    SUM(response_status IS NULL OR response_status IN ('', 'noresponse')) AS no_response,
+                    SUM($tookPartSql) AS took_part,
+                    SUM(NOT $submitted) AS no_response,
                     SUM(response_status = 'nottested') AS unable_to_test,
                     SUM(final_result = 1) AS pass,
                     SUM(final_result = 2) AS fail,
                     SUM(final_result = 3) AS excluded,
                     SUM(final_result = 4) AS not_evaluated,
                     SUM(final_result IS NULL OR final_result NOT IN (1, 2, 3, 4)) AS unrecorded,
-                    SUM(individual_report_downloaded_on IS NOT NULL
-                        OR JSON_LENGTH(report_download_metadata) > 0) AS report_opened
+                    -- Counted among the labs that took part, the figure the
+                    -- card prints it against.
+                    SUM($tookPartSql AND (individual_report_downloaded_on IS NOT NULL
+                        OR JSON_LENGTH(report_download_metadata) > 0)) AS report_opened
                  FROM shipment_participant_map
                  WHERE shipment_id = ?",
                 [$shipmentId]
@@ -657,7 +661,7 @@ class Application_Service_Dashboard
 
             // Previous finalized round for this scheme, for the score trend.
             $previousShipment = $this->db->fetchRow(
-                "SELECT shipment_id, shipment_code, average_score
+                "SELECT shipment_id, shipment_code
                  FROM shipment
                  WHERE scheme_type = ? AND status = 'finalized' AND cancelled_at IS NULL
                    AND finalized_at < ?
@@ -669,10 +673,17 @@ class Application_Service_Dashboard
             // Both stay null when there is no earlier round to compare
             // against — "no previous round" and "genuinely zero" have to be
             // distinguishable on the card, and a plain 0 conflates them.
+            // Worked out from the labs' own scores: shipment.average_score is
+            // only stored by some schemes' evaluations (TB, VL and EID leave
+            // it at 0), so reading it showed 0 on those cards.
+            $averageScore = $this->getAverageScore($shipmentId);
             $scoreDelta = null;
             $repeatFailerCount = null;
             if ($previousShipment) {
-                $scoreDelta = round($shipment['average_score'] - $previousShipment['average_score'], 1);
+                $previousAverage = $this->getAverageScore($previousShipment['shipment_id']);
+                if ($averageScore !== null && $previousAverage !== null) {
+                    $scoreDelta = round($averageScore - $previousAverage, 1);
+                }
 
                 // Repeat failers: failed this round AND failed the round before.
                 $repeatFailerCount = (int) $this->db->fetchOne(
@@ -710,9 +721,8 @@ class Application_Service_Dashboard
                         FROM shipment_participant_map
                         WHERE shipment_id IN ($placeholders)
                         GROUP BY participant_id
-                        HAVING SUM(response_status IS NOT NULL
-                                   AND response_status NOT IN ('', 'noresponse')) = 0
-                     ) t",
+                        HAVING SUM(" . Application_Service_Evaluation::sqlResponseSubmitted('shipment_participant_map') . ') = 0
+                     ) t',
                     $windowShipmentIds
                 );
             }
@@ -741,7 +751,7 @@ class Application_Service_Dashboard
                 // the results line quietly drops them and stops reconciling
                 // with "took part".
                 'unrecorded' => (int) $participantStats['unrecorded'],
-                'averageScore' => $shipment['average_score'],
+                'averageScore' => $averageScore,
                 'scoreDelta' => $scoreDelta,
                 'previousRoundCode' => $previousShipment ? strtoupper($previousShipment['shipment_code']) : null,
                 'repeatFailerCount' => $repeatFailerCount,
@@ -752,6 +762,24 @@ class Application_Service_Dashboard
         }
 
         return $cards;
+    }
+
+    /**
+     * Average total score (shipment + documentation) of the labs a round
+     * evaluated as Pass or Fail, to one decimal. Null when none were.
+     *
+     * @param int $shipmentId
+     * @return float|null
+     */
+    private function getAverageScore($shipmentId)
+    {
+        $average = $this->db->fetchOne(
+            'SELECT AVG(IFNULL(shipment_score, 0) + IFNULL(documentation_score, 0))
+             FROM shipment_participant_map
+             WHERE shipment_id = ? AND final_result IN (1, 2)',
+            [$shipmentId]
+        );
+        return $average === null ? null : round((float) $average, 1);
     }
 
     /**
@@ -1018,10 +1046,9 @@ class Application_Service_Dashboard
                 // dashboard's "N of M" responded figure — so late and
                 // unable-to-test labs are in here too, as they are there.
                 $ids = $this->db->fetchCol(
-                    "SELECT participant_id FROM shipment_participant_map
+                    'SELECT participant_id FROM shipment_participant_map
                     WHERE shipment_id = ?
-                      AND response_status IS NOT NULL
-                      AND response_status NOT IN ('', 'noresponse')",
+                      AND ' . Application_Service_Evaluation::sqlResponseSubmitted('shipment_participant_map'),
                     [$shipmentId]
                 );
                 $context = Pt_Commons_TranslateUtility::safeTranslate('Submitted a response for this round');
@@ -1093,8 +1120,7 @@ class Application_Service_Dashboard
                         FROM shipment_participant_map
                         WHERE shipment_id IN ($placeholders)
                         GROUP BY participant_id
-                        HAVING SUM(response_status IS NOT NULL
-                                   AND response_status NOT IN ('', 'noresponse')) = 0",
+                        HAVING SUM(" . Application_Service_Evaluation::sqlResponseSubmitted('shipment_participant_map') . ') = 0',
                         $windowShipmentIds
                     );
                 }
@@ -1107,9 +1133,9 @@ class Application_Service_Dashboard
             case 'outstanding':
             default:
                 $ids = $this->db->fetchCol(
-                    "SELECT participant_id FROM shipment_participant_map
+                    'SELECT participant_id FROM shipment_participant_map
                     WHERE shipment_id = ?
-                      AND (response_status IS NULL OR response_status IN ('', 'noresponse'))",
+                      AND NOT ' . Application_Service_Evaluation::sqlResponseSubmitted('shipment_participant_map'),
                     [$shipmentId]
                 );
                 // Each literal is its own direct argument: xgettext only
