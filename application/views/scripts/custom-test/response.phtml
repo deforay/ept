@@ -641,7 +641,7 @@ if ($inConfirmStep) {
 				        'evalComments' => $this->evaluateData['evalComments'] ?? [],
 				    ]);
 				}
-				if (($this->isEditable) && !$viewOnly) { ?>
+				if (($this->isEditable || $adminAccess) && !$viewOnly) { ?>
 					<div id="respond" style="margin: 0px auto 0px auto; text-align: center;">
 						<p>
 							<?php $submitText = "Submit";
