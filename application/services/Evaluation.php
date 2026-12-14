@@ -4598,15 +4598,20 @@ class Application_Service_Evaluation
      * audit log. Overrides saved before the audit log recorded changes have no such
      * entry. They fall back to the response's last admin edit.
      *
-     * @return list<array{mapId: int, labName: string, labCode: string, finalResult: int, shipmentScore: string, savedOn: string}>
+     * excludedAs is 'nottested', 'noresponse' or 'late' when evaluation excludes the lab
+     * whatever its override. 'noresponse' covers a draft, and a blank response status
+     * except in DTS, which scores such a response. Otherwise it is ''.
+     *
+     * @return list<array{mapId: int, labName: string, labCode: string, finalResult: int, shipmentScore: string, savedOn: string, excludedAs: string}>
      */
     public function manualOverridesForReview(int $shipmentId): array
     {
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
         $rows = $db->fetchAll(
             $db->select()
-                ->from(['sp' => 'shipment_participant_map'], ['sp.map_id', 'sp.final_result', 'sp.shipment_score', 'sp.documentation_score', 'sp.updated_on_admin'])
+                ->from(['sp' => 'shipment_participant_map'], ['sp.map_id', 'sp.final_result', 'sp.shipment_score', 'sp.documentation_score', 'sp.updated_on_admin', 'sp.shipment_test_report_date', 'sp.is_pt_test_not_performed', 'sp.response_status'])
                 ->join(['p' => 'participant'], 'p.participant_id = sp.participant_id', ['p.unique_identifier', 'p.lab_name', 'p.first_name', 'p.last_name'])
+                ->join(['s' => 'shipment'], 's.shipment_id = sp.shipment_id', ['s.response_deadline', 's.response_switch', 's.scheme_type'])
                 ->where('sp.shipment_id = ?', $shipmentId)
                 ->where("sp.manual_override = 'yes'")
                 ->order('p.unique_identifier')
@@ -4623,6 +4628,14 @@ class Application_Service_Evaluation
                 $name = trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? ''));
             }
             $score = (float) ($row['shipment_score'] ?? 0) + (float) ($row['documentation_score'] ?? 0);
+            $excludedAs = '';
+            if (strtolower(trim((string) ($row['is_pt_test_not_performed'] ?? ''))) === 'yes') {
+                $excludedAs = 'nottested';
+            } elseif (in_array(strtolower(trim((string) ($row['response_status'] ?? ''))), $row['scheme_type'] === 'dts' ? ['noresponse', 'draft'] : ['', 'noresponse', 'draft'], true)) {
+                $excludedAs = 'noresponse';
+            } elseif (self::isLateResponse($row)) {
+                $excludedAs = 'late';
+            }
             $out[] = [
                 'mapId' => (int) $row['map_id'],
                 'labName' => $name,
@@ -4630,6 +4643,7 @@ class Application_Service_Evaluation
                 'finalResult' => (int) $row['final_result'],
                 'shipmentScore' => rtrim(rtrim(number_format($score, 2, '.', ''), '0'), '.'),
                 'savedOn' => (string) ($savedOn[(string) $row['unique_identifier']] ?? $row['updated_on_admin'] ?? ''),
+                'excludedAs' => $excludedAs,
             ];
         }
         return $out;

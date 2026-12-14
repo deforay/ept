@@ -29539,6 +29539,15 @@ msgstr "Conserver ces remplacements manuels"
 msgid "Keep all overrides"
 msgstr "Conserver tous les remplacements manuels"
 
+msgid "Late response: evaluation excludes this lab whatever the override. Extend the deadline and untick this lab to count it."
+msgstr "Réponse tardive : l'évaluation exclut ce laboratoire quel que soit le remplacement. Prolongez la date limite et décochez ce laboratoire pour le compter."
+
+msgid "Not tested: evaluation excludes this lab whatever the override."
+msgstr "Non testé : l'évaluation exclut ce laboratoire quel que soit le remplacement."
+
+msgid "No response: evaluation excludes this lab whatever the override."
+msgstr "Aucune réponse : l'évaluation exclut ce laboratoire quel que soit le remplacement."
+
 msgid "Lab"
 msgstr "Laboratoire"
 

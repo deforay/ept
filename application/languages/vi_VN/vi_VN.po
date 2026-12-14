@@ -29231,6 +29231,15 @@ msgstr "Giữ các kết quả ghi đè thủ công này"
 msgid "Keep all overrides"
 msgstr "Giữ tất cả kết quả ghi đè thủ công"
 
+msgid "Late response: evaluation excludes this lab whatever the override. Extend the deadline and untick this lab to count it."
+msgstr "Phản hồi muộn: đánh giá loại trừ phòng xét nghiệm này dù có ghi đè thủ công. Hãy gia hạn hạn chót và bỏ chọn phòng này để tính phòng này."
+
+msgid "Not tested: evaluation excludes this lab whatever the override."
+msgstr "Chưa xét nghiệm: đánh giá loại trừ phòng xét nghiệm này dù có ghi đè thủ công."
+
+msgid "No response: evaluation excludes this lab whatever the override."
+msgstr "Không phản hồi: đánh giá loại trừ phòng xét nghiệm này dù có ghi đè thủ công."
+
 msgid "Lab"
 msgstr "Phòng xét nghiệm"
 

@@ -274,6 +274,190 @@ scenario('vl-keep-excluded', function (string $s) use ($vl, $excluded) {
     check($s, (int) $ex['final_result'] === 3 && $ex['is_excluded'] === 'yes', 'VL lab overridden to Excluded stays excluded');
 });
 
+/** The Re-Evaluate dialog's row for one lab. */
+function reviewRow(int $shipmentId, int $mapId): array
+{
+    foreach ((new Application_Service_Evaluation())->manualOverridesForReview($shipmentId) as $r) {
+        if ($r['mapId'] === $mapId) {
+            return $r;
+        }
+    }
+    return [];
+}
+
+scenario('dts-keep-over-data-exclusion', function (string $s) use ($dts) {
+    global $db;
+    $rows = baseline($dts);
+    [$keptLab, $plainLab] = scoredLabs($rows, 1);
+    $saved = [];
+    foreach ([$keptLab, $plainLab] as $lab) {
+        $saved[$lab] = $db->fetchPairs($db->select()->from('response_result_dts', ['sample_id', 'exp_date_1'])->where('shipment_map_id = ?', $lab));
+    }
+    $db->update('response_result_dts', ['exp_date_1' => null], ['shipment_map_id IN (?)' => [$keptLab, $plainLab]]);
+    try {
+        $findings = json_encode([['warning' => 'Expiry date left off the form by mistake', 'correctiveAction' => '']]);
+        // A score unlike the other labs', so the average moves if the lab is left out.
+        override($keptLab, ['final_result' => 1, 'shipment_score' => 37, 'documentation_score' => 3, 'is_excluded' => 'no', 'failure_reason' => $findings]);
+        check($s, reviewRow($dts, $keptLab)['excludedAs'] === '', 'the dialog gives no exclusion note for an on-time response');
+        evaluate($dts);
+        $plain = row($plainLab);
+        check($s, (int) $plain['final_result'] === 3 && $plain['is_excluded'] === 'yes', 'without an override, a missing kit expiry date excludes the lab');
+        $kept = row($keptLab);
+        check($s, (int) $kept['final_result'] === 1 && $kept['is_excluded'] === 'no', 'a kept Pass override stays Pass despite the missing expiry date');
+        check($s, (float) $kept['shipment_score'] === 37.0 && (float) $kept['documentation_score'] === 3.0, 'its overridden scores stay');
+        check($s, $kept['failure_reason'] === $findings, 'its saved findings stay');
+        $expected = round((float) $db->fetchOne($db->select()
+            ->from('shipment_participant_map', [new Zend_Db_Expr('AVG(IFNULL(shipment_score, 0) + IFNULL(documentation_score, 0))')])
+            ->where('shipment_id = ?', $dts)->where('final_result IN (1, 2)')->where("is_excluded = 'no'")), 2);
+        $average = (float) $db->fetchOne($db->select()->from('shipment', ['average_score'])->where('shipment_id = ?', $dts));
+        check($s, abs($average - $expected) < 0.005, "the shipment average counts the kept override's scores");
+    } finally {
+        foreach ($saved as $lab => $dates) {
+            foreach ($dates as $sampleId => $date) {
+                $db->update('response_result_dts', ['exp_date_1' => $date], ['shipment_map_id = ?' => $lab, 'sample_id = ?' => $sampleId]);
+            }
+        }
+    }
+});
+
+scenario('dts-excluded-override-leaves-average', function (string $s) use ($dts) {
+    global $db;
+    $rows = baseline($dts);
+    [$excludedLab, $notEvaluatedLab] = scoredLabs($rows, 1);
+    override($excludedLab, ['final_result' => 3, 'shipment_score' => 0, 'documentation_score' => 0, 'is_excluded' => 'yes']);
+    override($notEvaluatedLab, ['final_result' => 4, 'shipment_score' => 0, 'documentation_score' => 0, 'is_excluded' => 'no']);
+    evaluate($dts);
+    check($s, (int) row($excludedLab)['final_result'] === 3 && (int) row($notEvaluatedLab)['final_result'] === 4, 'the Excluded and Not Evaluated overrides stay');
+    $scored = $db->fetchRow($db->select()
+        ->from('shipment_participant_map', ['n' => new Zend_Db_Expr('COUNT(*)'), 'avg' => new Zend_Db_Expr('AVG(IFNULL(shipment_score, 0) + IFNULL(documentation_score, 0))')])
+        ->where('shipment_id = ?', $dts)->where('final_result IN (1, 2)')->where("is_excluded = 'no'"));
+    $average = (float) $db->fetchOne($db->select()->from('shipment', ['average_score'])->where('shipment_id = ?', $dts));
+    // Counting either lab with its evaluated 100 would raise the average above the scored labs' own.
+    check($s, (float) $scored['avg'] < 99.0 && abs($average - round((float) $scored['avg'], 2)) < 0.005, 'the shipment average leaves out labs overridden to Excluded or Not Evaluated');
+});
+
+scenario('dts-late-override-excluded', function (string $s) use ($dts) {
+    global $db;
+    $rows = baseline($dts);
+    [$lab] = scoredLabs($rows, 1);
+    $before = row($lab);
+    $deadline = (string) $db->fetchOne($db->select()->from('shipment', ['response_deadline'])->where('shipment_id = ?', $dts));
+    $db->update('shipment_participant_map', ['shipment_test_report_date' => date('Y-m-d H:i:s', strtotime($deadline) + 86400)], ['map_id = ?' => $lab]);
+    try {
+        override($lab, ['final_result' => 1, 'shipment_score' => 100]);
+        check($s, reviewRow($dts, $lab)['excludedAs'] === 'late', 'the dialog notes that the late lab is excluded whatever the override');
+        evaluate($dts);
+        $late = row($lab);
+        check($s, (int) $late['final_result'] === 3 && $late['is_excluded'] === 'yes', 'a late response stays excluded despite its override');
+        // The dialog's advice: extend the deadline and untick the lab.
+        $db->update('shipment', ['response_deadline' => date('Y-m-d', strtotime($deadline) + 3 * 86400)], ['shipment_id = ?' => $dts]);
+        evaluate($dts, [$lab]);
+        $counted = row($lab);
+        check($s, in_array((int) $counted['final_result'], [1, 2], true) && $counted['is_excluded'] === 'no', 'after the deadline is extended and the lab unticked, its response is scored');
+    } finally {
+        $db->update('shipment', ['response_deadline' => $deadline], ['shipment_id = ?' => $dts]);
+        $db->update('shipment_participant_map', [
+            'shipment_test_report_date' => $before['shipment_test_report_date'],
+            'response_status' => $before['response_status'],
+            'is_response_late' => $before['is_response_late'],
+        ], ['map_id = ?' => $lab]);
+    }
+});
+
+scenario('dts-nottested-override-excluded', function (string $s) use ($dts) {
+    global $db;
+    $rows = baseline($dts);
+    [$lab] = scoredLabs($rows, 1);
+    $before = row($lab);
+    $db->update('shipment_participant_map', ['is_pt_test_not_performed' => 'yes'], ['map_id = ?' => $lab]);
+    try {
+        override($lab, ['final_result' => 1, 'shipment_score' => 100, 'is_excluded' => 'no']);
+        check($s, reviewRow($dts, $lab)['excludedAs'] === 'nottested', 'the dialog notes that the not-tested lab is excluded whatever the override');
+        evaluate($dts);
+        $notTested = row($lab);
+        check($s, (int) $notTested['final_result'] === 3 && $notTested['is_excluded'] === 'yes', 'a not-tested response cannot be overridden to Pass');
+        check($s, (float) $notTested['shipment_score'] === 0.0, 'its score is 0');
+    } finally {
+        $db->update('shipment_participant_map', [
+            'is_pt_test_not_performed' => $before['is_pt_test_not_performed'],
+        ], ['map_id = ?' => $lab]);
+    }
+});
+
+scenario('dts-noresponse-override-excluded', function (string $s) use ($dts) {
+    global $db;
+    $rows = baseline($dts);
+    [$lab] = scoredLabs($rows, 1);
+    $before = row($lab);
+    $db->update('shipment_participant_map', ['response_status' => 'noresponse'], ['map_id = ?' => $lab]);
+    try {
+        override($lab, ['final_result' => 1, 'shipment_score' => 100, 'is_excluded' => 'no']);
+        check($s, reviewRow($dts, $lab)['excludedAs'] === 'noresponse', 'the dialog notes that the lab with no response is excluded whatever the override');
+        evaluate($dts);
+        $noResponse = row($lab);
+        check($s, (int) $noResponse['final_result'] === 3 && $noResponse['is_excluded'] === 'yes', 'a lab with no response cannot be overridden to Pass');
+        check($s, (float) $noResponse['shipment_score'] === 0.0, 'its score is 0');
+    } finally {
+        $db->update('shipment_participant_map', [
+            'response_status' => $before['response_status'],
+        ], ['map_id = ?' => $lab]);
+    }
+});
+
+scenario('dts-cleared-noresponse-excluded', function (string $s) use ($dts) {
+    global $db;
+    $rows = baseline($dts);
+    [$lab] = scoredLabs($rows, 1);
+    $before = row($lab);
+    $db->update('shipment_participant_map', ['response_status' => 'noresponse'], ['map_id = ?' => $lab]);
+    try {
+        override($lab, ['final_result' => 1, 'shipment_score' => 100, 'is_excluded' => 'no']);
+        evaluate($dts, [$lab]);
+        $cleared = row($lab);
+        check($s, $cleared['manual_override'] !== 'yes', 'the job clears the override');
+        check($s, (int) $cleared['final_result'] === 3 && $cleared['is_excluded'] === 'yes' && (float) $cleared['shipment_score'] === 0.0, 'a lab with no response keeps no Pass once its override is cleared');
+    } finally {
+        $db->update('shipment_participant_map', ['response_status' => $before['response_status']], ['map_id = ?' => $lab]);
+    }
+});
+
+scenario('dialog-blank-status-note', function (string $s) use ($dts, $vl) {
+    global $db;
+    // DTS scores a response with a blank status. The other schemes exclude it.
+    foreach ([[$dts, '', 'DTS gives no exclusion note for a blank response status'], [$vl, 'noresponse', 'VL notes that a blank response status is excluded whatever the override']] as [$shipmentId, $expected, $label]) {
+        $lab = (int) $db->fetchOne($db->select()->from('shipment_participant_map', ['map_id'])
+            ->where('shipment_id = ?', $shipmentId)->where("response_status = 'responded'")->where("IFNULL(is_pt_test_not_performed, 'no') <> 'yes'")->limit(1));
+        $before = row($lab);
+        $db->update('shipment_participant_map', ['response_status' => null, 'manual_override' => 'yes'], ['map_id = ?' => $lab]);
+        try {
+            check($s, reviewRow($shipmentId, $lab)['excludedAs'] === $expected, $label);
+        } finally {
+            $db->update('shipment_participant_map', ['response_status' => $before['response_status'], 'manual_override' => $before['manual_override']], ['map_id = ?' => $lab]);
+        }
+    }
+});
+
+scenario('dts-draft-not-evaluated', function (string $s) use ($dts) {
+    global $db;
+    $rows = baseline($dts);
+    [$plainLab, $overriddenLab] = scoredLabs($rows, 1);
+    $before = [$plainLab => row($plainLab), $overriddenLab => row($overriddenLab)];
+    $db->update('shipment_participant_map', ['response_status' => 'draft'], ['map_id IN (?)' => [$plainLab, $overriddenLab]]);
+    try {
+        override($overriddenLab, ['final_result' => 1, 'shipment_score' => 100, 'is_excluded' => 'no']);
+        check($s, reviewRow($dts, $overriddenLab)['excludedAs'] === 'noresponse', 'the dialog notes that the draft is excluded whatever the override');
+        evaluate($dts);
+        foreach ([$plainLab => 'a draft is not scored', $overriddenLab => 'a draft cannot be overridden to Pass'] as $lab => $label) {
+            $draft = row($lab);
+            check($s, (int) $draft['final_result'] === 3 && $draft['is_excluded'] === 'yes' && (float) $draft['shipment_score'] === 0.0, $label);
+        }
+    } finally {
+        foreach ($before as $lab => $row) {
+            $db->update('shipment_participant_map', ['response_status' => $row['response_status']], ['map_id = ?' => $lab]);
+        }
+    }
+});
+
 scenario('refuse-foreign-map-id', function (string $s) use ($dts, $tb) {
     global $db;
     $service = new Application_Service_Evaluation();

@@ -50,7 +50,16 @@ $results = [
 							<input type="checkbox" class="js-keep-override" id="<?= $inputId; ?>"
 								value="<?= (int) $row['mapId']; ?>" checked>
 						</td>
-						<td><label for="<?= $inputId; ?>" style="font-weight:normal;margin:0;"><?= $this->escape($row['labName']); ?></label></td>
+						<td>
+							<label for="<?= $inputId; ?>" style="font-weight:normal;margin:0;"><?= $this->escape($row['labName']); ?></label>
+							<?php if ($row['excludedAs'] === 'late') { ?>
+								<div class="keep-overrides-note"><?= $this->htmlTranslate('Late response: evaluation excludes this lab whatever the override. Extend the deadline and untick this lab to count it.'); ?></div>
+							<?php } elseif ($row['excludedAs'] === 'nottested') { ?>
+								<div class="keep-overrides-note"><?= $this->htmlTranslate('Not tested: evaluation excludes this lab whatever the override.'); ?></div>
+							<?php } elseif ($row['excludedAs'] === 'noresponse') { ?>
+								<div class="keep-overrides-note"><?= $this->htmlTranslate('No response: evaluation excludes this lab whatever the override.'); ?></div>
+							<?php } ?>
+						</td>
 						<td class="keep-overrides-code"><?= $this->escape($row['labCode']); ?></td>
 						<td class="keep-overrides-result"><?= $this->escape($results[$row['finalResult']] ?? $results[4]); ?></td>
 						<td class="keep-overrides-result"><?= $this->escape($row['shipmentScore']); ?></td>

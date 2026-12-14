@@ -178,8 +178,18 @@ final class Application_Model_Dts
         // dump($results[0]['map_id']);
         // dump($results[0]['response_status']);
         // dump(empty($results) || $results[0]['is_pt_test_not_performed'] == 'yes' || $results[0]['response_status'] == 'noresponse');
-        if (empty($results) || $results[0]['is_pt_test_not_performed'] == 'yes' || $results[0]['response_status'] == 'noresponse') {
+        // A draft is not a submitted response, so evaluation does not score it.
+        $isDraft = !empty($results) && $results[0]['response_status'] == 'draft';
+        if (empty($results) || $results[0]['is_pt_test_not_performed'] == 'yes' || $results[0]['response_status'] == 'noresponse' || $isDraft) {
             $shipment['is_excluded'] = 'yes';
+            // A lab that did not test or did not respond has no result to pass. It is
+            // excluded, as in every scheme, whatever its manual override, and keeps no
+            // result from an earlier evaluation.
+            $this->db->update(
+                'shipment_participant_map',
+                ['final_result' => 3, 'shipment_score' => 0, 'documentation_score' => 0, 'is_excluded' => 'yes', 'is_followup' => 'yes'],
+                $this->db->quoteInto('map_id = ?', $shipment['map_id'])
+            );
             return [
                 'shouldSkip' => true,
                 'shipmentResultEntry' => $shipment,
@@ -1080,7 +1090,47 @@ final class Application_Model_Dts
 
         $shipmentResultEntry['max_score'] = $maxScore;
         $shipmentResultEntry['final_result'] = $finalResult;
-        if ($shipment['is_excluded'] == 'yes' || $shipment['is_pt_test_not_performed'] == 'yes') {
+        // A kept manual override keeps the admin's result over the exclusions evaluation
+        // found in the response: a missing kit expiry date, kit name or lot number, an
+        // unreported sample, or no algorithm. A late response stays excluded, as in every
+        // scheme. Not-tested responses never get here.
+        $keepOverride = ($shipment['manual_override'] ?? '') === 'yes'
+            && $shipment['is_response_late'] !== 'yes'
+            && ($shipment['is_pt_test_not_performed'] ?? '') !== 'yes';
+        if ($keepOverride) {
+            // It keeps the admin's scores, final result and exclusion. It leaves the
+            // stored failure_reason and corrective actions as they are, so the findings
+            // the admin kept ticked stay, with their reason codes.
+            $sql = $this->db->select()->from('shipment_participant_map')->where('map_id = ?', $shipment['map_id']);
+            $shipmentOverall = $this->db->fetchRow($sql);
+            if (!empty($shipmentOverall)) {
+                if (!isset($shipmentOverall['final_result']) || $shipmentOverall['final_result'] == '') {
+                    $shipmentOverall['final_result'] = 2;
+                }
+                $shipment['is_excluded'] = $shipmentOverall['is_excluded'];
+                $shipment['is_followup'] = $shipmentOverall['is_followup'];
+                $shipmentResultEntry['shipment_score'] = $shipmentOverall['shipment_score'];
+                $shipmentResultEntry['documentation_score'] = $shipmentOverall['documentation_score'];
+                $shipmentResultEntry['final_result'] = $shipmentOverall['final_result'];
+                $shipmentResultEntry['display_result'] = $finalResultArray[$shipmentOverall['final_result']] ?? '';
+                $shipmentResultEntry['failure_reason'] = $shipmentOverall['failure_reason'];
+                // The shipment average counts the lab with the scores the admin saved.
+                // A saved Excluded or Not Evaluated result leaves it out.
+                unset($scoreHolderEntry[$shipment['map_id']]);
+                if (in_array((int) $shipmentOverall['final_result'], [1, 2], true) && $shipmentOverall['is_excluded'] !== 'yes') {
+                    $scoreHolderEntry[$shipment['map_id']] = (float) $shipmentOverall['shipment_score'] + (float) $shipmentOverall['documentation_score'];
+                }
+                $this->db->update(
+                    'shipment_participant_map',
+                    [
+                        'shipment_score' => $shipmentOverall['shipment_score'],
+                        'documentation_score' => $shipmentOverall['documentation_score'],
+                        'final_result' => $shipmentOverall['final_result'],
+                    ],
+                    $mapWhere
+                );
+            }
+        } elseif ($shipment['is_excluded'] == 'yes' || $shipment['is_pt_test_not_performed'] == 'yes') {
             // let us update the total score in DB
             $excludedUpdateData = [
                 'shipment_score' => 0,
@@ -1100,56 +1150,24 @@ final class Application_Model_Dts
                 $mapWhere
             );
         } else {
-            /* Manual result override changes */
-            // A manual override keeps the admin's scores and final result. It leaves the
-            // stored failure_reason and corrective actions as they are, so the findings
-            // the admin kept ticked stay, with their reason codes.
-            if (isset($shipment['manual_override']) && $shipment['manual_override'] == 'yes') {
-                $sql = $this->db->select()->from('shipment_participant_map')->where('map_id = ?', $shipment['map_id']);
-                $shipmentOverall = $this->db->fetchRow($sql);
-                if (!empty($shipmentOverall)) {
-                    $shipmentResultEntry['shipment_score'] = $shipmentOverall['shipment_score'];
-                    $shipmentResultEntry['documentation_score'] = $shipmentOverall['documentation_score'];
-                    if (!isset($shipmentOverall['final_result']) || $shipmentOverall['final_result'] == '') {
-                        $shipmentOverall['final_result'] = 2;
-                    }
-
-                    $shipmentResultEntry['display_result'] = $finalResultArray[$shipmentOverall['final_result']];
-                    $overrideUpdateData = [
-                        'shipment_score' => $shipmentOverall['shipment_score'],
-                        'documentation_score' => $shipmentOverall['documentation_score'],
-                        'final_result' => $shipmentOverall['final_result'],
-                    ];
-                    if ($shipment['is_response_late'] == 'yes') {
-                        $overrideUpdateData['response_status'] = 'late';
-                    }
-                    $this->db->update(
-                        'shipment_participant_map',
-                        $overrideUpdateData,
-                        $mapWhere
-                    );
-                }
-            } else {
-
-                // let us update the total score in DB
-                $normalUpdateData = [
-                    'shipment_score' => $responseScore,
-                    'documentation_score' => $documentationScore,
-                    'final_result' => $finalResult,
-                    'is_followup' => $shipment['is_followup'],
-                    'is_excluded' => $shipment['is_excluded'],
-                    'failure_reason' => JsonUtility::encodeUtf8Json($failureReason),
-                    'is_response_late' => $shipment['is_response_late'],
-                ];
-                if ($shipment['is_response_late'] == 'yes') {
-                    $normalUpdateData['response_status'] = 'late';
-                }
-                $this->db->update(
-                    'shipment_participant_map',
-                    $normalUpdateData,
-                    $mapWhere
-                );
+            // let us update the total score in DB
+            $normalUpdateData = [
+                'shipment_score' => $responseScore,
+                'documentation_score' => $documentationScore,
+                'final_result' => $finalResult,
+                'is_followup' => $shipment['is_followup'],
+                'is_excluded' => $shipment['is_excluded'],
+                'failure_reason' => JsonUtility::encodeUtf8Json($failureReason),
+                'is_response_late' => $shipment['is_response_late'],
+            ];
+            if ($shipment['is_response_late'] == 'yes') {
+                $normalUpdateData['response_status'] = 'late';
             }
+            $this->db->update(
+                'shipment_participant_map',
+                $normalUpdateData,
+                $mapWhere
+            );
         }
 
         $this->saveCorrectiveActions($shipment, $correctiveActionList);
