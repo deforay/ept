@@ -313,6 +313,15 @@ class Application_Service_Evaluation
         if (strtolower(trim((string) ($shipment['response_status'] ?? ''))) !== 'late') {
             return;
         }
+        // With no report date and no test date there is no response to restore.
+        // Older evaluations marked labs that never responded as late, and restoring
+        // those would score a lab with no results.
+        if (
+            Pt_Commons_DateUtility::responseInstant($shipment['shipment_test_report_date'] ?? null) === null
+            && Pt_Commons_DateUtility::responseInstant($shipment['shipment_test_date'] ?? null) === null
+        ) {
+            return;
+        }
         // Dates only, not the response switch: the schemes' own late checks ignore the
         // switch, so a response restored on the switch alone would be neither scored
         // nor excluded and would keep its old result.

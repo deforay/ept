@@ -8,14 +8,18 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 class Application_Service_Reports
 {
     /**
-     * SQL: how many labs sent a response that counts for scoring. A response
-     * is what Evaluation::sqlResponseSubmitted() says (late counts, a draft does
-     * not), less the labs that were excluded. The test date is not used: it is
-     * blank for a lab that could not test and for some whole rounds.
+     * SQL: how many labs submitted results that count for scoring: a response
+     * that is responded or late, not excluded, and not from a lab that could not
+     * test. It is the denominator of the pass rate and is the same rule as
+     * valid_responses in Shipments::getShipmentInReports(). A late submission that
+     * is still pending or was rejected does not count. The test date is not used:
+     * it is blank for some whole rounds.
      */
     private static function sqlValidResponses(): string
     {
-        return 'SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . " AND IFNULL(sp.is_excluded, 'no') <> 'yes')";
+        return "SUM(sp.response_status IN ('responded', 'late')"
+            . " AND IFNULL(sp.is_excluded, 'no') <> 'yes'"
+            . " AND IFNULL(sp.is_pt_test_not_performed, 'no') <> 'yes')";
     }
 
     protected $db;

@@ -83,7 +83,8 @@
             "@php tests/not-tested-reason.php",
             "@php tests/override-corrective-actions.php",
             "@php tests/shipment-export-total-score.php",
-            "@php tests/form-field-values.php"
+            "@php tests/form-field-values.php",
+            "@php tests/restore-late-response.php"
         ],
         "qc": [
             "@cs-check",
