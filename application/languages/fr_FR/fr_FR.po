@@ -30676,8 +30676,6 @@ msgstr "Vous n'avez pas accès à ces données."
 #~ msgid "Please select a scheme type"
 #~ msgstr "Veuillez sélectionner un type de programme"
 
-#~ msgid "All Sites' TB Results"
-#~ msgstr "Résultats de tous les sites en matière de tuberculose"
 
 #~ msgid "Select Panel"
 #~ msgstr "Sélectionner le panel"
@@ -32216,3 +32214,6 @@ msgstr "Vous n'avez pas accès à ces données."
 #~ msgstr ""
 #~ "Les rapports de cette expédition sont en cours de génération. Attendez la "
 #~ "fin, puis relancez la génération si vous avez modifié quelque chose."
+
+msgid "All Sites' TB Results"
+msgstr "Résultats de tous les sites en matière de tuberculose"

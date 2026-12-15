@@ -30349,8 +30349,6 @@ msgstr "Bạn không có quyền truy cập dữ liệu này."
 #~ msgid "Please select a scheme type"
 #~ msgstr "Vui lòng chọn loại chương trình"
 
-#~ msgid "All Sites' TB Results"
-#~ msgstr "Kết quả xét nghiệm lao của tất cả các cơ sở"
 
 #~ msgid "Select Panel"
 #~ msgstr "Chọn bộ mẫu"
@@ -31177,3 +31175,6 @@ msgstr "Bạn không có quyền truy cập dữ liệu này."
 #~ msgstr ""
 #~ "Báo cáo của vòng ngoại kiểm này đang được tạo. Hãy đợi đến khi hoàn tất, "
 #~ "rồi tạo lại nếu bạn đã thay đổi điều gì."
+
+msgid "All Sites' TB Results"
+msgstr "Kết quả xét nghiệm lao của tất cả các cơ sở"
