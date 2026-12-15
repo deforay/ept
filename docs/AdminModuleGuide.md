@@ -218,7 +218,7 @@ $adminSession = new Zend_Session_Namespace('administrators');
 ```
 
 **Session lifetime:** The remember-me cookie configuration does not override the
-authenticated web inactivity timeout in `Pt_Plugins_PreSetter`. The timeout is 120 minutes by default. `session.idleMinutes` in `application.ini` sets it, within 10 to 480 minutes.
+authenticated web inactivity timeout in `Pt_Plugins_PreSetter`. The timeout is 480 minutes (8 hours) by default. `session.idleMinutes` in `application.ini` sets it, within 10 to 480 minutes.
 Participant impersonation defaults to a 15-minute idle timeout. See [security controls](security.md).
 
 ### Login Flow

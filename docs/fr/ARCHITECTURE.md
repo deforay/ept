@@ -99,7 +99,7 @@ Authentification par session avec `Zend_Session_Namespace` :
   - Possibilité d'imposer la réinitialisation du mot de passe.
   - Vérification CAPTCHA avant la connexion.
   - Suivi des sessions avec `UserLoginHistory`.
-  - Délai d'inactivité web de 120 minutes par défaut. `session.idleMinutes` dans `application.ini` le définit, entre 10 et 480 minutes. L'usurpation d'identité d'un participant a par défaut un délai d'inactivité de 15 minutes.
+  - Délai d'inactivité web de 480 minutes (8 heures) par défaut. `session.idleMinutes` dans `application.ini` le définit, entre 10 et 480 minutes. L'usurpation d'identité d'un participant a par défaut un délai d'inactivité de 15 minutes.
 
 ### Autorisation {#authorization}
 
