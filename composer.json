@@ -86,7 +86,8 @@
             "@php tests/shipment-export-total-score.php",
             "@php tests/form-field-values.php",
             "@php tests/restore-late-response.php",
-            "@php tests/participation-counts.php"
+            "@php tests/participation-counts.php",
+            "@php tests/report-rate-guards.php"
         ],
         "qc": [
             "@cs-check",

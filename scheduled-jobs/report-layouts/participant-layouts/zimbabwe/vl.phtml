@@ -307,8 +307,7 @@ if (!empty($resultArray['shipment'])) {
                 $pdf->SetLeftMargin(15);
                 $pdf->writeHTML($labRes, true, false, true, false, '');
 
-                $participantPerformance['valid_responses'] = ($participantPerformance['valid_responses'] > 0) ? $participantPerformance['valid_responses'] : 1;
-                $participantPerformance['total_shipped'] = ($participantPerformance['total_shipped'] > 0) ? $participantPerformance['total_shipped'] : 1;
+                // The counts print as they are. A rate with nothing to divide by prints '-'.
                 $labTxt = '<span style="font-weight:bold;font-size:12px;">Summary of Laboratory Scores:</span><br/>
                 <table border="1" style="font-size:12px;width:100%;">
                     <tr>
@@ -319,7 +318,7 @@ if (!empty($resultArray['shipment'])) {
                     <tr>
                         <td style="text-align:center;width:40%;font-weight:normal;">' . round($participantPerformance['total_shipped']) . '</td>
                         <td style="text-align:center;width:40%;font-weight:normal;">' . round($participantPerformance['total_responses']) . '</td>
-                        <td style="text-align:center;width:20%;font-weight:normal;">' . (round($participantPerformance['total_responses'] / $participantPerformance['total_shipped'], 2) * 100) . '%</td>
+                        <td style="text-align:center;width:20%;font-weight:normal;">' . ($participantPerformance['total_shipped'] > 0 ? (round($participantPerformance['total_responses'] / $participantPerformance['total_shipped'], 2) * 100) . '%' : '-') . '</td>
                     </tr>
                     <tr>
                         <td style="background-color:#dbe4ee;text-align:center;font-weight:bold;width:40%;">Total Number of Participants submitted results</td>
@@ -329,7 +328,7 @@ if (!empty($resultArray['shipment'])) {
                     <tr>
                         <td style="text-align:center;width:40%;font-weight:normal;">' . round($participantPerformance['valid_responses']) . '</td>
                         <td style="text-align:center;width:40%;font-weight:normal;">' . round($participantPerformance['number_passed']) . '</td>
-                        <td style="text-align:center;width:20%;font-weight:normal;">' . (round($participantPerformance['number_passed'] / $participantPerformance['valid_responses'], 2) * 100) . '%</td>
+                        <td style="text-align:center;width:20%;font-weight:normal;">' . ($participantPerformance['valid_responses'] > 0 ? (round($participantPerformance['number_passed'] / $participantPerformance['valid_responses'], 2) * 100) . '%' : '-') . '</td>
                     </tr>
                 </table>';
                 $pdf->writeHTML($labTxt, true, false, true, false, '');

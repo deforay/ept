@@ -107,7 +107,7 @@ if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
                 }
             }
         }
-        $scoringPer = round(($overAllMaxScore / $partCount) * 100, 2);
+        $scoringPer = ($partCount > 0 ? round(($overAllMaxScore / $partCount) * 100, 2) : 0);
 
 
         // set font
@@ -162,8 +162,8 @@ if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
 
             $avg = 0;
             foreach ($resultArray['shipment']['correctRes'] as $cKey => $cVal) {
-                $avg += round(($cVal / $partCount) * 100, 2);
-                $overAllCorrectRes .= ' <td style="text-align:center;">' . round(($cVal / $partCount) * 100, 2) . '%</td>';
+                $avg += ($partCount > 0 ? round(($cVal / $partCount) * 100, 2) : 0);
+                $overAllCorrectRes .= ' <td style="text-align:center;">' . ($partCount > 0 ? round(($cVal / $partCount) * 100, 2) . '%' : '-') . '</td>';
             }
             $overAllCorrectRes .= '     <td style="text-align:center;">' . round(($avg / $n), 2) . '%</td>';
             $overAllCorrectRes .= ' </tr>';
