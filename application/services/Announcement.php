@@ -23,7 +23,7 @@ class Application_Service_Announcement
                     // An empty shipment_test_date does not mean "did not take part": it is
                     // cleared on purpose when a lab declares it could not test, and a late or
                     // date-less submission is still a submission. Ask response_status instead.
-                    ->where("IFNULL(sp.response_status, 'noresponse') NOT IN ('responded', 'late', 'nottested')")
+                    ->where('NOT ' . Application_Service_Evaluation::sqlResponseSubmitted('sp'))
                     ->where('sp.participant_id IN (?)', array_map('intval', (array) $params['participants']))
                     ->group('sp.participant_id');
                 $participantEmails = $db->fetchAll($sQuery);

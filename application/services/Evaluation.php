@@ -10,10 +10,10 @@ class Application_Service_Evaluation
      * the date is cleared on purpose for such a declaration, and a submission can carry
      * results with the date left blank.
      */
-    private const SQL_RESPONDED = "(IFNULL(sp.response_status, 'noresponse') IN ('responded', 'late', 'nottested'))";
+    private const SQL_RESPONDED = "(IFNULL(sp.response_status, 'noresponse') NOT IN ('noresponse', 'draft', ''))";
 
     /** The complement of self::SQL_RESPONDED, aggregated. Drafts count as no response. */
-    private const SQL_DID_NOT_RESPOND = "SUM(IFNULL(sp.response_status, 'noresponse') NOT IN ('responded', 'late', 'nottested'))";
+    private const SQL_DID_NOT_RESPOND = "SUM(IFNULL(sp.response_status, 'noresponse') IN ('noresponse', 'draft', ''))";
 
     /**
      * SQL condition: the participant gets an individual report. Report generation and
@@ -48,10 +48,21 @@ class Application_Service_Evaluation
      *
      * It replaces the third character of shipment_participant_map.evaluation_status,
      * which is no longer read. That code counted saved drafts as responses.
+     *
+     * Every participation count uses it, so a lab whose late submission is awaiting
+     * approval or was rejected counts as having responded, never as a non-responder.
+     * Pass an empty alias for a query that does not alias the table.
      */
     public static function sqlResponseSubmitted(string $mapAlias = 'sp'): string
     {
-        return "(IFNULL($mapAlias.response_status, 'noresponse') NOT IN ('noresponse', 'draft', ''))";
+        $column = $mapAlias === '' ? 'response_status' : "$mapAlias.response_status";
+        return "(IFNULL($column, 'noresponse') NOT IN ('noresponse', 'draft', ''))";
+    }
+
+    /** PHP twin of sqlResponseSubmitted(), for one response_status value. */
+    public static function responseSubmitted(?string $responseStatus): bool
+    {
+        return !in_array((string) ($responseStatus ?? 'noresponse'), ['noresponse', 'draft', ''], true);
     }
 
     /**

@@ -131,7 +131,7 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
                 if ($name === '') {
                     $name = trim(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? ''));
                 }
-                $hadResults = in_array($row['response_status'] ?? '', ['responded', 'nottested'], true)
+                $hadResults = Application_Service_Evaluation::responseSubmitted($row['response_status'] ?? null)
                     || !empty($row['shipment_test_report_date']);
                 if ($hadResults) {
                     $withResults++;

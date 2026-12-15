@@ -127,7 +127,7 @@ FROM
             ) AS `Site Name/Location`,
             participant.unique_identifier AS `Participant ID`,
             CASE
-                WHEN shipment_participant_map.response_status = 'late' OR (shipment_participant_map.response_status = 'responded' AND IFNULL(shipment_participant_map.is_response_late, 'no') = 'yes') THEN 'Yes (Late)'
+                WHEN shipment_participant_map.response_status IN ('late', 'late_submitted', 'late_rejected') OR (shipment_participant_map.response_status = 'responded' AND IFNULL(shipment_participant_map.is_response_late, 'no') = 'yes') THEN 'Yes (Late)'
                 WHEN shipment_participant_map.response_status = 'nottested' THEN 'Yes (Not Tested)'
                 WHEN shipment_participant_map.response_status = 'responded' THEN 'Yes'
                 ELSE 'No'
@@ -147,7 +147,7 @@ FROM
             -- Blank for a lab that did not submit: it never answered the question,
             -- so an empty answer must not read as Yes.
             CASE
-                WHEN IFNULL(shipment_participant_map.response_status, 'noresponse') NOT IN ('responded', 'late', 'nottested') THEN NULL
+                WHEN IFNULL(shipment_participant_map.response_status, 'noresponse') NOT IN ('responded', 'late', 'late_submitted', 'late_rejected', 'nottested') THEN NULL
                 WHEN shipment_participant_map.response_status = 'nottested' THEN 'No'
                 WHEN IFNULL(shipment_participant_map.is_pt_test_not_performed, 'no') = 'no' THEN 'Yes'
                 ELSE 'No'
@@ -440,7 +440,7 @@ FROM
             response_result_tb_5.calculated_score AS `5-Score`,
             CONCAT(TRIM(SUM(IFNULL(shipment_participant_map.documentation_score, 0) + IFNULL(shipment_participant_map.shipment_score, 0)))+0, '%')AS `Final score`,
             CASE
-                WHEN IFNULL(shipment_participant_map.response_status, '') NOT IN ('responded', 'late', 'nottested') THEN 'Not Submitted'
+                WHEN IFNULL(shipment_participant_map.response_status, '') NOT IN ('responded', 'late', 'late_submitted', 'late_rejected', 'nottested') THEN 'Not Submitted'
                 WHEN shipment_participant_map.response_status = 'nottested' OR IFNULL(shipment_participant_map.is_pt_test_not_performed, 'no') = 'yes' THEN 'Not Tested'
                 WHEN IFNULL(shipment_participant_map.is_excluded, 'no') = 'yes' OR shipment_participant_map.final_result = 3 THEN 'Excluded'
                 WHEN shipment_participant_map.final_result = 1 THEN 'Satisfactory'

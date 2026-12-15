@@ -820,7 +820,7 @@ class Application_Service_Shipments
                         $db->select()
                             ->from('shipment_participant_map', new Zend_Db_Expr('COUNT(*)'))
                             ->where('shipment_id = ?', $shipmentId)
-                            ->where("response_status IN ('responded', 'nottested', 'late_submitted')")
+                            ->where(Application_Service_Evaluation::sqlResponseSubmitted(''))
                     );
                     if ($responses > 0) {
                         $extra['important'] = true;
@@ -3360,7 +3360,7 @@ class Application_Service_Shipments
                 $db->select()
                     ->from('shipment_participant_map', new Zend_Db_Expr('COUNT(*)'))
                     ->where('shipment_id = ?', $shipmentId)
-                    ->where("response_status IN ('responded', 'nottested', 'late_submitted')")
+                    ->where(Application_Service_Evaluation::sqlResponseSubmitted(''))
             );
             Application_Model_DbTable_AuditLog::record(
                 'Cancelled shipment - ' . $shipment['shipment_code'] . ' (reason: ' . $reason . ')',
@@ -4156,7 +4156,7 @@ class Application_Service_Shipments
                 // They read the same whether the declaration was stored as response_status
                 // 'nottested' or only as is_pt_test_not_performed = 'yes', so rounds evaluated
                 // before and after that storage changed stay comparable.
-                'participated_count' => new Zend_Db_Expr("SUM(sp.response_status IN ('responded', 'late', 'nottested'))"),
+                'participated_count' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
                 'unable_to_test' => new Zend_Db_Expr("SUM(sp.response_status = 'nottested' OR sp.is_pt_test_not_performed = 'yes')"),
                 // The set that actually reached evaluation, and the denominator number_passed
                 // belongs to.
@@ -4338,7 +4338,7 @@ class Application_Service_Shipments
             // results with the date left blank. All three were being chased for not taking
             // part. response_status answers the question directly. Drafts stay on the list --
             // a half-finished response is exactly what a reminder is for.
-            ->where("IFNULL(sp.response_status, 'noresponse') NOT IN ('responded', 'late', 'nottested')")
+            ->where('NOT ' . Application_Service_Evaluation::sqlResponseSubmitted('sp'))
             ->where('sp.shipment_id = ?', $sid)
             ->group('sp.participant_id');
         $participantEmails = $db->fetchAll($sQuery);
@@ -5689,7 +5689,9 @@ class Application_Service_Shipments
      *   - final_result = 3 ("Excluded") likewise covers auto-excluded
      *     non-responders; "excluded" here uses the explicit is_excluded flag.
      *   - response_status is the reliable signal of what the participant did:
-     *     responded / late / nottested / noresponse / draft.
+     *     responded / late / nottested / noresponse / draft, and late_submitted /
+     *     late_rejected for a late submission awaiting approval or rejected. Those
+     *     two came back to us, so they count as responded and tested.
      *
      * The participation funnel is a clean partition:
      *   enrolled  = responded + not_responded
@@ -5722,11 +5724,11 @@ class Application_Service_Shipments
 
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
 
-        $sql = "SELECT
+        $sql = 'SELECT
                 COUNT(*) AS enrolled,
-                SUM(response_status IN ('responded','late','nottested')) AS responded,
+                SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('') . ") AS responded,
                 SUM(response_status = 'nottested' OR is_pt_test_not_performed = 'yes') AS unable_to_test,
-                SUM(response_status IN ('responded','late')
+                SUM(" . Application_Service_Evaluation::sqlResponseSubmitted('') . " AND response_status <> 'nottested'
                     AND (is_pt_test_not_performed IS NULL OR is_pt_test_not_performed <> 'yes')) AS tested,
                 SUM(final_result = 1) AS passed,
                 SUM(final_result = 2 AND response_status IN ('responded','late')) AS failed,
@@ -5739,14 +5741,14 @@ class Application_Service_Shipments
                 -- reported, late). The third is derived rather than flagged, because is_excluded
                 -- is set from many sites across the scheme models and none of them record why.
                 SUM(is_excluded = 'yes'
-                    AND IFNULL(response_status, 'noresponse') NOT IN ('responded','late','nottested')) AS excluded_no_response,
+                    AND NOT " . Application_Service_Evaluation::sqlResponseSubmitted('') . ") AS excluded_no_response,
                 SUM(is_excluded = 'yes'
-                    AND IFNULL(response_status, 'noresponse') IN ('responded','late','nottested')
+                    AND " . Application_Service_Evaluation::sqlResponseSubmitted('') . "
                     AND (response_status = 'nottested' OR is_pt_test_not_performed = 'yes')) AS excluded_unable_to_test,
                 SUM(is_excluded = 'yes'
-                    AND response_status IN ('responded','late')
+                    AND " . Application_Service_Evaluation::sqlResponseSubmitted('') . " AND response_status <> 'nottested'
                     AND (is_pt_test_not_performed IS NULL OR is_pt_test_not_performed <> 'yes')) AS excluded_not_evaluable,
-                SUM(response_status = 'late' OR is_response_late = 'yes') AS late_responses,
+                SUM(response_status IN ('late', 'late_submitted', 'late_rejected') OR is_response_late = 'yes') AS late_responses,
                 SUM(individual_report_downloaded_on IS NOT NULL) AS reports_downloaded
             FROM shipment_participant_map
             WHERE shipment_id = ?";

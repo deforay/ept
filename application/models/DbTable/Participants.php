@@ -2800,7 +2800,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
         $name = self::participantNameExpr('p');
         $responseExpr = "CASE
             WHEN sp.response_status = 'nottested' OR sp.is_pt_test_not_performed = 'yes' THEN 'Could not test'
-            WHEN sp.response_status = 'late' OR (sp.response_status = 'responded' AND sp.is_response_late = 'yes') THEN 'Late'
+            WHEN sp.response_status IN ('late', 'late_submitted', 'late_rejected') OR (sp.response_status = 'responded' AND sp.is_response_late = 'yes') THEN 'Late'
             WHEN sp.response_status = 'responded' THEN 'Responded'
             ELSE 'Not responded' END";
 
@@ -2838,16 +2838,16 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
 
         switch ($parameters['response'] ?? '') {
             case 'responded':
-                $sQuery->where("sp.response_status IN ('responded','late','nottested')");
+                $sQuery->where(Application_Service_Evaluation::sqlResponseSubmitted('sp'));
                 break;
             case 'late':
-                $sQuery->where("sp.response_status = 'late' OR (sp.response_status = 'responded' AND sp.is_response_late = 'yes')");
+                $sQuery->where("sp.response_status IN ('late', 'late_submitted', 'late_rejected') OR (sp.response_status = 'responded' AND sp.is_response_late = 'yes')");
                 break;
             case 'nottested':
                 $sQuery->where("sp.response_status = 'nottested' OR (sp.response_status IN ('responded','late') AND sp.is_pt_test_not_performed = 'yes')");
                 break;
             case 'noresponse':
-                $sQuery->where("IFNULL(sp.response_status, 'noresponse') NOT IN ('responded','late','nottested')");
+                $sQuery->where('NOT ' . Application_Service_Evaluation::sqlResponseSubmitted('sp'));
                 break;
             case 'failed':
                 $sQuery->where("sp.final_result = 2 AND sp.response_status IN ('responded','late')");
