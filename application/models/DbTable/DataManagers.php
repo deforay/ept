@@ -546,9 +546,30 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
                 // One line of quiet buttons. Only View as stays red, because it
                 // leaves the admin UI and is audited.
                 // Edit keeps its own soft amber (is-edit), so it stands apart from the rest
-                $quiet = str_replace('btn btn-warning btn-xs', 'btn btn-default btn-xs is-edit', $recordLine);
-                $quiet = str_replace(['btn-success', 'btn-info'], 'btn-default', $quiet . $credentialLine);
-                $row[] = '<div class="row-action-lines"><div class="row-action-line">' . $quiet . $extraLine . '</div></div>';
+                // Edit stays a button. Map, Password, Email and View as go in a More
+                // menu, so ten rows are not fifty buttons. The menu entries reuse each
+                // link's markup, so their modal handlers still apply.
+                $edit = str_replace('btn btn-warning btn-xs', 'btn btn-default btn-xs is-edit', $recordLine);
+                $menuLinks = [];
+                if (preg_match_all('/<a [^>]*>.*?<\/a>/', $edit . $credentialLine, $m)) {
+                    foreach ($m[0] as $link) {
+                        if (str_contains($link, 'is-edit')) {
+                            continue;
+                        }
+                        $menuLinks[] = '<li>' . preg_replace('/ class="[^"]*"/', '', $link, 1) . '</li>';
+                    }
+                }
+                $edit = preg_match('/<a [^>]*is-edit[^>]*>.*?<\/a>/', $edit, $em) ? $em[0] : '';
+                if ($extraLine !== '') {
+                    // View as leaves the admin UI and is audited: set apart, in red.
+                    $menuLinks[] = '<li class="divider"></li>';
+                    $menuLinks[] = '<li class="is-view-as">' . preg_replace('/ class="[^"]*"/', '', $extraLine, 1) . '</li>';
+                }
+                $more = $menuLinks === [] ? '' : '<div class="dropdown row-more">'
+                    . '<a href="javascript:void(0);" class="btn btn-default btn-xs dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">'
+                    . $translator->_('More') . ' <span class="caret"></span></a>'
+                    . '<ul class="dropdown-menu">' . implode('', $menuLinks) . '</ul></div>';
+                $row[] = '<div class="row-action-lines"><div class="row-action-line">' . $edit . $more . '</div></div>';
                 $output['aaData'][] = $row;
                 continue;
             }

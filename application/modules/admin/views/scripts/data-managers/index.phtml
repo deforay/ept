@@ -404,6 +404,18 @@ if (isset($this->ptcc) && !empty($this->ptcc) && $this->ptcc == 1) {
         });
 
         // Mapped Participants column — expand/collapse child row with on-demand AJAX fetch
+        // The row's More menu opens upward when the card would clip it below.
+        $('#usersTable').on('show.bs.dropdown', '.row-more', function() {
+            var $more = $(this).removeClass('dropup');
+            var $card = $more.closest('.data-list');
+            if (!$card.length) {
+                return;
+            }
+            var menuHeight = $more.find('.dropdown-menu').outerHeight() || 150;
+            var spaceBelow = $card.offset().top + $card.outerHeight() - ($more.offset().top + $more.outerHeight());
+            $more.toggleClass('dropup', spaceBelow < menuHeight + 8);
+        });
+
         $('#usersTable tbody').on('click', 'a.toggle-participant-row', function(e) {
             e.preventDefault();
             var $btn = $(this);

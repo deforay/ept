@@ -10129,3 +10129,55 @@ a.rf-btn.is-cancel:focus {
 	border-color: #e8c3c1;
 	color: #a94442;
 }
+
+/* More menu in a grid row: holds the actions past the row's main one. The
+   action cell is at the card's right edge, so the menu opens to the left. */
+.data-list .row-more {
+	display: inline-block;
+	position: relative;
+}
+
+.data-list .row-more > .dropdown-toggle .caret {
+	border-top-color: currentColor;
+}
+
+.data-list .row-more.dropup > .dropdown-toggle .caret {
+	border-bottom-color: currentColor;
+}
+
+.data-list .row-more .dropdown-menu {
+	left: auto;
+	right: 0;
+	min-width: 160px;
+	text-align: left;
+}
+
+.data-list .row-more .dropdown-menu > li > a {
+	padding: 6px 14px;
+	font-size: 12.5px;
+	color: #2f4f7a;
+	white-space: nowrap;
+}
+
+.data-list .row-more .dropdown-menu > li > a i {
+	width: 16px;
+	margin-right: 4px;
+	color: #6b7d95;
+}
+
+.data-list .row-more .dropdown-menu > li > a:hover,
+.data-list .row-more .dropdown-menu > li > a:focus {
+	background: #eef3f9;
+	color: #1f3a5f;
+}
+
+.data-list .row-more .dropdown-menu > li.is-view-as > a,
+.data-list .row-more .dropdown-menu > li.is-view-as > a i {
+	color: #b52b27;
+}
+
+.data-list .row-more .dropdown-menu > li.is-view-as > a:hover,
+.data-list .row-more .dropdown-menu > li.is-view-as > a:focus {
+	background: #fbe9e8;
+	color: #8f1f1b;
+}
