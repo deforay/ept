@@ -7870,30 +7870,35 @@ td.center {
    same card, toolbar and table treatment the settings pages already use, so a
    page only has to supply the markup structure — not its own styling. */
 .data-list {
-	border: 1px solid #e2e8f0;
+	/* One faint edge and a soft shadow. A list page had a box inside a box
+	   inside a box (card, title band, table border, header band, cell
+	   lines), so the card, the table and the rows now draw as few lines as
+	   they can (Dec 2026). */
+	border: 1px solid #e6ebf1;
 	border-radius: 6px;
 	background: #fff;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 	overflow: hidden;
 }
 
-/* Title left, page actions right — same band as .collapsible, so a list page and
-   a settings card read as the same kind of object. */
+/* Title left, page actions right. A plain heading on white, with one hairline
+   under it so the filters below read as the start of the page body. */
 .data-list > .data-list-head {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
 	flex-wrap: wrap;
-	background: #f4f7fb;
-	border-bottom: 1px solid #e2e8f0;
-	padding: 10px 16px;
+	background: transparent;
+	border-bottom: 1px solid #e6ebf1;
+	padding: 14px 16px 12px;
 }
 
 .data-list > .data-list-head h2 {
 	margin: 0;
-	font-size: 14px;
+	font-size: 18px;
 	font-weight: 600;
-	color: #3a5a8a;
+	color: #1f2d3d;
 	letter-spacing: 0.01em;
 }
 
@@ -7938,6 +7943,24 @@ td.center {
 	background: #3a5a8a;
 	border-color: #2f4a73;
 	color: #fff;
+}
+
+/* Expand Filters on the report pages: a secondary button, white with blue text,
+   not the old theme's solid grey. The border stays visible on a dim screen. */
+.filter-panel .js-filter-toggle.btn-default {
+	background: #fff;
+	border: 1px solid #8a98ab;
+	color: #3a5a8a;
+	text-shadow: none;
+	box-shadow: none;
+}
+
+.filter-panel .js-filter-toggle.btn-default:hover,
+.filter-panel .js-filter-toggle.btn-default:focus,
+.filter-panel .js-filter-toggle.btn-default[aria-expanded="true"] {
+	background: #eef3f9;
+	border-color: #4a6fa5;
+	color: #2f4a73;
 }
 
 /* Opt-in secondary action. With every header button the same blue, the main
@@ -8401,7 +8424,6 @@ td.center {
 	gap: 12px;
 	padding-bottom: 14px;
 	margin-bottom: 12px;
-	border-bottom: 1px solid #eef1f5;
 }
 
 .data-list-filters label {
@@ -8425,7 +8447,6 @@ td.center {
 	flex-wrap: wrap;
 	padding-bottom: 14px;
 	margin-bottom: 12px;
-	border-bottom: 1px solid #eef1f5;
 }
 
 .data-list-toolbar > div {
@@ -8574,8 +8595,17 @@ td.center {
 	height: 32px;
 	padding: 4px 9px;
 	font-size: 13px;
-	border: 1px solid #cbd5e0;
+	border: 1px solid #8a98ab;
 	border-radius: 4px;
+}
+
+/* Every input in a list card keeps a clear outline on white, so it still
+   shows on a dim screen once the boxes around it are gone. */
+.data-list > .data-list-body .form-control,
+.data-list table.table > thead > tr.column-search-row input {
+	background: #fff;
+	border: 1px solid #8a98ab;
+	box-shadow: none;
 }
 
 .data-list .dataTables_filter input:focus,
@@ -8631,24 +8661,57 @@ td.center {
 	opacity: 1;
 }
 
-/* Table: same header band as the config cards, quiet hairline rows. */
+/* Table: no outer box, no column lines and no header band. The headings sit
+   on one rule and the rows are split by hairlines. */
 .data-list table.table {
 	margin-bottom: 0;
-	border: 1px solid #e2e8f0;
+	border: 0;
 }
 
 .data-list table.table > thead > tr > th {
 	/* Centred, matching the global `.dataTable th` rule — stated explicitly so a
 	   plain .table inside a card lines up with a DataTables-driven one. */
 	text-align: center;
-	background: #e9eff7;
-	color: #1f3a5f;
-	font-size: 12px;
+	/* background-color, not the shorthand: the sort arrows are background
+	   images (DT_bootstrap.css), and the shorthand erased them. */
+	background-color: transparent;
+	color: #5b6b80;
+	font-size: 11.5px;
 	font-weight: 700;
 	text-transform: uppercase;
 	letter-spacing: 0.03em;
-	border-bottom: 2px solid #c9d5e5;
+	border-bottom: 1px solid #c9d5e5;
 	vertical-align: middle;
+}
+
+/* Sort arrows in the card palette. DataTables' own PNG arrows are purple, from
+   the old theme. Grey on a sortable column, dark blue on the sorted one. */
+.data-list table.table > thead > tr > th.sorting,
+.data-list table.table > thead > tr > th.sorting_asc,
+.data-list table.table > thead > tr > th.sorting_desc,
+.data-list table.table > thead > tr > th.sorting_asc_disabled,
+.data-list table.table > thead > tr > th.sorting_desc_disabled {
+	background-repeat: no-repeat;
+	background-position: right 8px center;
+	background-size: 8px 12px;
+	padding-right: 22px;
+}
+
+.data-list table.table > thead > tr > th.sorting {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M4 0 8 5H0z' fill='%23c3ccd8'/%3E%3Cpath d='M4 12 0 7h8z' fill='%23c3ccd8'/%3E%3C/svg%3E");
+}
+
+.data-list table.table > thead > tr > th.sorting_asc {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M4 0 8 5H0z' fill='%233a5a8a'/%3E%3Cpath d='M4 12 0 7h8z' fill='%23c3ccd8'/%3E%3C/svg%3E");
+}
+
+.data-list table.table > thead > tr > th.sorting_desc {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M4 0 8 5H0z' fill='%23c3ccd8'/%3E%3Cpath d='M4 12 0 7h8z' fill='%233a5a8a'/%3E%3C/svg%3E");
+}
+
+.data-list table.table > thead > tr > th.sorting_asc_disabled,
+.data-list table.table > thead > tr > th.sorting_desc_disabled {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M4 0 8 5H0z' fill='%23c3ccd8'/%3E%3Cpath d='M4 12 0 7h8z' fill='%23c3ccd8'/%3E%3C/svg%3E");
 }
 
 /* The filter inputs under the headings sit on white, so the heading band
@@ -8663,15 +8726,15 @@ td.center {
 .data-list table.table > tbody > tr > td {
 	font-size: 14px;
 	vertical-align: middle;
-	border-top: 1px solid #eef1f5;
+	border-top: 1px solid #e6ebf1;
 }
 
 /* jquery.dataTables.css stripes odd rows lavender (#E2E4FF) and shades the
    sorted column grey. Both fight the blue-grey heading band and wash the grid
-   out, so cards use a neutral stripe and no sorted-column shading. */
+   out, so cards use a neutral grey stripe and no sorted-column shading. */
 .data-list table.dataTable > tbody > tr.odd,
 .data-list table.dataTable > tbody > tr.odd > td {
-	background-color: #f7f9fb;
+	background-color: #f9f9f9;
 }
 
 .data-list table.dataTable > tbody > tr.even,
@@ -8688,19 +8751,24 @@ td.center {
 .data-list table.table > tbody > tr:hover > td,
 .data-list table.dataTable > tbody > tr.odd:hover > td,
 .data-list table.dataTable > tbody > tr.even:hover > td {
-	background-color: #eef3f9;
+	background-color: #eceef1;
 }
 
 /* Contrast. Pale text on near-white rows behind near-white rules made the grids
    look faded. Darker cell text and firmer rules give the rows definition without
    changing the colour scheme. */
-.data-list table.table {
-	border-color: #d3dce7;
-}
-
 .data-list table.table-bordered > thead > tr > th,
 .data-list table.table-bordered > tbody > tr > td {
 	border-color: #dde4ee;
+	border-left: 0;
+	border-right: 0;
+}
+
+/* Faint column lines, so a long wrapped value still reads as one column.
+   Only between columns: no outer box. */
+.data-list table.table > thead > tr > th + th,
+.data-list table.table > tbody > tr > td + td {
+	border-left: 1px solid #f2f4f7;
 }
 
 .data-list table.table > tbody > tr > td {
@@ -8715,7 +8783,7 @@ td.center {
 }
 
 .data-list .shipments-child-container table.table > tbody > tr:hover > td {
-	background-color: #eef3f9;
+	background-color: #eceef1;
 }
 
 /* An open survey row and its shipments panel read as one block: the row takes
@@ -8906,20 +8974,107 @@ td.center {
 	padding: 3px 8px;
 }
 
+/* White with a blue border: the buttons stay visible on a striped or hovered
+   row, and the border is above 3:1 on a dim screen. */
 .data-list table.dataTable .btn-primary,
 .data-list table.dataTable .btn-warning,
 .data-list table.dataTable .btn-default {
-	background: #eef3f9;
-	border: 1px solid #cfdae8;
+	background: #fff;
+	border: 1px solid #4a6fa5;
 	color: #3a5a8a;
 }
 
-.data-list table.dataTable .btn-primary:hover,
-.data-list table.dataTable .btn-warning:hover,
-.data-list table.dataTable .btn-default:hover {
+/* Row buttons coloured by purpose, so a row reads at a glance. Solid marks
+   the main next step: Edit in blue, and the step that moves the round on
+   (Enroll, Add Participants, Add Shipment, Ship Now) in teal. Tints mark the
+   rest: grey for copying the record, light teal for setup. Mail and
+   downloads keep the plain white style. Cancel and Delete stay solid red.
+   Every border is at least 3:1 against white. Buttons are picked out by
+   link target, so no markup changes. */
+.data-list table.dataTable a.btn[href^="/admin/shipment/edit/"],
+.data-list table.dataTable a.btn[href^="/admin/pt-surveys/edit/"] {
 	background: #4a6fa5;
-	border-color: #3a5a8a;
+	border: 1px solid #3a5a8a;
 	color: #fff;
+}
+
+.data-list table.dataTable a.btn[href^="/admin/shipment/edit/"]:hover,
+.data-list table.dataTable a.btn[href^="/admin/shipment/edit/"]:focus,
+.data-list table.dataTable a.btn[href^="/admin/pt-surveys/edit/"]:hover,
+.data-list table.dataTable a.btn[href^="/admin/pt-surveys/edit/"]:focus {
+	background: #3a5a8a;
+	border-color: #2f4a73;
+	color: #fff;
+}
+
+.data-list table.dataTable a.btn[href^="/admin/shipment/ship-it/"],
+.data-list table.dataTable a.btn[href^="/admin/shipment/index/did/"],
+.data-list table.dataTable a.btn[onclick^="shipDistribution"] {
+	background: #0b6e7b;
+	border: 1px solid #095a64;
+	color: #fff;
+}
+
+.data-list table.dataTable a.btn[href^="/admin/shipment/ship-it/"]:hover,
+.data-list table.dataTable a.btn[href^="/admin/shipment/ship-it/"]:focus,
+.data-list table.dataTable a.btn[href^="/admin/shipment/index/did/"]:hover,
+.data-list table.dataTable a.btn[href^="/admin/shipment/index/did/"]:focus,
+.data-list table.dataTable a.btn[onclick^="shipDistribution"]:hover,
+.data-list table.dataTable a.btn[onclick^="shipDistribution"]:focus {
+	background: #095a64;
+	border-color: #07474f;
+	color: #fff;
+}
+
+.data-list table.dataTable a.btn[href^="/admin/shipment/clone/"] {
+	background: #f1f3f6;
+	border: 1px solid #8a98ab;
+	color: #33404f;
+}
+
+.data-list table.dataTable a.btn[href^="/admin/feedback-responses/"],
+.data-list table.dataTable a.btn[href^="/admin/shipment/manage-enroll/"],
+.data-list table.dataTable a.btn[href^="/admin/shipment/shipment-test-kits/"] {
+	background: #e0f1f4;
+	border: 1px solid #2f8f9c;
+	color: #064f58;
+}
+
+/* Hover on a tinted button fills it with its own colour. */
+.data-list table.dataTable a.btn[href^="/admin/shipment/clone/"]:hover,
+.data-list table.dataTable a.btn[href^="/admin/shipment/clone/"]:focus {
+	background: #5b6b80;
+	border-color: #4a5868;
+	color: #fff;
+}
+
+.data-list table.dataTable a.btn[href^="/admin/feedback-responses/"]:hover,
+.data-list table.dataTable a.btn[href^="/admin/feedback-responses/"]:focus,
+.data-list table.dataTable a.btn[href^="/admin/shipment/manage-enroll/"]:hover,
+.data-list table.dataTable a.btn[href^="/admin/shipment/manage-enroll/"]:focus,
+.data-list table.dataTable a.btn[href^="/admin/shipment/shipment-test-kits/"]:hover,
+.data-list table.dataTable a.btn[href^="/admin/shipment/shipment-test-kits/"]:focus {
+	background: #0b6e7b;
+	border-color: #095a64;
+	color: #fff;
+}
+
+/* Row button stacks start at the cell's left edge. Centred stacks of
+   different widths made a ragged staircase that moved from row to row. */
+.data-list .row-action-lines {
+	display: flex;
+	align-items: flex-start;
+}
+
+.data-list .row-action-line {
+	justify-content: flex-start;
+}
+
+/* Plain links in a grid cell use the card's blue, not the old theme green.
+   Only links with no class: styled links such as the Analyze flow buttons
+   keep their own colours. */
+.data-list table.dataTable > tbody > tr > td a:not([class]) {
+	color: #2f5c9e;
 }
 
 /* Opt-out for a cell whose actions are colour-coded rather than a run of equal
@@ -9618,7 +9773,7 @@ a.rf-btn.is-finalize:focus {
 }
 
 /* Tinted buttons so each kind reads at a glance. Results is teal. Blue
-   means redo: Re-evaluate and Regenerate Reports. Brown means draft and
+   means redo: Re-evaluate and Regenerate Reports. Orange means draft and
    green means final, matching the Finalize button. Only the next step is
    solid. The tints are deep and the borders at least 3:1 against white, so
    the buttons still show on dim or washed-out screens. Hover fills the
@@ -9653,17 +9808,17 @@ a.rf-btn.is-redo:focus {
 }
 
 /* Draft Reports and Final Reports are the downloads, tinted with a download
-   icon, in the same brown and green as the Shipments Report. */
+   icon, in the same orange and green as the Shipments Report. */
 a.rf-btn.is-draft {
-	border-color: #b8650a;
-	background: #fbe0bf;
-	color: #6e3a00;
+	border-color: #e25a2b;
+	background: #fde3d8;
+	color: #8a2f0d;
 }
 
 a.rf-btn.is-draft:hover,
 a.rf-btn.is-draft:focus {
-	border-color: #8a4b00;
-	background: #8a4b00;
+	border-color: #c44a1f;
+	background: #c44a1f;
 	color: #fff;
 }
 

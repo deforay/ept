@@ -1031,7 +1031,11 @@ class Application_Service_Shipments
             // panel and config can be re-used for a new PT Survey.
             $clone = '<a class="btn btn-warning btn-xs" href="/admin/shipment/clone/sid/' . base64_encode($aRow['shipment_id']) . '/userConfig/' . base64_encode($aRow['is_user_configured']) . '"><span><i class="icon-copy"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Clone') . '</span></a>';
 
-            if ($aRow['status'] != 'shipped' && $aRow['status'] != 'evaluated' && $aRow['status'] != 'finalized') {
+            // Enroll closes at the due date, the same as the ship-it page itself.
+            if (
+                $aRow['status'] != 'shipped' && $aRow['status'] != 'evaluated' && $aRow['status'] != 'finalized'
+                && !Pt_Commons_DateUtility::deadlinePassed($aRow['response_deadline'] ?? null)
+            ) {
                 $enrolled = '<a class="btn ' . $btn . ' btn-xs" href="/admin/shipment/ship-it/sid/' . base64_encode($aRow['shipment_id']) . '"><span><i class="icon-user"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Enroll') . '</span></a>';
             }
             // The disabled "Shipped" placeholder button is gone — the Status column
@@ -3258,6 +3262,18 @@ class Application_Service_Shipments
     {
         $db = new Application_Model_DbTable_ShipmentParticipantMap();
         return $db->shipItNow($params);
+    }
+
+    /**
+     * True if the shipment's due date has passed. Enrollment closes then: a
+     * participant added after the deadline could never respond in time.
+     */
+    public function isShipmentPastDeadline(int $shipmentId): bool
+    {
+        $shipment = $this->getShipment($shipmentId);
+
+        return $shipment !== null
+            && Pt_Commons_DateUtility::deadlinePassed($shipment['response_deadline'] ?? null);
     }
 
     /** True if the shipment has been cancelled (permanently locked). */

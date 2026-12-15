@@ -160,7 +160,12 @@ class Admin_ShipmentController extends Zend_Controller_Action
         $shipmentService = new Application_Service_Shipments();
         if ($request->isPost()) {
             $params = $request->getPost();
-            if (!empty($params['shipmentId']) && $shipmentService->isShipmentCancelled((int) $params['shipmentId'])) {
+            // Cancelled shipments are locked, and enrollment closes at the due date.
+            if (
+                !empty($params['shipmentId'])
+                && ($shipmentService->isShipmentCancelled((int) $params['shipmentId'])
+                    || $shipmentService->isShipmentPastDeadline((int) $params['shipmentId']))
+            ) {
                 $this->redirect('/admin/shipment');
             }
             $shipmentService->shipItNow($params);
@@ -169,7 +174,7 @@ class Admin_ShipmentController extends Zend_Controller_Action
             if ($this->hasParam('sid')) {
                 $participantService = new Application_Service_Participants();
                 $sid = (int) base64_decode($this->_getParam('sid'));
-                if ($shipmentService->isShipmentCancelled($sid)) {
+                if ($shipmentService->isShipmentCancelled($sid) || $shipmentService->isShipmentPastDeadline($sid)) {
                     $this->redirect('/admin/shipment');
                 }
                 $this->view->shipment = $shipmentDetails = $shipmentService->getShipment($sid);
