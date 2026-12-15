@@ -466,7 +466,10 @@ class Admin_EvaluateController extends Zend_Controller_Action
         $adminSession = new Zend_Session_Namespace('administrators');
 
         $evalService = new Application_Service_Evaluation();
-        $result = $evalService->decideLateSubmission($mapId, $decision, $adminSession->admin_id ?? null);
+        // A decision always names the response revision it is for. A page opened
+        // before revisions existed sends none, and its decision is refused.
+        $reviewed = (string) $this->_getParam('submitted', "\0");
+        $result = $evalService->decideLateSubmission($mapId, $decision, $adminSession->admin_id ?? null, $reviewed);
         $response->setBody(json_encode($result));
     }
 

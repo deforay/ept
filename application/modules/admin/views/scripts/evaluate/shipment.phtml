@@ -781,7 +781,7 @@ if ($shipmentAttributesRaw !== '') {
 				});
 		}
 
-		function decideLateSubmission(mid, decision) {
+		function decideLateSubmission(mid, submitted, decision) {
 			var isApprove = decision === 'approve';
 			var confirmMsg = isApprove
 				? "<?= $this->jsTranslate('Approve this late submission? Its status becomes Responded, and it stays marked as late in history.'); ?>"
@@ -792,6 +792,7 @@ if ($shipmentAttributesRaw !== '') {
 			$.blockUI();
 			$.post("<?php echo $this->url(array('module' => 'admin', 'controller' => 'evaluate', 'action' => 'late-submission-decision'), 'default', true); ?>", {
 				mid: mid,
+				submitted: submitted,
 				decision: decision,
 				format: "html"
 			})

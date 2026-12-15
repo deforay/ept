@@ -54,7 +54,7 @@ class Application_Model_Covid19
             $attributes = Pt_Commons_JsonUtility::safeDecode($shipment['attributes']);
 
             //Response was submitted after the last response date.
-            if (Pt_Commons_DateUtility::submittedAfterDeadline($shipment['shipment_test_report_date'] ?? null, $shipment['response_deadline'] ?? null)) {
+            if (Application_Service_Evaluation::isLateResponse($shipment)) {
                 $lastDateResult = 'Fail';
                 $failureReason[] = [
                     'warning' => 'Response was submitted after the last response date.',

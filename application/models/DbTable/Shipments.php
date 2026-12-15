@@ -4221,6 +4221,8 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                     'shipment_test_date' => self::apiDate($params['vlData']->Section2->data->testDate ?? null),
                     // "response_deadline"         => (isset($params['vlData']->Section2->data->responseDate) && trim($params['vlData']->Section2->data->responseDate) != '')?date('Y-m-d',strtotime($params['vlData']->Section2->data->responseDate)):date('Y-m-d'),
                     'response_status' => self::apiResponseStatus($params['vlData']),
+                    // A new submission: an earlier approval or decision does not carry over.
+                    'late_submit_status' => 0,
                     'attributes' => $attributes,
                     'shipment_test_report_date' => self::apiDate($params['vlData']->Section2->data->responseDate ?? null, 'Y-m-d H:i:s') ?? date('Y-m-d H:i:s'),
                     'supervisor_approval' => $params['vlData']->Section4->data->supervisorReviewSelected,
@@ -4314,6 +4316,8 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                     'shipment_test_report_date' => self::apiDate($params['dtsData']->Section2->data->responseDate ?? null, 'Y-m-d H:i:s') ?? date('Y-m-d H:i:s'),
                     // "response_deadline"         => (isset($params['dtsData']->Section2->data->respDate) && trim($params['dtsData']->Section2->data->respDate) != '')?date('Y-m-d',strtotime($params['dtsData']->Section2->data->respDate)):date('Y-m-d'),
                     'response_status' => self::apiResponseStatus($params['dtsData']),
+                    // A new submission: an earlier approval or decision does not carry over.
+                    'late_submit_status' => 0,
                     'attributes' => $attributes,
                     'supervisor_approval' => (isset($params['dtsData']->Section5->data->supervisorReviewSelected) && $params['dtsData']->Section5->data->supervisorReviewSelected != '') ? $params['dtsData']->Section5->data->supervisorReviewSelected : '',
                     'participant_supervisor' => (isset($params['dtsData']->Section5->data->approvalInputText) && $params['dtsData']->Section5->data->approvalInputText != '') ? $params['dtsData']->Section5->data->approvalInputText : '',
@@ -4394,6 +4398,8 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                     'shipment_test_report_date' => self::apiDate($params['eidData']->Section2->data->responseDate ?? null, 'Y-m-d H:i:s') ?? date('Y-m-d H:i:s'),
                     // "response_deadline"         => (isset($params['eidData']->Section2->data->respDate) && trim($params['eidData']->Section2->data->respDate) != '')?date('Y-m-d',strtotime($params['eidData']->Section2->data->respDate)):date('Y-m-d'),
                     'response_status' => self::apiResponseStatus($params['eidData']),
+                    // A new submission: an earlier approval or decision does not carry over.
+                    'late_submit_status' => 0,
                     'attributes' => $attributes,
                     'supervisor_approval' => $params['eidData']->Section4->data->supervisorReviewSelected,
                     'participant_supervisor' => $params['eidData']->Section4->data->approvalInputText,
@@ -4483,6 +4489,8 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                     'shipment_receipt_date' => self::apiDate($params['recencyData']->Section2->data->testReceiptDate ?? null),
                     'shipment_test_date' => self::apiDate($params['recencyData']->Section2->data->testDate ?? null),
                     'response_status' => self::apiResponseStatus($params['recencyData']),
+                    // A new submission: an earlier approval or decision does not carry over.
+                    'late_submit_status' => 0,
                     'attributes' => $attributes,
                     'supervisor_approval' => $params['recencyData']->Section4->data->supervisorReviewSelected,
                     'participant_supervisor' => $params['recencyData']->Section4->data->approvalInputText,
@@ -4548,6 +4556,8 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                     'shipment_test_date' => self::apiDate($params['covid19Data']->Section2->data->testingDate ?? null),
                     'shipment_test_report_date' => self::apiDate($params['covid19Data']->Section2->data->responseDate ?? null, 'Y-m-d H:i:s') ?? date('Y-m-d H:i:s'),
                     'response_status' => self::apiResponseStatus($params['covid19Data']),
+                    // A new submission: an earlier approval or decision does not carry over.
+                    'late_submit_status' => 0,
                     'attributes' => $attributes,
                     'supervisor_approval' => (isset($params['covid19Data']->Section6->data->supervisorReviewSelected) && $params['covid19Data']->Section6->data->supervisorReviewSelected != '') ? $params['covid19Data']->Section6->data->supervisorReviewSelected : '',
                     'participant_supervisor' => (isset($params['covid19Data']->Section6->data->approvalInputText) && $params['covid19Data']->Section6->data->approvalInputText != '') ? $params['covid19Data']->Section6->data->approvalInputText : '',

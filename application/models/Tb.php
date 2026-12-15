@@ -72,7 +72,7 @@ class Application_Model_Tb
                 $shipment['is_excluded'] = 'yes';
             }
 
-            if (Pt_Commons_DateUtility::submittedAfterDeadline($shipment['shipment_test_report_date'] ?? null, $shipment['response_deadline'] ?? null)) {
+            if (Application_Service_Evaluation::isLateResponse($shipment)) {
                 $failureReason[] = [
                     'warning' => 'Response was submitted after the last response date.',
                 ];
@@ -82,10 +82,10 @@ class Application_Model_Tb
                     'shipment_participant_map',
                     [
                         'failure_reason' => json_encode($failureReason),
-                        'response_status' => 'late',
                     ],
                     ['map_id = ?' => $shipment['map_id']]
                 );
+                Application_Service_Evaluation::saveLateStatus($db, $shipment);
             } else {
                 $shipment['is_response_late'] = 'no';
             }

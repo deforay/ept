@@ -52,7 +52,7 @@ class Application_Model_Eid
             $mandatoryResult = '';
             $scoreResult = '';
 
-            if (Pt_Commons_DateUtility::submittedAfterDeadline($shipment['shipment_test_report_date'] ?? null, $shipment['response_deadline'] ?? null)) {
+            if (Application_Service_Evaluation::isLateResponse($shipment)) {
                 $shipment['is_response_late'] = 'yes';
                 $failureReason[] = [
                     'warning' => 'Response was submitted after the last response date.',
@@ -62,8 +62,8 @@ class Application_Model_Eid
                 $db->update('shipment_participant_map', [
                     'failure_reason' => json_encode($failureReason),
                     'is_response_late' => 'yes',
-                    'response_status' => 'late',
                 ], ['map_id = ?' => $shipment['map_id']]);
+                Application_Service_Evaluation::saveLateStatus($db, $shipment);
             } else {
                 $shipment['is_response_late'] = 'no';
             }
@@ -161,7 +161,7 @@ class Application_Model_Eid
                         'final_result' => $shipmentOverall['final_result'],
                     ];
                     if ($shipment['is_response_late'] == 'yes') {
-                        $overrideUpdateData['response_status'] = 'late';
+                        Application_Service_Evaluation::saveLateStatus($db, $shipment);
                     }
                     $db->update('shipment_participant_map', $overrideUpdateData, ['map_id = ?' => $shipment['map_id']]);
                 }
@@ -174,7 +174,7 @@ class Application_Model_Eid
                     'is_response_late' => $shipment['is_response_late'],
                 ];
                 if ($shipment['is_response_late'] == 'yes') {
-                    $normalUpdateData['response_status'] = 'late';
+                    Application_Service_Evaluation::saveLateStatus($db, $shipment);
                 }
                 $db->update('shipment_participant_map', $normalUpdateData, ['map_id = ?' => $shipment['map_id']]);
             }

@@ -318,6 +318,8 @@ class Application_Service_ApiServices
                     'user_comment' => $param['comments'],
                     'mode_id' => $param['modeOfReceipt'] ?? null,
                     'response_status' => $responseStatus,
+                    // A new submission: an earlier approval or decision does not carry over.
+                    'late_submit_status' => 0,
                 ];
 
                 if (!empty($aResult['dm_id'])) {

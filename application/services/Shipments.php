@@ -233,8 +233,8 @@ class Application_Service_Shipments
      * recordResponseStart()). When that start was on or before the shipment deadline but
      * the response is being saved after it, the result is still stored in full but held as
      * response_status = 'late_submitted' with late_submit_status = 1, until an admin
-     * approves it (approval flips the status back to 'responded' while keeping the flag = 1
-     * as history). Deadline vs. instant comparison uses the same helpers the evaluator uses
+     * approves it (approval sets the status to 'responded' and the flag to
+     * Application_Service_Evaluation::LATE_SUBMIT_APPROVED). Deadline vs. instant comparison uses the same helpers the evaluator uses
      * so both code paths agree. Admin edits (reqAccessFrom = 'admin') are exempt. If no
      * start was ever recorded, the row is left as an ordinary response.
      *
@@ -272,15 +272,37 @@ class Application_Service_Shipments
         return !empty($adminAuthNameSpace->admin_id);
     }
 
+    /**
+     * The response_status an admin edit saves. An edit never decides a late
+     * submission: one that waits for a decision or was rejected keeps its status, so
+     * only Approve Late Submission can make it count. Marking the response not tested
+     * still saves 'nottested'.
+     */
+    private static function adminEditStatus($db, int $mapId, string $responseStatus): string
+    {
+        if ($responseStatus !== 'responded' || $mapId <= 0) {
+            return $responseStatus;
+        }
+        $row = $db->fetchRow(
+            $db->select()
+                ->from('shipment_participant_map', ['response_status', 'late_submit_status'])
+                ->where('map_id = ?', $mapId)
+        );
+
+        return $row && Application_Service_Evaluation::isUnapprovedLateSubmission($row)
+            ? (string) $row['response_status']
+            : $responseStatus;
+    }
+
     private static function lateSubmissionCapture(array $params, string $responseStatus): array
     {
         $columns = ['late_submit_status' => 0];
-        if (self::isAdminEdit($params)) {
-            return ['responseStatus' => $responseStatus, 'columns' => []];
-        }
-
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
         $mapId = (int) ($params['smid'] ?? 0);
+
+        if (self::isAdminEdit($params)) {
+            return ['responseStatus' => self::adminEditStatus($db, $mapId, $responseStatus), 'columns' => []];
+        }
 
         $row = $mapId > 0
             ? $db->fetchRow(
@@ -2312,6 +2334,10 @@ class Application_Service_Shipments
             $lateCapture = self::lateSubmissionCapture($params, $responseStatus);
             $responseStatus = $lateCapture['responseStatus'];
             $lateColumns = $lateCapture['columns'];
+        } elseif (!self::isAdminEdit($params)) {
+            // A participant's draft replaces the saved results, so an earlier approval
+            // or decision does not carry over. Submitting the draft decides again.
+            $lateColumns = ['late_submit_status' => 0];
         }
 
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
@@ -2681,7 +2707,9 @@ class Application_Service_Shipments
                 $data['updated_on_admin'] = new Zend_Db_Expr('now()');
             }
 
-            if (isset($params['testReceiptDate']) && trim($params['testReceiptDate']) != '' && $responseStatus == 'responded') {
+            // A late submission keeps its own status through an admin edit, and keeps the
+            // response date shown on the form too.
+            if (isset($params['testReceiptDate']) && trim($params['testReceiptDate']) != '' && $responseStatus !== 'nottested') {
                 $data['shipment_test_report_date'] = Pt_Commons_DateUtility::isoDateFormat($params['testReceiptDate'], true);
             } else {
                 $data['shipment_test_report_date'] = Pt_Commons_DateUtility::getCurrentDateTime();
@@ -4160,9 +4188,11 @@ class Application_Service_Shipments
                 'unable_to_test' => new Zend_Db_Expr("SUM(sp.response_status = 'nottested' OR sp.is_pt_test_not_performed = 'yes')"),
                 // The set that actually reached evaluation, and the denominator number_passed
                 // belongs to.
-                'valid_responses' => new Zend_Db_Expr("SUM(sp.response_status IN ('responded', 'late') AND IFNULL(sp.is_excluded, 'no') <> 'yes' AND IFNULL(sp.is_pt_test_not_performed, 'no') <> 'yes')"),
-                'number_passed' => new Zend_Db_Expr('SUM(sp.final_result = 1)'),
-                'number_failed' => new Zend_Db_Expr('SUM(sp.final_result = 2)'),
+                // Passes and fails count among the valid responses, so the pass rate
+                // never goes over 100%.
+                'valid_responses' => new Zend_Db_Expr('SUM(' . Application_Service_Reports::sqlValidResponse() . ')'),
+                'number_passed' => new Zend_Db_Expr('SUM(sp.final_result = 1 AND ' . Application_Service_Reports::sqlValidResponse() . ')'),
+                'number_failed' => new Zend_Db_Expr('SUM(sp.final_result = 2 AND ' . Application_Service_Reports::sqlValidResponse() . ')'),
                 'downloaded_count' => new Zend_Db_Expr("SUM(sp.report_download_metadata IS NOT NULL AND JSON_UNQUOTE(JSON_EXTRACT(sp.report_download_metadata, '$.report_downloaded')) = 'yes')"),
                 'participant_report_count' => new Zend_Db_Expr("SUM(sp.report_download_metadata IS NOT NULL AND COALESCE(JSON_EXTRACT(sp.report_download_metadata, '$.first_individual_report_on'), JSON_EXTRACT(sp.report_download_metadata, '$.latest_individual_report_on')) IS NOT NULL)"),
                 'summary_report_count' => new Zend_Db_Expr("SUM(sp.report_download_metadata IS NOT NULL AND COALESCE(JSON_EXTRACT(sp.report_download_metadata, '$.first_summary_report_on'), JSON_EXTRACT(sp.report_download_metadata, '$.latest_summary_report_on')) IS NOT NULL)"),
