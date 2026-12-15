@@ -61,6 +61,8 @@ class Application_Model_Vl
                 $shipmentResult[$counter]['is_excluded'] = 'yes';
                 $shipmentResult[$counter]['display_result'] = 'Excluded';
                 $shipmentResult[$counter]['shipment_score'] = 0;
+                $shipmentResult[$counter]['documentation_score'] = 0;
+                $shipmentResult[$counter]['failure_reason'] = null;
                 $counter++;
                 continue;
             }

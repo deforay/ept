@@ -346,7 +346,7 @@ class Application_Model_CustomTest
                     'warning' => 'Response was submitted after the last response date.',
                 ];
                 $shipment['is_excluded'] = 'yes';
-                $failureReason = ['warning' => 'Response was submitted after the last response date.'];
+                $failureReason = [['warning' => 'Response was submitted after the last response date.']];
                 $db->update('shipment_participant_map', [
                     'failure_reason' => json_encode($failureReason),
                     'is_response_late' => 'yes',
