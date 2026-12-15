@@ -459,9 +459,10 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
                     $chipLabel = $pCount === 1 ? $translator->_('1 participant') : sprintf($translator->_('%d participants'), $pCount);
                     $mapCell = '<a href="javascript:void(0);" class="btn btn-default btn-xs map-chip toggle-participant-row" data-dm-id="' . (int) $aRow['dm_id'] . '"><i class="icon-user"></i> ' . $chipLabel . ' <i class="icon-caret-down map-chip-caret"></i></a>';
                     // A manager named after its lab would see that name twice in the
-                    // row, so a participant with the manager's own name shows its ID only.
-                    $sameName = static fn (string $a, string $b): bool => $a !== ''
-                        && mb_strtolower(preg_replace('/\s+/', ' ', trim(html_entity_decode($a, ENT_QUOTES, 'UTF-8')))) === mb_strtolower(preg_replace('/\s+/', ' ', trim(html_entity_decode($b, ENT_QUOTES, 'UTF-8'))));
+                    // row, so a participant whose name is the manager's name, or its
+                    // start ("Lab X" for manager "Lab X Pathology"), shows its ID only.
+                    $norm = static fn (string $v): string => mb_strtolower(preg_replace('/\s+/', ' ', trim(html_entity_decode($v, ENT_QUOTES, 'UTF-8'))));
+                    $sameName = static fn (string $a, string $b): bool => $norm($a) !== '' && str_starts_with($norm($b), $norm($a));
                     foreach ($pCount <= 2 ? $labels : [] as $i => $label) {
                         [$uid, $pName] = $participantNamesByDm[$aRow['dm_id']][$i] ?? ['', ''];
                         if ($uid !== '' && $sameName($pName, $fullName)) {
