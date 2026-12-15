@@ -218,7 +218,7 @@ $adminSession = new Zend_Session_Namespace('administrators');
 ```
 
 **Durée de la session :** la configuration du cookie « se souvenir de moi » ne remplace pas
-le délai d'inactivité web des utilisateurs authentifiés, défini dans `Pt_Plugins_PreSetter`. Ce délai est de 120 minutes par défaut. `session.idleMinutes` dans `application.ini` le définit, entre 10 et 480 minutes.
+le délai d'inactivité web des utilisateurs authentifiés, défini dans `Pt_Plugins_PreSetter`. Ce délai est de 480 minutes (8 heures) par défaut. `session.idleMinutes` dans `application.ini` le définit, entre 10 et 480 minutes.
 L'usurpation d'identité d'un participant a par défaut un délai d'inactivité de 15 minutes. Consultez les [contrôles de sécurité](security.md).
 
 ### Processus de connexion {#login-flow}

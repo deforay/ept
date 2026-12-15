@@ -100,7 +100,7 @@ class Pt_Plugins_PreSetter extends Zend_Controller_Plugin_Abstract
             exit;
         }
 
-        // Idle timeout: inactivity ends an authenticated session (2 hours, or
+        // Idle timeout: inactivity ends an authenticated session (8 hours, or
         // session.idleMinutes in application.ini). Sliding window — only
         // requests *within the same module* count as activity, so an idle admin
         // tab doesn't keep a participant session alive (and vice versa).
@@ -450,7 +450,7 @@ class Pt_Plugins_PreSetter extends Zend_Controller_Plugin_Abstract
     }
 
     /** Default idle limit when application.ini does not set session.idleMinutes */
-    private const DEFAULT_IDLE_MINUTES = 120;
+    private const DEFAULT_IDLE_MINUTES = 480;
 
     /**
      * PHP keeps session data for 8 hours (session.gc_maxlifetime, set by
