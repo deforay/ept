@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 // Checks that a passing manual override removes a DTS response's corrective
 // actions, and that evaluating the response again does not bring them back.
+// Also checks that a response excluded before scoring keeps no findings or
+// corrective actions.
 // Runs the real save methods on an in-memory SQLite database, so it needs no server.
 // Run: php tests/override-corrective-actions.php
 
@@ -106,7 +108,7 @@ check(corrective_actions(LAB) === [13, 16], 'an on-time response keeps the corre
 
 // A response that was not tested, got no response or is still a draft is
 // excluded before scoring. It keeps no corrective actions from an earlier
-// evaluation, whatever its override.
+// evaluation, whatever its override. Its findings go too.
 $context = [
     'config' => [], 'correctiveActions' => [], 'recommendedTestkits' => [], 'finalResultArray' => [],
     'shipmentAttributes' => [], 'dtsSchemeType' => 'standard', 'syphilisEnabled' => false,
@@ -124,10 +126,13 @@ foreach ($cases as $label => $results) {
         $dts = new Application_Model_Dts();
         $outcome = (new ReflectionMethod($dts, 'evaluateSingleShipment'))->invoke($dts, ['map_id' => LAB, 'manual_override' => $override], $results, $context);
         check($outcome['shouldSkip'] === true, "$label is skipped before scoring");
-        $row = $db->fetchRow('SELECT final_result, shipment_score, documentation_score, is_excluded FROM shipment_participant_map WHERE map_id = ' . LAB);
+        $row = $db->fetchRow('SELECT final_result, shipment_score, documentation_score, failure_reason, is_excluded FROM shipment_participant_map WHERE map_id = ' . LAB);
         check((int) $row['final_result'] === 3 && (float) $row['shipment_score'] === 0.0 && (float) $row['documentation_score'] === 0.0 && $row['is_excluded'] === 'yes', "$label (override $override) is saved as excluded with no score");
+        check($row['failure_reason'] === null, "$label (override $override) keeps no findings");
         check(corrective_actions(LAB) === [], "$label (override $override) keeps no corrective actions");
         check(corrective_actions(OTHER_LAB) === [13, 16], "$label leaves another response's corrective actions");
+        $other = $db->fetchOne('SELECT failure_reason FROM shipment_participant_map WHERE map_id = ' . OTHER_LAB);
+        check($other === '[{"warning":"Wrong result","correctiveAction":"Retrain"}]', "$label leaves another response's findings");
     }
 }
 
