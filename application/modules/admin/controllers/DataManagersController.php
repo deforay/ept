@@ -71,11 +71,11 @@ class Admin_DataManagersController extends Zend_Controller_Action
             $db = Zend_Db_Table_Abstract::getDefaultAdapter();
             $select = $db->select()
                 ->from(['pmm' => 'participant_manager_map'], [])
-                ->join(['p' => 'participant'], 'p.participant_id = pmm.participant_id', ['participant_id', 'unique_identifier', 'first_name', 'last_name', 'institute_name', 'email', 'status'])
+                ->join(['p' => 'participant'], 'p.participant_id = pmm.participant_id', ['participant_id', 'unique_identifier', 'first_name', 'last_name', 'lab_name', 'individual', 'institute_name', 'email', 'status'])
                 ->joinLeft(['c' => 'countries'], 'c.id = p.country', ['iso_name'])
                 ->where('pmm.dm_id = ?', $dmId)
                 // Active participants first, since those are the ones an admin acts on
-                ->order([new Zend_Db_Expr("p.status <> 'active'"), 'p.institute_name', 'p.unique_identifier']);
+                ->order([new Zend_Db_Expr("p.status <> 'active'"), new Zend_Db_Expr(Application_Model_DbTable_Participants::participantNameExpr('p')), 'p.unique_identifier']);
             $this->view->mappedParticipants = $db->fetchAll($select);
         }
     }
