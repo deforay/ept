@@ -28142,3 +28142,6 @@ msgstr ""
 
 #~ msgid "ASSAYNAME"
 #~ msgstr "ASSAYNAME"
+
+msgid "All Sites' TB Results"
+msgstr ""
