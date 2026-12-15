@@ -184,10 +184,10 @@ final class Application_Model_Dts
             $shipment['is_excluded'] = 'yes';
             // A lab that did not test or did not respond has no result to pass. It is
             // excluded, as in every scheme, whatever its manual override, and keeps no
-            // result or corrective action from an earlier evaluation.
+            // result, finding or corrective action from an earlier evaluation.
             $this->db->update(
                 'shipment_participant_map',
-                ['final_result' => 3, 'shipment_score' => 0, 'documentation_score' => 0, 'is_excluded' => 'yes', 'is_followup' => 'yes'],
+                ['final_result' => 3, 'shipment_score' => 0, 'documentation_score' => 0, 'failure_reason' => null, 'is_excluded' => 'yes', 'is_followup' => 'yes'],
                 $this->db->quoteInto('map_id = ?', $shipment['map_id'])
             );
             $this->clearCorrectiveActions($shipment['map_id']);
