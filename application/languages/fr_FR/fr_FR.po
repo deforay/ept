@@ -29584,6 +29584,18 @@ msgstr "Veuillez expliquer dans les commentaires pourquoi le panel PT n'a pas é
 msgid "PT Survey Status"
 msgstr "Statut de l'enquête PT"
 
+#: public/js/main.js.php
+msgid "Could not load the data."
+msgstr "Impossible de charger les données."
+
+#: public/js/main.js.php
+msgid "Try again"
+msgstr "Réessayer"
+
+#: public/js/main.js.php
+msgid "You do not have access to this data."
+msgstr "Vous n'avez pas accès à ces données."
+
 #~ msgid ""
 #~ "Customize the public home page — hero text, banner image, resource cards, "
 #~ "logos, and FAQ"

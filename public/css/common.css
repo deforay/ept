@@ -199,3 +199,102 @@ td.dataTables_empty .report-zero-state {
 .response-badge { display: inline-block; font-size: 90%; padding: 4px 8px; }
 .table tr.row-submitted > td { background-color: #eef8ee !important; }
 .table tr.row-submitted:hover > td { background-color: #e2f2e2 !important; }
+
+/* DataTables loading (main.js.php). DataTables' own "Loading" box is not shown.
+   A table that answers within 200 ms looks as it did before.
+   - .dt-waiting: a table's first load. Its empty row is a grey line.
+   - .dt-loading: a request still out after 200 ms. A table with no rows shows
+     shimmering grey rows. A table with rows gets a bar under its header, and
+     its rows fade.
+   - html.dt-booting: before the page's tables start, an empty row is a grey
+     line, not its "Loading data from server" text. A zero-state card is kept. */
+.dataTables_wrapper div.dataTables_processing {
+  display: none !important;
+}
+
+table.dataTable > thead {
+  position: relative;
+}
+
+.dataTables_wrapper.dt-loading table.dataTable > thead::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 3px;
+  z-index: 3;
+  background: linear-gradient(90deg, #3c8dbc, #2e7d32) no-repeat, #d6e6f2;
+  background-size: 35% 100%, 100% 100%;
+  animation: dt-slide 1.1s ease-in-out infinite;
+}
+
+/* Scrolling tables repeat the header inside the body: one bar is enough. */
+.dataTables_wrapper.dt-loading .dataTables_scrollBody table.dataTable > thead::after {
+  display: none;
+}
+
+.dataTables_wrapper.dt-loading table.dataTable > tbody > tr:not(.dt-skel) {
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+
+table.dataTable > tbody > tr.dt-skel > td {
+  padding: 12px 8px;
+  border-top: 0;
+  background: transparent;
+}
+
+.dt-skel-line,
+.dataTables_wrapper.dt-waiting table.dataTable > tbody > tr > td.dataTables_empty:not(:has(.report-zero-state))::after,
+html.dt-booting table:not(.dataTable) > tbody > tr > td.dataTables_empty:not(:has(.report-zero-state))::after {
+  display: block;
+  height: 11px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eceff3 25%, #f7f8fa 50%, #eceff3 75%);
+  background-size: 200% 100%;
+  animation: dt-shimmer 1.2s linear infinite;
+}
+
+.dataTables_wrapper.dt-waiting table.dataTable > tbody > tr > td.dataTables_empty:not(:has(.report-zero-state)),
+html.dt-booting table:not(.dataTable) > tbody > tr > td.dataTables_empty:not(:has(.report-zero-state)) {
+  font-size: 0;
+  color: transparent;
+  padding: 12px 8px;
+}
+
+.dataTables_wrapper.dt-waiting table.dataTable > tbody > tr > td.dataTables_empty:not(:has(.report-zero-state))::after,
+html.dt-booting table:not(.dataTable) > tbody > tr > td.dataTables_empty:not(:has(.report-zero-state))::after {
+  content: "";
+  width: 60%;
+  margin: 0 auto;
+}
+
+table.dataTable > tbody > tr.dt-error > td {
+  color: #a94442;
+  padding: 14px 8px;
+}
+
+table.dataTable > tbody > tr.dt-error a.dt-retry {
+  margin-left: 4px;
+  font-weight: 600;
+}
+
+@keyframes dt-slide {
+  from { background-position: -50% 0, 0 0; }
+  to { background-position: 150% 0, 0 0; }
+}
+
+@keyframes dt-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dataTables_wrapper.dt-loading table.dataTable > thead::after,
+  .dt-skel-line,
+  .dataTables_wrapper.dt-waiting table.dataTable > tbody > tr > td.dataTables_empty::after,
+  html.dt-booting table:not(.dataTable) > tbody > tr > td.dataTables_empty::after {
+    animation-duration: 3s;
+  }
+}

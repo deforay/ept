@@ -48,6 +48,8 @@ $resolvedHelpSlug = $helpSlugMap[$activeMenu] ?? '';
 <html lang="en">
 
 <head>
+    <!-- Empty tables show a grey line, not "Loading", until the page's tables start (common.css, main.js.php). -->
+    <script>document.documentElement.classList.add('dt-booting');</script>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title><?= !empty($authNameSpace->impersonatedBy) ? '[VIEW AS] ' : '' ?><?= $this->translate->_("Online Lab Proficiency Testing"); ?></title>
