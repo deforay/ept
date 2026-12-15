@@ -235,6 +235,22 @@
         // Report tables (.rpt-table) keep their own skeleton and are left alone.
         var DT_LOADING_DELAY = 200;
 
+        // Loading state for each <table>, kept outside the element. jQuery
+        // .data() on the table is no place for it: DataTables merges the
+        // table's .data() into the init options and jQuery deep-copies them,
+        // so a settings object or jqXHR stored there makes a bDestroy rebuild
+        // overflow the stack.
+        var dtTables = new WeakMap();
+
+        function dtState(table) {
+            var s = dtTables.get(table);
+            if (!s) {
+                s = {owner: null, xhr: null, timer: null, loaded: false};
+                dtTables.set(table, s);
+            }
+            return s;
+        }
+
         function dtVisibleColumns(settings) {
             return $.grep(settings.aoColumns, function (col) {
                 return col.bVisible;
@@ -244,7 +260,7 @@
         function dtClearLoading(settings) {
             var $table = $(settings.nTable);
             var $body = $table.children('tbody');
-            clearTimeout($table.data('dtLoadingTimer'));
+            clearTimeout(dtState(settings.nTable).timer);
             $(settings.nTableWrapper).removeClass('dt-loading dt-waiting');
             $table.attr('aria-busy', 'false');
             $body.children('tr.dt-skel').remove();
@@ -259,25 +275,27 @@
             }
             // A table rebuilt with bDestroy keeps its <table> element. A request
             // from the old instance that ends late must not clear the new one.
-            var owner = $table.data('dtOwner');
-            if (!loading && owner && owner !== settings) {
+            var state = dtState(settings.nTable);
+            if (!loading && state.owner && state.owner !== settings) {
                 return;
             }
             dtClearLoading(settings);
             if (!loading) {
-                $table.removeData('dtOwner').data('dtLoaded', true);
+                state.owner = null;
+                state.loaded = true;
                 return;
             }
-            $table.data('dtOwner', settings).attr('aria-busy', 'true');
+            state.owner = settings;
+            $table.attr('aria-busy', 'true');
             var $wrapper = $(settings.nTableWrapper);
             var $body = $table.children('tbody');
             var $rows = $body.children('tr');
             var hasRows = $rows.length > 1 ||
                 ($rows.length === 1 && $rows.find('td.dataTables_empty').length === 0);
-            if (!hasRows && !$table.data('dtLoaded')) {
+            if (!hasRows && !state.loaded) {
                 $wrapper.addClass('dt-waiting');
             }
-            $table.data('dtLoadingTimer', setTimeout(function () {
+            state.timer = setTimeout(function () {
                 $wrapper.removeClass('dt-waiting').addClass('dt-loading');
                 if (hasRows) {
                     return;
@@ -293,7 +311,7 @@
                     html += '</tr>';
                 }
                 $body.append(html);
-            }, DT_LOADING_DELAY));
+            }, DT_LOADING_DELAY);
         });
 
         // A table whose request fails says so in its body and offers to try
@@ -325,7 +343,7 @@
             }
             var settings = dtSending;
             xhr.dtSettings = settings;
-            $(settings.nTable).data('dtXhr', xhr);
+            dtState(settings.nTable).xhr = xhr;
             dtSending = null;
             // A grid answer that is JSON but not an object (null, a bare
             // string) makes the grid's own code or DataTables throw before the
@@ -353,7 +371,7 @@
                     (src !== 'data' && src !== 'aaData' || $.isArray(parsed.aaData) || $.isArray(parsed.data));
                 if (!usable) {
                     setTimeout(function () {
-                        if ($(settings.nTable).data('dtXhr') === xhr && document.body.contains(settings.nTable)) {
+                        if (dtState(settings.nTable).xhr === xhr && document.body.contains(settings.nTable)) {
                             dtShowFailure(settings, null);
                         }
                     }, 0);
@@ -364,15 +382,21 @@
 
         // A table rebuilt with bDestroy keeps its <table> element. Its old
         // request is aborted, so a late answer cannot draw stale rows into
-        // the new table or replace its failure row.
+        // the new table or replace its failure row. The rebuilt grid starts
+        // as not loaded, so its first load shows the grey waiting line.
         $(document).on('destroy.dt', function (e, settings) {
-            var $table = $(settings.nTable);
-            var xhr = $table.data('dtXhr');
+            var state = dtState(settings.nTable);
+            var xhr = state.xhr;
             if (xhr && xhr.dtSettings === settings && typeof xhr.abort === 'function') {
                 xhr.abort();
             }
-            clearTimeout($table.data('dtLoadingTimer'));
-            $table.removeData('dtXhr dtOwner');
+            // After abort(): the abort ends processing at once, and the
+            // processing handler then marks the table loaded again.
+            clearTimeout(state.timer);
+            state.xhr = null;
+            state.owner = null;
+            state.timer = null;
+            state.loaded = false;
         });
 
         function dtSessionExpired(xhr) {
@@ -411,8 +435,7 @@
             if (!settings || thrown === 'abort' || xhr.statusText === 'abort' || dtSessionExpired(xhr)) {
                 return;
             }
-            var $table = $(settings.nTable);
-            if ($table.data('dtXhr') !== xhr || !document.body.contains(settings.nTable)) {
+            if (dtState(settings.nTable).xhr !== xhr || !document.body.contains(settings.nTable)) {
                 return;
             }
             dtShowFailure(settings, xhr);
