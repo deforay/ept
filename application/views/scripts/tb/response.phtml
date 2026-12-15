@@ -400,7 +400,9 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 								<th scope="col"><?= $this->translate->_('Serial Number'); ?></th>
 								<th scope="col"><?= $this->translate->_('Installed'); ?></th>
 								<th scope="col"><?= $this->translate->_('Last Calibrated'); ?></th>
-								<th scope="col"><?= $this->translate->_('Add/Remove'); ?></th>
+								<?php if (!$viewOnly) { ?>
+									<th scope="col"><?= $this->translate->_('Add/Remove'); ?></th>
+								<?php } ?>
 							</tr>
 						</thead>
 						<tbody>
@@ -423,12 +425,14 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 												name="lastCalibrated[]" id="lastCalibrated1" class="form-control expDatepicker"
 												readonly placeholder="<?= $this->htmlTranslate("Last calibration date"); ?>"
 												title="<?= $this->htmlTranslate("Please select the last calibration date"); ?>" /></td>
+										<?php if (!$viewOnly) { ?>
 										<td style=" vertical-align: middle; text-align:center; "><a href="javascript:void(0);"
 												onclick="addInstrumentFacilityRow(this);" class="btn btn-xs btn-info"><i
 													class="icon-plus"></i></a>&nbsp;&nbsp;<a href="javascript:void(0);"
 												onclick="removeInstrumentFacilityRow(this)" class="btn btn-xs btn-danger"
 												title="<?= $this->htmlTranslate("Remove this row completely"); ?>" alt="<?= $this->htmlTranslate("Remove this row completely"); ?>"><i
 													class="icon-minus"></i></a></td>
+										<?php } ?>
 									</tr>
 								<?php }
 							} else { ?>
@@ -443,9 +447,11 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 									<td><input type="text" name="lastCalibrated[]" id="lastCalibrated1"
 											class="form-control expDatepicker" readonly placeholder="<?= $this->htmlTranslate("Last calibration date"); ?>"
 											title="<?= $this->htmlTranslate("Please select the last calibration date"); ?>" /></td>
+									<?php if (!$viewOnly) { ?>
 									<td style=" vertical-align: middle; text-align:center; "><a href="javascript:void(0);"
 											onclick="addInstrumentFacilityRow(this, 'molecular');"
 											class="btn btn-xs btn-info"><i class="icon-plus"></i></a></td>
+									<?php } ?>
 								</tr>
 							<?php } ?>
 						</tbody>
