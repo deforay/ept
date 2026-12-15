@@ -502,17 +502,24 @@ if (!empty($this->shipment)) {
                             $individualReports = '<a href="' . Pt_Commons_SignedDownload::url($invididualFilePath) . '" class="btn btn-sm btn-primary"   style="text-decoration : none;overflow:hidden;margin-top:4px;width:100%;"  target="_BLANK"><i class="icon icon-download"></i> Download Report</a>';
                         }
                     }
-                    if (empty($shipment['response_status']) || $shipment['response_status'] == "noresponse") {
+                    if (!Application_Service_Evaluation::responseSubmitted($shipment['response_status'] ?? null)) {
                         $responseStatus = "Not Responded";
                     } elseif ($shipment['response_status'] == "responded") {
                         $responseStatus = "Responded";
-                    } elseif ($shipment['response_status'] == "late") {
+                    } elseif (in_array($shipment['response_status'], ['late', 'late_submitted', 'late_rejected'], true)) {
                         $responseStatus = "Late Response";
                     } else {
                         $responseStatus = "Not Tested";
                     }
 
-                    $rowResponseStatus = !empty($shipment['response_status']) ? $shipment['response_status'] : 'noresponse';
+                    // The filter value follows the label above, so each option finds every row
+                    // that carries its label.
+                    $rowResponseStatus = match ($responseStatus) {
+                        'Not Responded' => 'noresponse',
+                        'Responded' => 'responded',
+                        'Late Response' => 'late',
+                        default => 'nottested',
+                    };
                     $rowResultMap = [1 => 'pass', 2 => 'fail', 3 => 'excluded'];
                     $rowResult = $rowResultMap[(int) ($shipment['final_result'] ?? 0)] ?? 'notevaluated';
                     $rowAttrs = Pt_Commons_JsonUtility::safeDecode($shipment['attributes'] ?? '') ?: [];
