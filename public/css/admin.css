@@ -9077,33 +9077,39 @@ td.center {
 	color: #2f5c9e;
 }
 
-/* Opt-out for a cell whose actions are colour-coded rather than a run of equal
-   options — Data Managers reads as amber-edit / green-map / blue-credentials /
-   red-leaves-the-admin-UI, and quietening two of those broke the code. Only the
-   two colours the rule above claims need restoring; the theme's own values. */
+/* The PTCC list keeps its legacy two-line action cell (is-colored). Its
+   buttons follow the same purpose colours as every other grid: Edit solid
+   blue, Map / Password / Email plain white with a blue border, and View as
+   red because it leaves the admin UI. */
 .data-list table.dataTable .row-action-lines.is-colored .btn-warning {
-	background: #efb73e;
-	border: 1px solid #efb73e;
+	background: #4a6fa5;
+	border: 1px solid #3a5a8a;
 	color: #fff;
 }
 
 .data-list table.dataTable .row-action-lines.is-colored .btn-warning:hover,
 .data-list table.dataTable .row-action-lines.is-colored .btn-warning:focus {
-	background: #e7a413;
-	border-color: #dd9d12;
+	background: #3a5a8a;
+	border-color: #2f4a73;
 	color: #fff;
 }
 
-.data-list table.dataTable .row-action-lines.is-colored .btn-default {
-	background: #aea79f;
-	border: 1px solid #aea79f;
-	color: #fff;
+.data-list table.dataTable .row-action-lines.is-colored .btn-default,
+.data-list table.dataTable .row-action-lines.is-colored .btn-info,
+.data-list table.dataTable .row-action-lines.is-colored .btn-success {
+	background: #fff;
+	border: 1px solid #4a6fa5;
+	color: #3a5a8a;
 }
 
 .data-list table.dataTable .row-action-lines.is-colored .btn-default:hover,
-.data-list table.dataTable .row-action-lines.is-colored .btn-default:focus {
-	background: #978e83;
-	border-color: #92897e;
+.data-list table.dataTable .row-action-lines.is-colored .btn-default:focus,
+.data-list table.dataTable .row-action-lines.is-colored .btn-info:hover,
+.data-list table.dataTable .row-action-lines.is-colored .btn-info:focus,
+.data-list table.dataTable .row-action-lines.is-colored .btn-success:hover,
+.data-list table.dataTable .row-action-lines.is-colored .btn-success:focus {
+	background: #4a6fa5;
+	border-color: #3a5a8a;
 	color: #fff;
 }
 
@@ -9425,21 +9431,21 @@ td.center {
 	font-weight: 600;
 }
 
-/* Edit gets its own soft amber, so it stands apart from the blue count chips
-   and the credential buttons beside it. */
+/* Edit is solid blue, the same as on the Shipments and PT Surveys grids,
+   so it stands apart from the count chips and the white buttons beside it. */
 .data-list table.dataTable .btn.is-edit,
 .data-list table.child-list .btn.is-edit {
-	background: #fff4dc;
-	border: 1px solid #f0c36d;
-	color: #8a5a00;
+	background: #4a6fa5;
+	border: 1px solid #3a5a8a;
+	color: #fff;
 }
 
 .data-list table.dataTable .btn.is-edit:hover,
 .data-list table.dataTable .btn.is-edit:focus,
 .data-list table.child-list .btn.is-edit:hover,
 .data-list table.child-list .btn.is-edit:focus {
-	background: #efb73e;
-	border-color: #e7a413;
+	background: #3a5a8a;
+	border-color: #2f4a73;
 	color: #fff;
 }
 
