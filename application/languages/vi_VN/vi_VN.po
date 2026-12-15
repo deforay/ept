@@ -31178,3 +31178,6 @@ msgstr "Bạn không có quyền truy cập dữ liệu này."
 
 msgid "All Sites' TB Results"
 msgstr "Kết quả xét nghiệm lao của tất cả các cơ sở"
+
+msgid "This response was saved again after the page loaded. Reload the page and review it again."
+msgstr "Phản hồi này đã được lưu lại sau khi trang được tải. Hãy tải lại trang và xem xét lại."

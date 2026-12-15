@@ -32217,3 +32217,6 @@ msgstr "Vous n'avez pas accès à ces données."
 
 msgid "All Sites' TB Results"
 msgstr "Résultats de tous les sites en matière de tuberculose"
+
+msgid "This response was saved again after the page loaded. Reload the page and review it again."
+msgstr "Cette réponse a été enregistrée à nouveau après le chargement de la page. Rechargez la page et examinez-la de nouveau."

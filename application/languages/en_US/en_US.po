@@ -28145,3 +28145,6 @@ msgstr ""
 
 msgid "All Sites' TB Results"
 msgstr ""
+
+msgid "This response was saved again after the page loaded. Reload the page and review it again."
+msgstr ""

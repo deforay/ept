@@ -230,24 +230,7 @@ final class Application_Model_Dts
         // it is on time now, e.g. after the deadline was extended (shared rule).
         Application_Service_Evaluation::restoreOnTimeResponse($this->db, $shipment);
 
-        //Response was submitted after the last response date.
-        if (Pt_Commons_DateUtility::submittedAfterDeadline($shipment['shipment_test_report_date'] ?? null, $shipment['response_deadline'] ?? null)) {
-            $lastDateResult = 'Fail';
-            $failureReason[] = [
-                'warning' => 'Response was submitted after the last response date.',
-                'correctiveAction' => $correctiveActions[1],
-            ];
-            $correctiveActionList[] = 1;
-            $shipment['is_excluded'] = 'yes';
-            $shipment['is_response_late'] = 'yes';
-        } else {
-            $shipment['is_response_late'] = 'no';
-        }
-        if ($shipment['response_switch'] == 'on') {
-            $lastDateResult = '';
-            $shipment['is_response_late'] = 'no';
-            $shipment['is_excluded'] = 'no';
-        }
+        $lastDateResult = self::applyLateDecision($shipment, $failureReason, $correctiveActionList, $correctiveActions[1] ?? '');
 
         // CORRECT SERIAL RESPONSES 'NXX','PNN','PPX','PNP';
         // CORRECT PARALLEL RESPONSES 'PPX','PNP','PNN','NNX','NPN','NPP';
@@ -1141,7 +1124,7 @@ final class Application_Model_Dts
                 'is_response_late' => $shipment['is_response_late'],
             ];
             if ($shipment['is_response_late'] == 'yes') {
-                $excludedUpdateData['response_status'] = 'late';
+                Application_Service_Evaluation::saveLateStatus($this->db, $shipment);
             }
             $this->db->update(
                 'shipment_participant_map',
@@ -1160,7 +1143,7 @@ final class Application_Model_Dts
                 'is_response_late' => $shipment['is_response_late'],
             ];
             if ($shipment['is_response_late'] == 'yes') {
-                $normalUpdateData['response_status'] = 'late';
+                Application_Service_Evaluation::saveLateStatus($this->db, $shipment);
             }
             $this->db->update(
                 'shipment_participant_map',
@@ -1179,6 +1162,58 @@ final class Application_Model_Dts
             'scoreHolderEntry' => $scoreHolderEntry,
             'maxScore' => $maxScore,
         ];
+    }
+
+    /**
+     * How DTS treats a response's timing: whether it came after the deadline, and
+     * whether it is accepted anyway, by the open response window or by an admin's
+     * approval of the late submission. A late submission that an admin has not
+     * approved counts as after the deadline, even once the deadline is extended, and
+     * nothing accepts it.
+     *
+     * @return array{0: bool, 1: bool} [after the deadline, accepted by the response window]
+     */
+    private static function lateDecision(array $shipment): array
+    {
+        $unapproved = Application_Service_Evaluation::isUnapprovedLateSubmission($shipment);
+        $afterDeadline = $unapproved
+            || Pt_Commons_DateUtility::submittedAfterDeadline($shipment['shipment_test_report_date'] ?? null, $shipment['response_deadline'] ?? null);
+        // An open window, or an admin's approval of the late submission, accepts it.
+        $windowAccepts = !$unapproved
+            && (($shipment['response_switch'] ?? '') === 'on' || Application_Service_Evaluation::isApprovedLateSubmission($shipment));
+
+        return [$afterDeadline, $windowAccepts];
+    }
+
+    /**
+     * Applies lateDecision() to a response: a response after the deadline gets the
+     * late warning and corrective action and is excluded, unless the open response
+     * window accepts it. Returns the deadline result, 'Fail' or ''.
+     */
+    private static function applyLateDecision(array &$shipment, array &$failureReason, array &$correctiveActionList, string $lateCorrectiveAction): string
+    {
+        [$afterDeadline, $windowAccepts] = self::lateDecision($shipment);
+        $lastDateResult = '';
+        // Response was submitted after the last response date.
+        if ($afterDeadline) {
+            $lastDateResult = 'Fail';
+            $failureReason[] = [
+                'warning' => 'Response was submitted after the last response date.',
+                'correctiveAction' => $lateCorrectiveAction,
+            ];
+            $correctiveActionList[] = 1;
+            $shipment['is_excluded'] = 'yes';
+            $shipment['is_response_late'] = 'yes';
+        } else {
+            $shipment['is_response_late'] = 'no';
+        }
+        if ($windowAccepts) {
+            $lastDateResult = '';
+            $shipment['is_response_late'] = 'no';
+            $shipment['is_excluded'] = 'no';
+        }
+
+        return $lastDateResult;
     }
 
     /** Deletes every corrective action of a response. */

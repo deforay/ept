@@ -504,10 +504,12 @@ if (!empty($this->shipment)) {
                     }
                     if (!Application_Service_Evaluation::responseSubmitted($shipment['response_status'] ?? null)) {
                         $responseStatus = "Not Responded";
+                    } elseif (Application_Service_Evaluation::isPendingLateSubmission($shipment)
+                        || in_array($shipment['response_status'], ['late', 'late_rejected'], true)) {
+                        // A late submission waiting for a decision is late, whatever its saved status.
+                        $responseStatus = "Late Response";
                     } elseif ($shipment['response_status'] == "responded") {
                         $responseStatus = "Responded";
-                    } elseif (in_array($shipment['response_status'], ['late', 'late_submitted', 'late_rejected'], true)) {
-                        $responseStatus = "Late Response";
                     } else {
                         $responseStatus = "Not Tested";
                     }

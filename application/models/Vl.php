@@ -71,7 +71,7 @@ class Application_Model_Vl
 
             $methodOfEvaluation = $shipmentAttributes['methodOfEvaluation'] ?? 'standard';
 
-            if (!Pt_Commons_DateUtility::submittedAfterDeadline($shipment['shipment_test_report_date'] ?? null, $shipment['response_deadline'] ?? null)) {
+            if (!Application_Service_Evaluation::isLateResponse($shipment)) {
                 $shipment['is_response_late'] = 'no';
 
                 $results = $schemeService->getVlSamples($shipmentId, $shipment['participant_id']);
@@ -284,8 +284,9 @@ class Application_Model_Vl
                     'is_excluded' => 'yes',
                     'failure_reason' => json_encode($failureReason),
                     'is_response_late' => 'yes',
-                    'response_status' => 'late',
                 ], ['map_id = ?' => $shipment['map_id']]);
+
+                Application_Service_Evaluation::saveLateStatus($db, $shipment);
             }
             $counter++;
         }
@@ -1748,7 +1749,7 @@ class Application_Model_Vl
                 'assay' => new Zend_Db_Expr('sp.attributes->>"$.vl_assay"'),
                 'other_assay' => new Zend_Db_Expr('sp.attributes->>"$.other_assay"'),
                 'is_pt_test_not_performed',
-                'on_time' => new Zend_Db_Expr('NOT ' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline()),
+                'on_time' => new Zend_Db_Expr(Application_Service_Evaluation::sqlResponseAccepted()),
             ])
             ->join(['p' => 'participant'], 'p.participant_id = sp.participant_id', ['unique_identifier', 'lab_name'])
             ->joinLeft(['res' => 'response_result_vl'], 'res.shipment_map_id = sp.map_id AND res.sample_id = ref.sample_id', ['reported_viral_load', 'is_result_invalid'])
@@ -1917,7 +1918,7 @@ class Application_Model_Vl
             ->join(['sp' => 'shipment_participant_map'], 's.shipment_id=sp.shipment_id', ['participant_id', 'assay' => new Zend_Db_Expr('sp.attributes->>"$.vl_assay"')])
             ->joinLeft(['res' => 'response_result_vl'], 'res.shipment_map_id = sp.map_id and res.sample_id = ref.sample_id', ['reported_viral_load', 'z_score', 'is_result_invalid'])
             ->where('sp.shipment_id = ? ', $shipmentId)
-            ->where('NOT ' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline())
+            ->where(Application_Service_Evaluation::sqlResponseAccepted())
             //->where("(sp.is_excluded LIKE 'yes') IS NOT TRUE")
             ->where("(sp.is_pt_test_not_performed LIKE 'yes') IS NOT TRUE");
 

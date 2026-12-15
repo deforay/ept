@@ -407,6 +407,13 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
         // response_status alone. An app save that deletes and re-sends a response sets
         // its own status right after this.
         $params['response_status'] = 'noresponse';
+        // An approval was for the results just deleted, so it never carries over to a
+        // replacement. An approved late submission goes back to flagged: an admin who
+        // enters replacement results leaves it waiting for a decision. A participant's
+        // new response is a new submission and is judged on its own timing.
+        if ((int) ($row['late_submit_status'] ?? 0) === Application_Service_Evaluation::LATE_SUBMIT_APPROVED) {
+            $params['late_submit_status'] = Application_Service_Evaluation::LATE_SUBMIT_FLAGGED;
+        }
 
         return $this->update($params, ['map_id = ?' => $mapId]);
     }

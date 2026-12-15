@@ -479,7 +479,7 @@ if (!empty($resultArray['shipment'])) {
                     $exclusionReasons[] = $reasonText;
                 }
             }
-            if (strtolower(trim((string) ($result['response_status'] ?? ''))) === 'late') {
+            if (in_array(strtolower(trim((string) ($result['response_status'] ?? ''))), ['late', 'late_submitted', 'late_rejected'], true)) {
                 $exclusionReasons[] = 'Response was submitted after the deadline';
             }
             if (!empty($exclusionReasons)) {

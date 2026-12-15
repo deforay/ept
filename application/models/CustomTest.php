@@ -128,7 +128,7 @@ class Application_Model_CustomTest
             $failureReason = [];
             $scoreResult = '';
             $jsonConfig['minNumberOfResponses'] = $jsonConfig['minNumberOfResponses'] ?? 5;
-            if (!Pt_Commons_DateUtility::submittedAfterDeadline($shipment['shipment_test_report_date'] ?? null, $shipment['response_deadline'] ?? null)) {
+            if (!Application_Service_Evaluation::isLateResponse($shipment)) {
                 $shipment['is_response_late'] = 'no';
                 if (isset($jsonConfig['testType']) && !empty($jsonConfig['testType']) && $jsonConfig['testType'] == 'quantitative') {
                     $zScore = null;
@@ -350,8 +350,8 @@ class Application_Model_CustomTest
                 $db->update('shipment_participant_map', [
                     'failure_reason' => json_encode($failureReason),
                     'is_response_late' => 'yes',
-                    'response_status' => 'late',
                 ], ['map_id = ?' => $shipment['map_id']]);
+                Application_Service_Evaluation::saveLateStatus($db, $shipment);
             }
             Application_Service_Evaluation::saveExclusion($shipment);
             $counter++;
@@ -983,7 +983,7 @@ class Application_Model_CustomTest
             ->join(['sp' => 'shipment_participant_map'], 's.shipment_id=sp.shipment_id', ['participant_id'])
             ->joinLeft(['res' => 'response_result_generic_test'], 'res.shipment_map_id = sp.map_id and res.sample_id = ref.sample_id', ['reported_result', 'z_score', 'is_result_invalid'])
             ->where('sp.shipment_id = ? ', $shipmentId)
-            ->where('NOT ' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline())
+            ->where(Application_Service_Evaluation::sqlResponseAccepted())
             //->where("(sp.is_excluded LIKE 'yes') IS NOT TRUE")
             ->where("(sp.is_pt_test_not_performed LIKE 'yes') IS NOT TRUE");
         $response = $db->fetchAll($sql);
@@ -1167,7 +1167,7 @@ class Application_Model_CustomTest
             ->join(['sp' => 'shipment_participant_map'], 's.shipment_id=sp.shipment_id', ['participant_id', 'kit_name' => new Zend_Db_Expr('sp.attributes->>"$.kit_name"')])
             ->joinLeft(['res' => 'response_result_generic_test'], 'res.shipment_map_id = sp.map_id and res.sample_id = ref.sample_id', ['reported_result', 'z_score', 'is_result_invalid'])
             ->where('sp.shipment_id = ? ', $shipmentId)
-            ->where('NOT ' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline())
+            ->where(Application_Service_Evaluation::sqlResponseAccepted())
             //->where("(sp.is_excluded LIKE 'yes') IS NOT TRUE")
             ->where("(sp.is_pt_test_not_performed LIKE 'yes') IS NOT TRUE");
 

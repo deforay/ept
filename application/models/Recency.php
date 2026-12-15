@@ -48,7 +48,7 @@ class Application_Model_Recency
                 $shipment['is_excluded'] = 'yes';
             }
 
-            if (!Pt_Commons_DateUtility::submittedAfterDeadline($shipment['shipment_test_report_date'] ?? null, $shipment['response_deadline'] ?? null)) {
+            if (!Application_Service_Evaluation::isLateResponse($shipment)) {
 
                 $attributes = Pt_Commons_JsonUtility::safeDecode($shipment['attributes']);
                 $shipmentAttributes = Pt_Commons_JsonUtility::safeDecode($shipment['shipment_attributes']);
@@ -239,13 +239,14 @@ class Application_Model_Recency
                 $lateResponse = true;
             }
             Application_Service_Evaluation::saveExclusion($shipment);
-            if ($lateResponse) {
-                // The returned row shows what evaluation saved for this late response.
-                $saved = $this->db->fetchRow(
-                    $this->db->select()->from('shipment_participant_map', ['final_result', 'is_excluded', 'shipment_score', 'documentation_score', 'failure_reason', 'response_status', 'is_response_late'])
-                        ->where('map_id = ?', $shipment['map_id'])
-                );
-                $shipmentResult[$counter] = $saved + ['display_result' => ''] + $shipmentResult[$counter];
+            // The returned row shows what evaluation saved, including a status that
+            // the shared rule restored.
+            $saved = $this->db->fetchRow(
+                $this->db->select()->from('shipment_participant_map', ['final_result', 'is_excluded', 'shipment_score', 'documentation_score', 'failure_reason', 'response_status', 'is_response_late'])
+                    ->where('map_id = ?', $shipment['map_id'])
+            );
+            if ($saved) {
+                $shipmentResult[$counter] = $saved + ($lateResponse ? ['display_result' => ''] : []) + $shipmentResult[$counter];
             }
             $counter++;
         }

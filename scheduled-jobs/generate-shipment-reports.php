@@ -1548,8 +1548,8 @@ class ReportGenerator
         // query's submission-signal predicate; otherwise keep the historical count.
         $includeExcluded = strtolower((string) $this->config->generateReportsForExcluded) === 'yes';
         $reportedCountExpr = $includeExcluded
-            ? "SUM(spm.response_status LIKE 'responded' OR spm.response_status LIKE 'late' OR spm.shipment_test_date > '1970-01-01' OR IFNULL(spm.is_pt_test_not_performed, 'no') = 'yes')"
-            : "SUM(spm.response_status LIKE 'responded' AND IFNULL(spm.is_excluded, 'no') = 'no')";
+            ? "SUM(spm.response_status IN ('responded', 'late', 'late_submitted', 'late_rejected') OR spm.shipment_test_date > '1970-01-01' OR IFNULL(spm.is_pt_test_not_performed, 'no') = 'yes')"
+            : "SUM(spm.response_status LIKE 'responded' AND NOT " . Application_Service_Evaluation::sqlPendingLateSubmission('spm') . " AND IFNULL(spm.is_excluded, 'no') = 'no')";
 
         return $this->db->fetchRow(
             $this->db->select()->from(

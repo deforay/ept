@@ -512,7 +512,7 @@ if (!empty($resultArray['shipment'])) {
                     <tr>
                         <td style="text-align:center;width:40%;">' . round($participantPerformance['valid_responses']) . '</td>
                         <td style="text-align:center;width:40%;">' . round($participantPerformance['number_passed']) . '</td>
-                        <td style="text-align:center;width:20%;">' . (round($participantPerformance['number_passed'] / $participantPerformance['valid_responses'], 2) * 100) . '%</td>
+                        <td style="text-align:center;width:20%;">' . ($participantPerformance['valid_responses'] > 0 ? (round($participantPerformance['number_passed'] / $participantPerformance['valid_responses'], 2) * 100) . '%' : '-') . '</td>
                     </tr>
                 </table>';
             $pdf->writeHTML($labTxt, true, false, true, false, '');
