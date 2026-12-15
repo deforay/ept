@@ -252,6 +252,8 @@ $helpPageKey = "$controllerName/$actionName";
 <html lang="en">
 
 <head>
+	<!-- Empty tables show a grey line, not "Loading", until the page's tables start (common.css, main.js.php). -->
+	<script>document.documentElement.classList.add('dt-booting');</script>
 	<title>ePT Admin</title>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width">

@@ -28119,6 +28119,18 @@ msgstr ""
 msgid "PT Survey Status"
 msgstr ""
 
+#: public/js/main.js.php
+msgid "Could not load the data."
+msgstr ""
+
+#: public/js/main.js.php
+msgid "Try again"
+msgstr ""
+
+#: public/js/main.js.php
+msgid "You do not have access to this data."
+msgstr ""
+
 #~ msgid "LABNAME"
 #~ msgstr "LABNAME"
 

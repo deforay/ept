@@ -223,6 +223,236 @@
             "pageLength": 10
         });
 
+        // DataTables loading (styles in common.css). DataTables' own "Loading"
+        // box is hidden. A table that answers within DT_LOADING_DELAY ms looks
+        // as it did before, so fast tables never flash.
+        // - No rows yet: after the delay, five grey rows shimmer in place of
+        //   the empty row. On the first load the empty row is a grey line at
+        //   once, so its "Loading" text never shows.
+        // - Rows already shown (page, sort, search): after the delay, a thin
+        //   bar slides under the header and the rows fade.
+        // If the request fails, the failure row below takes the table's body.
+        // Report tables (.rpt-table) keep their own skeleton and are left alone.
+        var DT_LOADING_DELAY = 200;
+
+        function dtVisibleColumns(settings) {
+            return $.grep(settings.aoColumns, function (col) {
+                return col.bVisible;
+            }).length || 1;
+        }
+
+        function dtClearLoading(settings) {
+            var $table = $(settings.nTable);
+            var $body = $table.children('tbody');
+            clearTimeout($table.data('dtLoadingTimer'));
+            $(settings.nTableWrapper).removeClass('dt-loading dt-waiting');
+            $table.attr('aria-busy', 'false');
+            $body.children('tr.dt-skel').remove();
+            $body.children('tr.dt-skel-hidden').removeClass('dt-skel-hidden').show();
+        }
+
+        $(document).on('processing.dt', function (e, settings, loading) {
+            var $table = $(settings.nTable);
+            // Report tables have their own skeleton (partials/report-skeleton.phtml).
+            if ($table.hasClass('rpt-table')) {
+                return;
+            }
+            // A table rebuilt with bDestroy keeps its <table> element. A request
+            // from the old instance that ends late must not clear the new one.
+            var owner = $table.data('dtOwner');
+            if (!loading && owner && owner !== settings) {
+                return;
+            }
+            dtClearLoading(settings);
+            if (!loading) {
+                $table.removeData('dtOwner').data('dtLoaded', true);
+                return;
+            }
+            $table.data('dtOwner', settings).attr('aria-busy', 'true');
+            var $wrapper = $(settings.nTableWrapper);
+            var $body = $table.children('tbody');
+            var $rows = $body.children('tr');
+            var hasRows = $rows.length > 1 ||
+                ($rows.length === 1 && $rows.find('td.dataTables_empty').length === 0);
+            if (!hasRows && !$table.data('dtLoaded')) {
+                $wrapper.addClass('dt-waiting');
+            }
+            $table.data('dtLoadingTimer', setTimeout(function () {
+                $wrapper.removeClass('dt-waiting').addClass('dt-loading');
+                if (hasRows) {
+                    return;
+                }
+                var cols = dtVisibleColumns(settings);
+                $body.children('tr').addClass('dt-skel-hidden').hide();
+                var html = '';
+                for (var r = 0; r < 5; r++) {
+                    html += '<tr class="dt-skel" aria-hidden="true">';
+                    for (var c = 0; c < cols; c++) {
+                        html += '<td><span class="dt-skel-line" style="width:' + (55 + ((r * 7 + c * 13) % 40)) + '%"></span></td>';
+                    }
+                    html += '</tr>';
+                }
+                $body.append(html);
+            }, DT_LOADING_DELAY));
+        });
+
+        // A table whose request fails says so in its body and offers to try
+        // again. Most grids send their own $.ajax from fnServerData with only
+        // a success handler, so the failure is caught globally. Each request
+        // is tied to the table that sent it: DataTables fires 'preXhr' just
+        // before the grid's $.ajax call, and jQuery's 'ajaxSend' for that call
+        // follows in the same tick. Only a table's latest request can fail it,
+        // so a stale request or another table's request (two grids can share
+        // a URL) never shows the failure row.
+        var dtSending = null;
+
+        $(document).on('preXhr.dt', function (e, settings) {
+            // Report tables handle their own failures (report-skeleton.phtml).
+            if ($(settings.nTable).hasClass('rpt-table')) {
+                return;
+            }
+            dtSending = settings;
+            setTimeout(function () {
+                if (dtSending === settings) {
+                    dtSending = null;
+                }
+            }, 0);
+        });
+
+        $(document).ajaxSend(function (e, xhr, options) {
+            if (dtSending === null) {
+                return;
+            }
+            var settings = dtSending;
+            xhr.dtSettings = settings;
+            $(settings.nTable).data('dtXhr', xhr);
+            dtSending = null;
+            // A grid answer that is JSON but not an object (null, a bare
+            // string) makes the grid's own code or DataTables throw before the
+            // loading state ends. dataFilter sees the answer before any success
+            // code runs. If the answer is unusable and is still the table's
+            // latest request once that code has run, the table gets the
+            // failure row, whether the code threw (1.10) or drew an empty
+            // table (1.13). A JSON error object without rows counts as
+            // unusable too. No grid here builds its own row object before
+            // fnCallback, so a usable answer always has the standard shape.
+            var filter = options.dataFilter;
+            options.dataFilter = function (data, type) {
+                var out = filter ? filter.call(this, data, type) : data;
+                var parsed;
+                try {
+                    parsed = typeof out === 'string' ? JSON.parse(out) : out;
+                } catch (_) {
+                    return out;
+                }
+                // With the standard data property the rows must be an array.
+                // A grid with its own dataSrc only needs an object.
+                var src = $.isPlainObject(settings.ajax) && settings.ajax.dataSrc !== undefined ?
+                    settings.ajax.dataSrc : settings.sAjaxDataProp;
+                var usable = parsed !== null && typeof parsed === 'object' &&
+                    (src !== 'data' && src !== 'aaData' || $.isArray(parsed.aaData) || $.isArray(parsed.data));
+                if (!usable) {
+                    setTimeout(function () {
+                        if ($(settings.nTable).data('dtXhr') === xhr && document.body.contains(settings.nTable)) {
+                            dtShowFailure(settings, null);
+                        }
+                    }, 0);
+                }
+                return out;
+            };
+        });
+
+        // A table rebuilt with bDestroy keeps its <table> element. Its old
+        // request is aborted, so a late answer cannot draw stale rows into
+        // the new table or replace its failure row.
+        $(document).on('destroy.dt', function (e, settings) {
+            var $table = $(settings.nTable);
+            var xhr = $table.data('dtXhr');
+            if (xhr && xhr.dtSettings === settings && typeof xhr.abort === 'function') {
+                xhr.abort();
+            }
+            clearTimeout($table.data('dtLoadingTimer'));
+            $table.removeData('dtXhr dtOwner');
+        });
+
+        function dtSessionExpired(xhr) {
+            if (!xhr || xhr.status !== 401) {
+                return false;
+            }
+            try {
+                var data = JSON.parse(xhr.responseText);
+                return !!(data && data.status === 'session_expired');
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function dtFailedRow(settings, xhr) {
+            var $td = $('<td class="dataTables_empty">').attr('colspan', dtVisibleColumns(settings));
+            var status = xhr ? xhr.status : 0;
+            if (status === 403) {
+                $td.text("<?= $this->jsTranslate("You do not have access to this data."); ?>");
+            } else {
+                $td.text("<?= $this->jsTranslate("Could not load the data."); ?> ");
+                $('<a href="#" class="dt-retry">').text("<?= $this->jsTranslate("Try again"); ?>").appendTo($td);
+            }
+            return $('<tr class="dt-error">').append($td);
+        }
+
+        function dtShowFailure(settings, xhr) {
+            settings.oApi._fnProcessingDisplay(settings, false);
+            $(settings.nTable).children('tbody').empty().append(dtFailedRow(settings, xhr));
+        }
+
+        $(document).ajaxError(function (e, xhr, request, thrown) {
+            var settings = xhr && xhr.dtSettings;
+            // An abort is a newer request replacing this one. An ended session
+            // goes to the login page (the ajaxComplete handler above).
+            if (!settings || thrown === 'abort' || xhr.statusText === 'abort' || dtSessionExpired(xhr)) {
+                return;
+            }
+            var $table = $(settings.nTable);
+            if ($table.data('dtXhr') !== xhr || !document.body.contains(settings.nTable)) {
+                return;
+            }
+            dtShowFailure(settings, xhr);
+        });
+
+        $(document).on('click', 'table.dataTable tr.dt-error a.dt-retry', function (e) {
+            e.preventDefault();
+            var api = $(this).closest('table').DataTable();
+            if (api.settings()[0].oFeatures.bServerSide) {
+                api.draw(false);
+            } else {
+                api.ajax.reload(null, false);
+            }
+        });
+
+        // The failure row above replaces DataTables' alert for a failed or
+        // unreadable response. Other DataTables warnings still show as before.
+        $.fn.dataTable.ext.errMode = function (settings, techNote, message) {
+            if (techNote === 1 || techNote === 7) {
+                console.warn(message);
+                return;
+            }
+            alert(message);
+        };
+
+        // Until the page's own code has started its tables, an empty table
+        // shows a grey line instead of its "Loading" text (common.css). The
+        // layouts set html.dt-booting in <head>. Some grids start on window
+        // load, not on ready, so the class goes one tick after the page loads.
+        function dtBooted() {
+            setTimeout(function () {
+                document.documentElement.classList.remove('dt-booting');
+            }, 0);
+        }
+        if (document.readyState === 'complete') {
+            dtBooted();
+        } else {
+            $(window).on('load', dtBooted);
+        }
+
         // Keep every admin grid inside the page.
         // 1. Cells wrap first (admin.css), so most grids fit as they are.
         // 2. If a grid is still wider than the page, the page widens just enough

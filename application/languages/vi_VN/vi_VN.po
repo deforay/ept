@@ -29276,6 +29276,18 @@ msgstr "Vui lòng giải thích trong phần nhận xét lý do không thực hi
 msgid "PT Survey Status"
 msgstr "Trạng thái khảo sát PT"
 
+#: public/js/main.js.php
+msgid "Could not load the data."
+msgstr "Không thể tải dữ liệu."
+
+#: public/js/main.js.php
+msgid "Try again"
+msgstr "Thử lại"
+
+#: public/js/main.js.php
+msgid "You do not have access to this data."
+msgstr "Bạn không có quyền truy cập dữ liệu này."
+
 #~ msgid ""
 #~ "Customize the public home page — hero text, banner image, resource cards, "
 #~ "logos, and FAQ"
