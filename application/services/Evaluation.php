@@ -215,8 +215,8 @@ class Application_Service_Evaluation
      * and custom tests.
      *
      * Call it at the top of each per-participant iteration. When it returns true it has
-     * already written the exclusion (is_excluded = 'yes', final_result = 3, score 0, plus
-     * response_status = 'late' for a late response) to the DB; the caller should then set
+     * already written the exclusion (is_excluded = 'yes', final_result = 3, score 0, no
+     * findings, plus response_status = 'late' for a late response) to the DB; the caller should then set
      * $shipment['is_excluded'] = 'yes' so its own in-memory bookkeeping (the
      * $shipmentResult entry used for report generation) takes the excluded path.
      *
@@ -262,6 +262,10 @@ class Application_Service_Evaluation
                 'is_followup'    => 'yes',
                 'final_result'   => 3, // Excluded — never Fail for a non-valid response
                 'shipment_score' => 0,
+                // Findings from an earlier evaluation no longer apply. Each scheme
+                // writes its own findings for this response, such as the late-response
+                // warning, after this call.
+                'failure_reason' => null,
             ];
             if ($isLate) {
                 $update['is_response_late'] = 'yes';

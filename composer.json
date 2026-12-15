@@ -82,6 +82,7 @@
             "@php tests/pdf-local-images.php",
             "@php tests/not-tested-reason.php",
             "@php tests/override-corrective-actions.php",
+            "@php tests/exclude-non-responder.php",
             "@php tests/shipment-export-total-score.php",
             "@php tests/form-field-values.php",
             "@php tests/restore-late-response.php"
