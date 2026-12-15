@@ -71,8 +71,10 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
             $mailLine = [];
             $destructiveLine = [];
 
+            // A cancelled survey has no actions. The Status column already says
+            // Cancelled, so a disabled "Cancelled" button only repeated it.
             if ($isSurveyCancelled) {
-                $primaryLine[] = '<a class="btn btn-danger btn-xs disabled" href="javascript:void(0);"><span><i class="icon-ban-circle"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Cancelled') . '</span></a>';
+                // No actions.
             } elseif (isset($aRow['status']) && $aRow['status'] == 'configured') {
                 $primaryLine[] = $edit;
                 if ($shipNowStatus) {
@@ -82,7 +84,7 @@ class Application_Model_DbTable_Distribution extends Zend_Db_Table_Abstract
                 }
             } elseif (isset($aRow['status']) && $aRow['status'] == 'shipped') {
                 $primaryLine[] = '<a class="btn btn-primary btn-xs" href="/admin/pt-surveys/edit/d8s5_8d/' . base64_encode($aRow['distribution_id']) . '/5h8pp3t/shipped"><span><i class="icon-pencil"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Edit') . '</span></a>';
-                $primaryLine[] = '<a class="btn btn-primary btn-xs disabled" href="javascript:void(0);"><span><i class="icon-ambulance"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Shipped') . '</span></a>';
+                // No disabled "Shipped" button: the Status column already says it.
                 // Shortened from "Send Email to Participants" — the full wording is the tooltip.
                 $mailLine[] = '<a class="btn btn-warning btn-xs" href="/admin/email-participants/index/id/' . base64_encode($aRow['distribution_id']) . '" title="' . Pt_Commons_TranslateUtility::htmlTranslate('Send Email to Participants') . '"><span><i class="icon-envelope"></i> ' . Pt_Commons_TranslateUtility::htmlTranslate('Email') . '</span></a>';
             } else {
