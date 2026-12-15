@@ -363,6 +363,7 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
         /* A manager imported without a name is identified by the participants they
            look after instead, so the row still says who it is. */
         $participantsByNamelessDm = [];
+        $participantNamesByDm = [];
         $namelessDmIds = array_column(array_filter($rResult, fn ($r) => trim(($r['first_name'] ?? '') . ($r['last_name'] ?? '')) === ''), 'dm_id');
         // The compact layout also names the participants of a manager who looks
         // after one or two, so most rows need no click to see who they are.
@@ -384,12 +385,15 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
                     'label' => new Zend_Db_Expr($compact
                         ? 'IF(' . Application_Model_DbTable_Participants::participantNameExpr('p') . " = '', p.unique_identifier, CONCAT(p.unique_identifier, ' · ', " . Application_Model_DbTable_Participants::participantNameExpr('p') . '))'
                         : 'IF(' . Application_Model_DbTable_Participants::participantNameExpr('p') . " = '', p.unique_identifier, CONCAT(" . Application_Model_DbTable_Participants::participantNameExpr('p') . ", ' (', p.unique_identifier, ')'))"),
+                    'uid' => 'p.unique_identifier',
+                    'pname' => new Zend_Db_Expr(Application_Model_DbTable_Participants::participantNameExpr('p')),
                 ])
                 ->where('pmm.dm_id IN (?)', $namelessDmIds)
                 ->order('p.unique_identifier');
             foreach ($this->getAdapter()->fetchAll($nameSelect) as $nameRow) {
                 // Escaped without re-encoding, since some names are stored already escaped
                 $participantsByNamelessDm[$nameRow['dm_id']][] = htmlspecialchars(trim(preg_replace('/\s+/', ' ', (string) $nameRow['label'])), ENT_QUOTES, 'UTF-8', false);
+                $participantNamesByDm[$nameRow['dm_id']][] = [(string) $nameRow['uid'], (string) $nameRow['pname']];
             }
         }
         // Coloured by how much it needs attention: a bounce is a real address that
@@ -454,7 +458,15 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
                 } else {
                     $chipLabel = $pCount === 1 ? $translator->_('1 participant') : sprintf($translator->_('%d participants'), $pCount);
                     $mapCell = '<a href="javascript:void(0);" class="btn btn-default btn-xs map-chip toggle-participant-row" data-dm-id="' . (int) $aRow['dm_id'] . '"><i class="icon-user"></i> ' . $chipLabel . ' <i class="icon-caret-down map-chip-caret"></i></a>';
-                    foreach ($pCount <= 2 ? $labels : [] as $label) {
+                    // A manager named after its lab would see that name twice in the
+                    // row, so a participant with the manager's own name shows its ID only.
+                    $sameName = static fn (string $a, string $b): bool => $a !== ''
+                        && mb_strtolower(preg_replace('/\s+/', ' ', trim(html_entity_decode($a, ENT_QUOTES, 'UTF-8')))) === mb_strtolower(preg_replace('/\s+/', ' ', trim(html_entity_decode($b, ENT_QUOTES, 'UTF-8'))));
+                    foreach ($pCount <= 2 ? $labels : [] as $i => $label) {
+                        [$uid, $pName] = $participantNamesByDm[$aRow['dm_id']][$i] ?? ['', ''];
+                        if ($uid !== '' && $sameName($pName, $fullName)) {
+                            $label = htmlspecialchars($uid, ENT_QUOTES, 'UTF-8', false);
+                        }
                         $mapCell .= '<span class="list-cell-sub">' . $label . '</span>';
                     }
                     $row[] = $mapCell;
