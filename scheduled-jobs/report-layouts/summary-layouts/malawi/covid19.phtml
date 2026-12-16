@@ -370,24 +370,14 @@ if ($resultArray['shipment'] != "") {
     if (isset($responseResult) && count($responseResult) > 0 && $responseResult != '') {
         $y = $pdf->getY() + 5;
 
-        $passed = (isset($responseResult["number_passed"]) && $responseResult["number_passed"] > 0) ? $responseResult["number_passed"] : 0;
-        $failed = (isset($responseResult["number_failed"]) && $responseResult["number_failed"] > 0) ? $responseResult["number_failed"] : 0;
-        $notResponded = (isset($responseResult["others"]) && $responseResult["others"] > 0) ? $responseResult["others"] : 0;
-        $excluded = (isset($responseResult["excluded"]) && $responseResult["excluded"] > 0) ? $responseResult["excluded"] : 0;
-
-        // A responder not scored yet, or a late submission still waiting for a decision,
-        // gets its own slice. A finished round has none, so its chart keeps four slices.
-        $unscored = max(0, (int) ($responseResult["slice_unscored"] ?? 0));
-        $total = $passed + $failed + $notResponded + $excluded + $unscored;
+        // Disjoint slices, so the chart covers every participant. Empty slices are dropped.
+        $slices = Application_Service_Evaluation::participationSlices($responseResult);
+        $colorByKey = ['passed' => 'forestgreen', 'failed' => 'red', 'no_response' => 'gray', 'excluded' => 'yellow', 'unscored' => 'orange'];
+        $total = array_sum(array_column($slices, 'n'));
         // Some data
-        $data = array($passed, $failed, $notResponded, $excluded);
-        $legends = array("Passed (N=$passed)", "Failed (N=$failed)", "Not Responded (N=$notResponded)", "Excluded (N=$excluded)");
-        $sliceColors = array('forestgreen', 'red', 'gray', 'yellow');
-        if ($unscored > 0) {
-            $data[] = $unscored;
-            $legends[] = "Not Yet Scored (N=$unscored)";
-            $sliceColors[] = 'orange';
-        }
+        $data = array_column($slices, 'n');
+        $legends = array_map(static fn ($slice) => $slice['label'] . ' (N=' . $slice['n'] . ')', $slices);
+        $sliceColors = array_map(static fn ($slice) => $colorByKey[$slice['key']], $slices);
         if ($total > 0) {
 
             // Create the Pie Graph.
