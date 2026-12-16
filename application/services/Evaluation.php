@@ -948,6 +948,14 @@ class Application_Service_Evaluation
             $sql = $sql->where('sp.manual_override = ?', $override);
         }
         $shipmentResult = $db->fetchAll($sql);
+        // A shipment with no participants has nothing to score. The admin page shows
+        // the empty result, and an evaluation job fails with a clear message.
+        if (empty($shipmentResult)) {
+            if ($reEvaluate == true) {
+                throw new RuntimeException("Shipment {$shipmentId} has no participants to evaluate");
+            }
+            return [];
+        }
 
         $schemeService = new Application_Service_Schemes();
 
@@ -4147,11 +4155,15 @@ class Application_Service_Evaluation
                 $penResult = [];
                 foreach ($pendingResult as $pendingRow) {
                     $valAttributes = Pt_Commons_JsonUtility::safeDecode($pendingRow['attributes']);
-                    if (isset($vlAssayList[$valAttributes['vl_assay']])) {
-                        if ($valAttributes['vl_assay'] == 6) {
-                            $penResult['assayNames'][] = $valAttributes['other_assay'];
+                    $vlAssay = $valAttributes['vl_assay'] ?? null;
+                    if ($vlAssay !== null && isset($vlAssayList[$vlAssay])) {
+                        // Assay 6 is "Other": the lab names it, and a lab can leave the name blank.
+                        if ($vlAssay == 6) {
+                            if (!empty($valAttributes['other_assay'])) {
+                                $penResult['assayNames'][] = $valAttributes['other_assay'];
+                            }
                         } else {
-                            $penResult['assayNames'][] = $vlAssayList[$valAttributes['vl_assay']];
+                            $penResult['assayNames'][] = $vlAssayList[$vlAssay];
                         }
                     }
                 }

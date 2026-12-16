@@ -441,9 +441,11 @@ if ($resultArray['shipment'] != "") {
                     if ($pdf->getY() >= 250) {
                         $pdf->AddPage();
                     }
-                    $assay = implode(",", $assayResult['eidAssayWithCount']);
-                    $assayCount = $assayResult['participantCount'];
                 }
+                // The paragraph below lists the assays pooled into "Other" (key 8), with their counts.
+                $otherAssay = $resultArray['shipment']['avgAssayResult'][8] ?? [];
+                $assay = implode(",", $otherAssay['eidAssayWithCount'] ?? []);
+                $assayCount = $otherAssay['participantCount'] ?? 0;
             }
 
             if ($assay != "") {
