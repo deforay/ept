@@ -609,15 +609,10 @@ if ! command -v php &>/dev/null; then
     exit 1
 fi
 
-# Check for PHP version 8.4.x
+# A server on a PHP older than 8.4 moves to 8.5, the version new machines get.
 php_version=$(php -v | head -n 1 | grep -oE 'PHP [0-9]+\.[0-9]+' | awk '{print $2}')
-desired_php_version="8.4"
-# Ubuntu 26.04 has no PHP 8.4 (the PHP PPA has no 26.04 builds yet). Use Ubuntu's own 8.5,
-# whose security build carries the PHP2Shell fix (see constants.php).
+desired_php_version="8.5"
 ubuntu_release="$(lsb_release -rs 2>/dev/null || echo 0)"
-if dpkg --compare-versions "$ubuntu_release" ge "26.04"; then
-    desired_php_version="8.5"
-fi
 # Never downgrade. A server already on PHP 8.4 or later keeps its version.
 if [[ -n "${php_version}" ]] && dpkg --compare-versions "${php_version}" ge "8.4"; then
     desired_php_version="${php_version}"

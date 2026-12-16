@@ -362,12 +362,11 @@ if [[ -n "$ept_sql_file" ]]; then
     fi
 fi
 
-PHP_VERSION=8.4
-# Ubuntu 26.04 has no PHP 8.4 (the PHP PPA has no 26.04 builds yet). Use Ubuntu's own 8.5,
-# whose security build carries the PHP2Shell fix (see constants.php).
-if dpkg --compare-versions "$(lsb_release -rs 2>/dev/null || echo 0)" ge "26.04"; then
-    PHP_VERSION=8.5
-fi
+# New machines get PHP 8.5 on every supported Ubuntu. PHP 8.4 gets bug fixes
+# only until the end of 2026, and 8.5 until the end of 2027 (security fixes
+# until 2029). Ubuntu 26.04 ships 8.5 itself, and packages.sury.org builds it
+# for 22.04 and 24.04.
+PHP_VERSION=8.5
 
 #=============================================================================
 # PHASE 1: LAMP STACK SETUP
@@ -391,7 +390,14 @@ log_action "lamp-setup.sh ${lamp_setup_args[*]}"
 ./lamp-setup.sh "${lamp_setup_args[@]}"
 rm -f ./lamp-setup.sh
 
-if ! ensure_php_min_version; then
+# ensure_php_min_version checks EPT_MIN_PHP_VERSION, an 8.4 release. PHP 8.5
+# from the PHP PPA needs 8.5.12, as in upgrade.sh. Ubuntu 26.04's own 8.5.4
+# carries the fix and keeps the default (see constants.php).
+php_floor="${EPT_MIN_PHP_VERSION}"
+if [[ "${PHP_VERSION}" == "8.5" ]] && dpkg --compare-versions "$(lsb_release -rs 2>/dev/null || echo 0)" lt "26.04"; then
+    php_floor="8.5.12"
+fi
+if ! ensure_php_min_version "$php_floor"; then
     log_action "PHP is below the minimum supported version. Setup aborted."
     exit 1
 fi
