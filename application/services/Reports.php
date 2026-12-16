@@ -34,12 +34,12 @@ class Application_Service_Reports
     }
 
     /** SQL condition: the response counts for scoring. See sqlValidResponses(). */
-    public static function sqlValidResponse(): string
+    public static function sqlValidResponse(string $alias = 'sp'): string
     {
-        return "(sp.response_status IN ('responded', 'late')"
-            . ' AND NOT ' . Application_Service_Evaluation::sqlPendingLateSubmission('sp')
-            . " AND IFNULL(sp.is_excluded, 'no') <> 'yes'"
-            . " AND IFNULL(sp.is_pt_test_not_performed, 'no') <> 'yes')";
+        return "($alias.response_status IN ('responded', 'late')"
+            . ' AND NOT ' . Application_Service_Evaluation::sqlPendingLateSubmission($alias)
+            . " AND IFNULL($alias.is_excluded, 'no') <> 'yes'"
+            . " AND IFNULL($alias.is_pt_test_not_performed, 'no') <> 'yes')";
     }
 
     protected $db;

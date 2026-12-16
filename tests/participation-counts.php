@@ -204,4 +204,16 @@ $assays[8]['participantCount'] = 3;
 check(array_keys(Application_Service_Evaluation::withoutEmptyOtherAssay($assays)) === [1, 8], 'an Other assay bucket with participants is kept');
 check(str_contains((string) file_get_contents(__DIR__ . '/../application/services/Evaluation.php'), '$extAssayResult = self::withoutEmptyOtherAssay($extAssayResult);'), 'the EID summary data drops an empty Other bucket before the layouts see it');
 
+// The COVID-19 and Recency summary data carries each lab's total score, which the
+// layouts read for the score chart.
+$evaluation = (string) file_get_contents(__DIR__ . '/../application/services/Evaluation.php');
+foreach (['recency' => 'eid', 'covid19' => null] as $scheme => $next) {
+    $start = (int) strpos($evaluation, "} elseif (\$shipmentResult['scheme_type'] == '$scheme') {");
+    $end = $next === null ? $start + 3000 : (int) strpos($evaluation, "} elseif (\$shipmentResult['scheme_type'] == '$next') {", $start);
+    $block = substr($evaluation, $start, $end - $start);
+    $participantQuery = substr($block, (int) strpos($block, "['spm' => 'shipment_participant_map']"), 900);
+    check($start > 0 && str_contains($participantQuery, "'totalScore' => new Zend_Db_Expr('SUM(spm.documentation_score+spm.shipment_score)')"), "the $scheme summary data selects each lab's total score");
+    check(str_contains($participantQuery, "'scored_response' => new Zend_Db_Expr('MAX(spm.final_result IN (1, 2) AND ' . Application_Service_Reports::sqlValidResponse('spm') . ')')"), "the $scheme summary data marks which labs responded and were scored");
+}
+
 finish('participation-counts');

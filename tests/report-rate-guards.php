@@ -186,6 +186,41 @@ foreach ($files as $file) {
         }
     }
 
+    // A layout runs in its own scope, so an HTML buffer must be set before it is
+    // appended to, or PHP warns once per report.
+    $code = (string) preg_replace('~//[^\n]*~', '', $source);
+    foreach (['html', 'htmlBottom'] as $buffer) {
+        $firstAppend = strpos($code, '$' . $buffer . ' .=');
+        if ($firstAppend !== false && !preg_match('/\$' . $buffer . ' = /', substr($code, 0, $firstAppend))) {
+            fail("$name appends to \$$buffer before setting it");
+        }
+    }
+
+    // The COVID-19 and Recency summaries print the shared participation counts, so a
+    // non-responder never counts as a response.
+    if (preg_match('~/summary-layouts/[^/]+/(covid19|recency)\.phtml$~', $path)) {
+        if (!str_contains($source, "' . \$participantPerformance['total_responses'] . '</td>';") || !str_contains($source, "\$participantPerformance['number_passed'] . ' ('") || !str_contains($source, "\$participantPerformance['number_failed'] . ' ('")) {
+            fail("$name does not print the shared response, pass and fail counts");
+        }
+        $passedAt = strpos($source, "\$participantPerformance['number_passed'] . ' ('");
+        $failedAt = strpos($source, "\$participantPerformance['number_failed'] . ' ('");
+        if ($passedAt !== false && $failedAt !== false && $passedAt > $failedAt) {
+            fail("$name prints the fail count under the passing column");
+        }
+        if (!str_contains($code, 'if ($totalScore >= 0 && $totalScore < 60) {')) {
+            fail("$name leaves a lab scoring 0 out of the score chart");
+        }
+        if (!str_contains($code, "empty(\$result[\$i]['scored_response'])")) {
+            fail("$name draws labs that did not respond or are not scored in the score chart");
+        }
+        if (preg_match('/\$overview \.= [^\n]*\$partCount \. \'<\/td>\'/', $code)) {
+            fail("$name prints its own row count as the number of responses");
+        }
+        if (preg_match('/\$(maxScore|belowScore)\b/', $code)) {
+            fail("$name still counts its own pass and fail from the score rows");
+        }
+    }
+
     if (preg_match("/\\\$participantPerformance\[['\"](valid_responses|total_shipped|total_responses)['\"]\]\s*=\s*\([^;]*\?[^;]*:\s*1;/", $source, $match)) {
         fail("$name replaces a zero {$match[1]} with 1");
     }
