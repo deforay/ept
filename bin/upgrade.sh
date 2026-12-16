@@ -184,9 +184,9 @@ if ! declare -F reload_php_fpm >/dev/null; then
             for conf in /etc/apache2/conf-enabled/php*-fpm.conf; do
                 [ -e "$conf" ] && basename "$conf" .conf
             done
-            grep -hoE '^[[:space:]]*(SetHandler|ProxyPass|ProxyPassMatch)[[:space:]].*unix:/run/php/php[0-9.]*-?fpm\.sock' \
+            grep -hiE '^[[:space:]]*(sethandler|proxypass|proxypassmatch)[[:space:]].*unix:(/var)?/run/php/php[0-9.]*-?fpm\.sock([|"[:space:]]|$)' \
                 /etc/apache2/sites-enabled/*.conf 2>/dev/null |
-                grep -oE '/run/php/php[0-9.]*-?fpm\.sock$' |
+                sed -nE 's#.*unix:((/var)?/run/php/php[0-9.]*-?fpm\.sock)([|"[:space:]].*)?$#\1#p' |
                 while read -r sock; do
                     basename "$(readlink -f "$sock" 2>/dev/null || echo "$sock")" .sock | grep -E '^php[0-9]+\.[0-9]+-fpm$'
                 done
