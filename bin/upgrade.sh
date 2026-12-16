@@ -699,7 +699,7 @@ server_runs_php() {
 # switch-php does, because switch-php does not read the sites. Such a server
 # cannot be moved as a whole, so --php leaves it alone.
 if [ -n "$requested_php_version" ] &&
-    grep -qiE '^[[:space:]]*(sethandler|proxypass|proxypassmatch)[[:space:]].*unix:(/var)?/run/php/php[0-9.]*-?fpm\.sock' /etc/apache2/sites-enabled/*.conf 2>/dev/null; then
+    grep -qiE '^[[:space:]]*(sethandler|proxypass|proxypassmatch)[[:space:]].*unix:' /etc/apache2/sites-enabled/*.conf 2>/dev/null; then
     print warning "The sites on this server name their own PHP-FPM sockets, so --php cannot move them. Change those sites by hand. The upgrade carries on as it does without --php."
     log_action "--php ${requested_php_version} skipped: sites name their own PHP-FPM sockets"
     requested_php_version=""
@@ -748,14 +748,14 @@ if [ -n "$requested_php_version" ] && ! server_runs_php "${desired_php_version}"
         print success "The server now runs PHP ${desired_php_version}."
         log_action "Switched PHP ${previous_php_version} -> ${desired_php_version}"
     else
+        if ! systemctl is-active --quiet apache2; then
+            print error "Apache is not running. Check: sudo systemctl status apache2"
+            log_action "Apache not running after the PHP switch"
+        fi
         desired_php_version="$(running_php_branch)"
         if [[ ! "$desired_php_version" =~ ^8\.[45]$ ]]; then
             print error "The server runs PHP ${desired_php_version:-unknown}, which ePT does not support. Check the messages above."
             exit 1
-        fi
-        if ! systemctl is-active --quiet apache2; then
-            print error "Apache is not running. Check: sudo systemctl status apache2"
-            log_action "Apache not running after the PHP switch"
         fi
         print warning "The server does not run PHP ${requested_php_version}: the php command is ${desired_php_version}, and Apache runs $(apache_php_branches | paste -sd, - | sed 's/,/, /g' | grep . || echo 'no PHP'). The upgrade carries on with PHP ${desired_php_version}."
         log_action "--php switch failed; server runs ${desired_php_version}"
