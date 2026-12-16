@@ -93,9 +93,9 @@ sudo ept update --php 8.5
 The move changes PHP for the whole server, so every site on it moves, including other applications. After the move, the update loads a PHP test page on each site. The test shows that PHP runs, not that each application works on PHP 8.5, so open every application on the server afterwards.
 
 - If the test passes, the update prints `The server now runs PHP 8.5.` and carries on.
-- If the test fails, the update switches the server back to the PHP it ran. It prints `The server does not run PHP 8.5` with what the `php` command and Apache run. If that PHP is 8.4 or 8.5, the update carries on there. Otherwise the update stops.
+- If the test fails, the update switches the server back to the PHP it ran. If that PHP is 8.4 or 8.5, the update prints `The server does not run PHP 8.5` with what the `php` command and Apache run, and carries on there. Otherwise it prints `which ePT does not support` and stops.
 - If the output also has the line `Apache is not running`, run `sudo systemctl status apache2` after the update. If it does not show `active (running)`, the sites are down.
-- If a site names its own PHP-FPM socket, the update ignores `--php`, prints a warning, and carries on as it does without `--php`. A server on a PHP older than 8.4 still moves to 8.5.
+- If a site names its own PHP-FPM socket, the update ignores `--php`, prints a warning, and carries on as it does without `--php`. A server on a PHP older than 8.4 still moves to 8.5, but each site that names its own socket keeps its PHP. Change those sites by hand.
 
 > **How instances are detected:** `-A` treats a directory under `/var/www` as an ePT installation when it contains both `application/configs/application.ini` and `public/`. Nothing else is touched.
 
