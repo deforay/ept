@@ -1208,8 +1208,9 @@ fi
 # code (opcache.validate_timestamps=0). A failed reload means the update is
 # not being served yet, so it is reported as such.
 apache2ctl -k graceful || systemctl reload apache2 || systemctl restart apache2
+fpm_reload_failed=false
 if ! reload_php_fpm; then
-    print error "PHP-FPM could not be reloaded, so the sites may still serve the previous code until it restarts."
+    fpm_reload_failed=true
     log_action "PHP-FPM reload after the update failed"
 fi
 
@@ -1228,4 +1229,11 @@ if [ ${#failed_instances[@]} -gt 0 ]; then
     done
 fi
 
+if [ "$fpm_reload_failed" = true ]; then
+    print error "PHP-FPM could not be reloaded, so the sites may still serve the previous code until it restarts. The messages above name the command."
+fi
+
 log_action "Upgrade complete. Updated: ${#updated_instances[@]}, Failed: ${#failed_instances[@]}"
+if [ "$fpm_reload_failed" = true ]; then
+    exit 1
+fi
