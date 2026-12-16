@@ -178,7 +178,10 @@ if ($resultArray['shipment'] != "") {
                 if ($refRes['mandatory'] == 0) {
                     $nonMandatorySamples[] = $refRes['sample_label'];
                 }
-                $sampleCode .= '<td style="vertical-align:middle;">' . ucfirst(strtolower($refRes['referenceResult'])) . '</td>';
+            }
+            // One reference cell per sample column, matched by sample, so each result sits under its own sample.
+            foreach (Application_Service_Evaluation::referenceResultsForSamples($result['correctCount'], $resultArray['shipment']['referenceResult']) as $sampleReference) {
+                $sampleCode .= '<td style="vertical-align:middle;">' . ucfirst(strtolower($sampleReference)) . '</td>';
             }
             $sampleCode .= '<td style="vertical-align:middle;"></td></tr>';
             $sampleCode .= '<tr><td style="vertical-align:middle;background-color:#BCD7EC;font-weight:bold;">' . Pt_Commons_TranslateUtility::safeTranslate('Correctly Reported') . '</td>';
@@ -469,12 +472,12 @@ if ($resultArray['shipment'] != "") {
             $kitTbl .= '</tr>';
             $no = 1;
             foreach ($kitUsage as $kitName => $count) {
-                $pctVal = $kitUsageTotal > 0 ? round(($count / $kitUsageTotal) * 100, 2) : 0;
+                $pctVal = $kitUsageTotal > 0 ? round(($count / $kitUsageTotal) * 100, 2) . '%' : '-';
                 $kitTbl .= '<tr>';
                 $kitTbl .= '<td style="vertical-align:middle;text-align:center;">' . $no++ . '</td>';
                 $kitTbl .= '<td style="vertical-align:middle;text-align:left;">' . htmlspecialchars($kitName, ENT_QUOTES) . '</td>';
                 $kitTbl .= '<td style="vertical-align:middle;text-align:center;">' . $count . '</td>';
-                $kitTbl .= '<td style="vertical-align:middle;text-align:center;">' . $pctVal . '%</td>';
+                $kitTbl .= '<td style="vertical-align:middle;text-align:center;">' . $pctVal . '</td>';
                 $kitTbl .= '</tr>';
             }
             $kitTbl .= '<tr style="font-weight:bold;background-color:#f6f6f6;">';

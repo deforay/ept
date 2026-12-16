@@ -144,6 +144,64 @@ class Application_Service_Evaluation
     }
 
     /**
+     * Drop the EID "Other" extraction assay (key 8) when no participant is in it.
+     *
+     * Pooling small assays into "Other" starts that bucket for every shipment. When nothing
+     * was pooled into it and no lab reported "Other", it stays empty, and the summary layouts
+     * would divide its rates by zero.
+     *
+     * @param array<int|string, array<string, mixed>> $assays
+     * @return array<int|string, array<string, mixed>>
+     */
+    public static function withoutEmptyOtherAssay(array $assays): array
+    {
+        if (isset($assays[8]) && empty($assays[8]['participantCount'])) {
+            unset($assays[8]);
+        }
+        return $assays;
+    }
+
+    /**
+     * The reference result for each sample column of a summary's sample table, in column order.
+     *
+     * The columns come from the per-sample count query, which lists only samples that have
+     * responses, in its own order. The reference rows list every sample of the shipment. Walking
+     * the reference rows directly therefore prints a result under the wrong sample whenever the
+     * two lists differ. Matching goes by sample_id. Only data without ids falls back to
+     * sample_label. A column with no reference row gets an empty string.
+     *
+     * @param array<int, array<string, mixed>> $samples          rows with sample_id and sample_label
+     * @param array<int, array<string, mixed>> $referenceResults rows with referenceResult
+     * @return list<string>
+     */
+    public static function referenceResultsForSamples(array $samples, array $referenceResults): array
+    {
+        $byId = [];
+        $byLabel = [];
+        foreach ($referenceResults as $reference) {
+            if (isset($reference['sample_id'])) {
+                $byId[(string) $reference['sample_id']] = $reference;
+            }
+            if (isset($reference['sample_label']) && !isset($byLabel[(string) $reference['sample_label']])) {
+                $byLabel[(string) $reference['sample_label']] = $reference;
+            }
+        }
+
+        $cells = [];
+        foreach ($samples as $sample) {
+            // A sample with an id matches by id only: two samples can share a label, and
+            // matching by label would print one sample's reference under the other.
+            if (isset($sample['sample_id']) && $byId !== []) {
+                $reference = $byId[(string) $sample['sample_id']] ?? null;
+            } else {
+                $reference = $byLabel[(string) ($sample['sample_label'] ?? '')] ?? null;
+            }
+            $cells[] = (string) ($reference['referenceResult'] ?? '');
+        }
+        return $cells;
+    }
+
+    /**
      * Split a getResponseReports() row into the disjoint slices of the participation pie.
      *
      * Returns one entry per non-empty slice, in reading order, each with a stable key, its
@@ -3492,6 +3550,7 @@ class Application_Service_Evaluation
                     ['refdts' => 'reference_result_dts'],
                     [
                         'refdts.reference_result',
+                        'refdts.sample_id',
                         'refdts.sample_label',
                         'refdts.mandatory',
                     ]
@@ -3814,7 +3873,7 @@ class Application_Service_Evaluation
                 }
                 $shipmentResult['siteChart'] = $db->fetchAll($sitesSql);
             } elseif ($shipmentResult['scheme_type'] == 'recency') {
-                $sql = $db->select()->from(['refrecency' => 'reference_result_recency'], ['refrecency.reference_result', 'refrecency.sample_label', 'refrecency.mandatory'])
+                $sql = $db->select()->from(['refrecency' => 'reference_result_recency'], ['refrecency.reference_result', 'refrecency.sample_id', 'refrecency.sample_label', 'refrecency.mandatory'])
                     ->join(['refpr' => 'r_possibleresult'], 'refpr.id=refrecency.reference_result', ['referenceResult' => 'refpr.response'])
                     ->where('refrecency.shipment_id = ?', $shipmentResult['shipment_id']);
                 $sqlRes = $db->fetchAll($sql);
@@ -4022,6 +4081,7 @@ class Application_Service_Evaluation
                         unset($extAssayResult[$exid]);
                     }
                 }
+                $extAssayResult = self::withoutEmptyOtherAssay($extAssayResult);
                 $shipmentResult['avgAssayResult'] = $extAssayResult;
             } elseif ($shipmentResult['scheme_type'] == 'vl') {
 
@@ -4193,7 +4253,7 @@ class Application_Service_Evaluation
                 array_multisort(array_column($vlCalculation, 'participant_response_count'), SORT_DESC, $vlCalculation);
                 $shipmentResult['vlCalculation'] = $vlCalculation;
             } elseif ($shipmentResult['scheme_type'] == 'covid19') {
-                $sql = $db->select()->from(['refcovid19' => 'reference_result_covid19'], ['refcovid19.reference_result', 'refcovid19.sample_label', 'refcovid19.mandatory'])
+                $sql = $db->select()->from(['refcovid19' => 'reference_result_covid19'], ['refcovid19.reference_result', 'refcovid19.sample_id', 'refcovid19.sample_label', 'refcovid19.mandatory'])
                     ->join(['refpr' => 'r_possibleresult'], 'refpr.id=refcovid19.reference_result', ['referenceResult' => 'refpr.response'])
                     ->where('refcovid19.shipment_id = ?', $shipmentResult['shipment_id']);
                 $sqlRes = $db->fetchAll($sql);
