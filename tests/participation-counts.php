@@ -182,4 +182,26 @@ foreach (['passing-participants', 'failing-participants'] as $q => $audience) {
 $audiences = array_map(fn($mapId) => implode(',', array_column((new Application_Model_DbTable_FeedBackTable())->fetchFeedBackQuestions(2, $mapId)['result'], 'question_show_to')), range(100, 107));
 check($audiences === ['passing-participants', 'failing-participants', 'passing-participants', '', '', '', '', ''], 'a late submission without approval sees no question for an earlier pass or fail');
 
+// The reference row of a summary's sample table follows the sample columns, not
+// the order of the reference rows, and skips a sample with no responses.
+$columns = [['sample_id' => 3, 'sample_label' => 'S3'], ['sample_id' => 1, 'sample_label' => 'S1'], ['sample_label' => 'S9']];
+$references = [
+    ['sample_id' => 1, 'sample_label' => 'S1', 'referenceResult' => 'Positive'],
+    ['sample_id' => 2, 'sample_label' => 'S2', 'referenceResult' => 'Negative'],
+    ['sample_id' => 3, 'sample_label' => 'S3', 'referenceResult' => 'Indeterminate'],
+    ['sample_label' => 'S9', 'referenceResult' => 'Invalid'],
+];
+check(Application_Service_Evaluation::referenceResultsForSamples($columns, $references) === ['Indeterminate', 'Positive', 'Invalid'], 'each reference result sits under its own sample column, matched by id, then by label');
+// Two samples can share a label. The id decides.
+check(Application_Service_Evaluation::referenceResultsForSamples([['sample_id' => 4, 'sample_label' => 'S1']], array_merge($references, [['sample_id' => 4, 'sample_label' => 'S1', 'referenceResult' => 'Negative']])) === ['Negative'], 'a sample id match wins over a label match');
+check(Application_Service_Evaluation::referenceResultsForSamples([['sample_id' => 1, 'sample_label' => 'S1'], ['sample_id' => 7, 'sample_label' => 'S1']], [$references[0]]) === ['Positive', ''], 'a sample with no reference row never borrows another sample\'s result through a shared label');
+check(Application_Service_Evaluation::referenceResultsForSamples([['sample_id' => 7, 'sample_label' => 'S7']], $references) === [''], 'a sample column with no reference row gets an empty cell');
+
+// An EID "Other" bucket with nobody in it is dropped, so no summary divides by zero.
+$assays = [1 => ['participantCount' => 6], 8 => ['participantCount' => 0, 'maxScore' => 0]];
+check(array_keys(Application_Service_Evaluation::withoutEmptyOtherAssay($assays)) === [1], 'an empty Other assay bucket is dropped');
+$assays[8]['participantCount'] = 3;
+check(array_keys(Application_Service_Evaluation::withoutEmptyOtherAssay($assays)) === [1, 8], 'an Other assay bucket with participants is kept');
+check(str_contains((string) file_get_contents(__DIR__ . '/../application/services/Evaluation.php'), '$extAssayResult = self::withoutEmptyOtherAssay($extAssayResult);'), 'the EID summary data drops an empty Other bucket before the layouts see it');
+
 finish('participation-counts');

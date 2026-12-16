@@ -125,7 +125,7 @@ if ($resultArray['shipment'] != "") {
                 }
             }
         }
-        $scoringPer = ($partCount > 0 ? round(($overAllMaxScore / $partCount) * 100, 2) : 0);
+        $scoringPer = ($partCount > 0 ? round(($overAllMaxScore / $partCount) * 100, 2) . '%' : '-');
 
         if ($methodOfEvaluation == 'standard') {
 
@@ -147,7 +147,7 @@ if ($resultArray['shipment'] != "") {
             $overAllCorrectRes .= '<td style="text-align:center;">' . $partCount . '</td>';
             $overAllCorrectRes .= '<td style="text-align:center;">' . $overAllMaxScore . '</td>';
             $overAllCorrectRes .= '<td style="text-align:center;">' . $overAllBelowScore . '</td>';
-            $overAllCorrectRes .= '<td style="text-align:center;">' . $scoringPer . '%</td>';
+            $overAllCorrectRes .= '<td style="text-align:center;">' . $scoringPer . '</td>';
             $overAllCorrectRes .= '</tr>';
 
             $overAllCorrectRes .= '</table>';
@@ -191,7 +191,7 @@ if ($resultArray['shipment'] != "") {
                     $avg += ($partCount > 0 ? round(($cVal / $partCount) * 100, 2) : 0);
                     $overAllCorrectRes .= '<td style="text-align:center;">' . ($partCount > 0 ? round(($cVal / $partCount) * 100, 2) . '%' : '-') . '</td>';
                 }
-                $overAllCorrectRes .= '<td style="text-align:center;">' . round(($avg / $n), 2) . '%</td>';
+                $overAllCorrectRes .= '<td style="text-align:center;">' . ($partCount > 0 ? round(($avg / $n), 2) . '%' : '-') . '</td>';
                 $overAllCorrectRes .= '</tr>';
                 $overAllCorrectRes .= '</table>';
                 $overAllCorrectRes .= '&nbsp;* Includes In-house and Other assays<br>';
@@ -312,7 +312,7 @@ if ($resultArray['shipment'] != "") {
             $overAllCorrectRes .= '<td style="text-align:center;">' . $partCount . '</td>';
             $overAllCorrectRes .= '<td style="text-align:center;">' . $overAllMaxScore . '</td>';
             $overAllCorrectRes .= '<td style="text-align:center;">' . $overAllBelowScore . '</td>';
-            $overAllCorrectRes .= '<td style="text-align:center;">' . $scoringPer . '%</td>';
+            $overAllCorrectRes .= '<td style="text-align:center;">' . $scoringPer . '</td>';
             $overAllCorrectRes .= '</tr>';
 
             $overAllCorrectRes .= '</table>';
@@ -349,7 +349,7 @@ if ($resultArray['shipment'] != "") {
                     $avg += ($partCount > 0 ? round(($cVal / $partCount) * 100, 2) : 0);
                     $overAllCorrectRes .= '<td style="text-align:center;">' . ($partCount > 0 ? round(($cVal / $partCount) * 100, 2) . '%' : '-') . '</td>';
                 }
-                $overAllCorrectRes .= '<td style="text-align:center;">' . round(($avg / $n), 2) . '%</td>';
+                $overAllCorrectRes .= '<td style="text-align:center;">' . ($partCount > 0 ? round(($avg / $n), 2) . '%' : '-') . '</td>';
                 $overAllCorrectRes .= '</tr>';
                 $overAllCorrectRes .= '</table>';
 

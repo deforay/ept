@@ -221,7 +221,10 @@ if ($resultArray['shipment'] != "") {
                 if ($refRes['mandatory'] == 0) {
                     $nonMandatorySamples[] = $refRes['sample_label'];
                 }
-                $sampleCode .= '<td style="text-align:center;font-weight:normal;">' . ucfirst(strtolower($refRes['referenceResult'])) . '</td>';
+            }
+            // One reference cell per sample column, matched by sample, so each result sits under its own sample.
+            foreach (Application_Service_Evaluation::referenceResultsForSamples($result['correctCount'], $resultArray['shipment']['referenceResult']) as $sampleReference) {
+                $sampleCode .= '<td style="text-align:center;font-weight:normal;">' . ucfirst(strtolower($sampleReference)) . '</td>';
             }
 
             $sampleCode .= '<td></td>';

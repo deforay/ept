@@ -152,6 +152,40 @@ foreach ($files as $file) {
         }
     }
 
+    // A rate kept in a variable carries its own '%' or '-', so it never prints a
+    // made-up 0% for a rate with nothing to divide by.
+    if (preg_match_all('/\$(\w+) = \(?\$\w+ > 0 \? round\([^;]*\* 100[^;]*: 0\)?;/', $source, $zeroRates)) {
+        foreach (array_unique($zeroRates[1]) as $rate) {
+            if (preg_match('/\$' . $rate . " \\. '/", $source)) {
+                fail("$name prints \$$rate but falls back to 0 when there is nothing to divide by");
+            }
+        }
+    }
+    if (preg_match("/(?<!\\\$partCount > 0 \? )round\(\(\\\$avg \/ \\\$n\), 2\) \. '%/", $source)) {
+        fail("$name prints an average percentage without checking there were participants to divide by");
+    }
+    if (preg_match("/round\(\(\\\$avg \/ \\\$n\), 2\) \. '%' : '(?!-')/", $source)) {
+        fail("$name prints something other than '-' for an average with no participants");
+    }
+
+    // A summary's reference row lines up with its sample columns, so each
+    // reference result prints under its own sample.
+    if (str_contains($source, "['referenceResult'] as \$refRes") && !preg_match('/referenceResultsForSamples\(\$result\[\'correctCount\'\], \$resultArray\[\'shipment\'\]\[\'referenceResult\'\]\) as \$sampleReference\) \{\s*\$sampleCode \.= \'<td[^\']*\' \. ucfirst\(strtolower\(\$sampleReference\)\) \. \'<\/td>\';\s*\}/', $source)) {
+        fail("$name prints the reference row in reference order instead of sample-column order");
+    }
+    if (str_contains($source, "ucfirst(strtolower(\$refRes['referenceResult']))")) {
+        fail("$name still prints a reference cell per reference row, so the row has more cells than sample columns");
+    }
+
+    // A rate that already carries its '%' or '-' prints as it is, never with a second '%'.
+    if (preg_match_all("/\\\$(\w+) = \(?\\\$\w+ > 0 \? round\([^;]*\* 100[^;]*\. '%' : '-'\)?;/", $source, $doneRates)) {
+        foreach (array_unique($doneRates[1]) as $rate) {
+            if (preg_match('/\$' . $rate . " \\. '%/", $source)) {
+                fail("$name prints \$$rate, which already ends in '%' or '-', with another '%'");
+            }
+        }
+    }
+
     if (preg_match("/\\\$participantPerformance\[['\"](valid_responses|total_shipped|total_responses)['\"]\]\s*=\s*\([^;]*\?[^;]*:\s*1;/", $source, $match)) {
         fail("$name replaces a zero {$match[1]} with 1");
     }

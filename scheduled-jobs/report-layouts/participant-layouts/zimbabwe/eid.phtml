@@ -275,8 +275,8 @@ if (!empty($resultArray['shipment'])) {
                 $notRespondedCount = max(0, $enrolledCount - $participatedCount);
                 $passedCount = (int) ($shipmentsUnderDistro['number_passed'] ?? 0);
                 $failedCount = (int) ($shipmentsUnderDistro['number_failed'] ?? 0);
-                $responseRate = $enrolledCount > 0 ? round(($participatedCount / $enrolledCount) * 100) : 0;
-                $passRate = $submittedCount > 0 ? round(($passedCount / $submittedCount) * 100) : 0;
+                $responseRate = $enrolledCount > 0 ? round(($participatedCount / $enrolledCount) * 100) . '%' : '-';
+                $passRate = $submittedCount > 0 ? round(($passedCount / $submittedCount) * 100) . '%' : '-';
 
                 $summaryCount = '<span style="font-weight:bold;font-size:12px;">Summary of Laboratory Scores</span><br/>
                     <table border="1" style="font-size:11px;width:100%;">
@@ -288,7 +288,7 @@ if (!empty($resultArray['shipment'])) {
                         <tr>
                             <td style="text-align:center;width:35%;">' . $enrolledCount . '</td>
                             <td style="text-align:center;width:45%;">' . $participatedCount . '</td>
-                            <td style="text-align:center;width:20%;">' . $responseRate . '%</td>
+                            <td style="text-align:center;width:20%;">' . $responseRate . '</td>
                         </tr>
                         <tr>
                             <td style="background-color:#dbe4ee;text-align:center;font-weight:bold;width:35%;">Total Number of Participants Submitted Results</td>
@@ -308,7 +308,7 @@ if (!empty($resultArray['shipment'])) {
                         <tr>
                             <td style="text-align:center;width:35%;">' . $passedCount . '</td>
                             <td style="text-align:center;width:45%;">' . $failedCount . '</td>
-                            <td style="text-align:center;width:20%;">' . $passRate . '%</td>
+                            <td style="text-align:center;width:20%;">' . $passRate . '</td>
                         </tr>
                     </table>';
                 $pdf->writeHTML($summaryCount, true, false, true, false, '');
