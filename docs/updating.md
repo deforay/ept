@@ -90,11 +90,12 @@ PHP 8.4 gets bug fixes until 31 December 2026, then security fixes only, until 3
 sudo ept update --php 8.5
 ```
 
-The move changes PHP for the whole server, so every site on it moves, including other applications. The update tests the sites after the move:
+The move changes PHP for the whole server, so every site on it moves, including other applications. After the move, the update loads a PHP test page on each site. The test shows that PHP runs, not that each application works on PHP 8.5, so open every application on the server afterwards.
 
-- If they work, the update prints `The server now runs PHP 8.5.` and carries on.
-- If they stop working, the server goes back to the PHP it ran, and the update carries on there. It prints `The server does not run PHP 8.5` with what the `php` command and Apache run.
-- If a site names its own PHP-FPM socket, the server is not moved, because the update cannot move that site. The update prints a warning and carries on as it does without `--php`.
+- If the test passes, the update prints `The server now runs PHP 8.5.` and carries on.
+- If the test fails, the update switches the server back to the PHP it ran. It prints `The server does not run PHP 8.5` with what the `php` command and Apache run. If that PHP is 8.4 or 8.5, the update carries on there. Otherwise the update stops.
+- If the output also has the line `Apache is not running`, the sites are down. Run `sudo systemctl status apache2`.
+- If a site names its own PHP-FPM socket, the update ignores `--php`, prints a warning, and carries on as it does without `--php`. A server on a PHP older than 8.4 still moves to 8.5.
 
 > **How instances are detected:** `-A` treats a directory under `/var/www` as an ePT installation when it contains both `application/configs/application.ini` and `public/`. Nothing else is touched.
 
