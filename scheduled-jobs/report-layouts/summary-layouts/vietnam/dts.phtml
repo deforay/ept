@@ -777,39 +777,21 @@ if ($resultArray['shipment'] != "") {
         // -------- Verdict pie chart --------
         if (isset($responseResult) && count($responseResult) > 0 && $responseResult != '') {
             $total = (int) ($responseResult["total_shipped"] ?? 0);
-            $passedN = max(0, (int) ($responseResult["number_passed"] ?? 0));
-            $failedN = max(0, (int) ($responseResult["number_failed"] ?? 0));
-            $notRespondedChart = (int) ($responseResult["not_responded"] ?? 0);
-            $excludedChart = abs(((int) ($responseResult["excluded"] ?? 0)) - $notRespondedChart);
-            // A responder not scored yet, or a late submission still waiting for a decision,
-            // gets its own slice. A finished round has none, so its chart keeps four slices.
-            $unscoredChart = max(0, (int) ($responseResult["slice_unscored"] ?? 0));
+            // Disjoint slices, so the chart covers every participant. Empty slices are dropped.
+            $slices = Application_Service_Evaluation::participationSlices($responseResult);
+            $sliceLabels = ['passed' => 'Acceptable', 'failed' => 'Unacceptable'];
+            $sliceColors = ['passed' => '#22C55E', 'failed' => '#DC3545', 'no_response' => '#F59E0B', 'excluded' => '#94A3B8', 'unscored' => '#FFD700'];
 
-            if ($total > 0 && ($passedN > 0 || $failedN > 0 || $notRespondedChart > 0 || $excludedChart > 0 || $unscoredChart > 0)) {
+            if ($total > 0 && !empty($slices)) {
                 $outputDir = $reportsPath . DIRECTORY_SEPARATOR . $responseResult["shipment_code"];
                 $chartW = $pdf->getPageWidth() - PDF_MARGIN_LEFT - PDF_MARGIN_RIGHT;
                 $pieChartTitle = Pt_Commons_TranslateUtility::safeTranslate("Shipment Participant Result Report") . ' (N=' . $total . ')';
                 if ($tierLabel !== '') {
                     $pieChartTitle .= ' — ' . Pt_Commons_TranslateUtility::safeTranslate($tierLabel);
                 }
-                $pieData = [
-                    number_format($passedN / $total * 100, 2),
-                    number_format($failedN / $total * 100, 2),
-                    number_format($notRespondedChart / $total * 100, 2),
-                    number_format($excludedChart / $total * 100, 2),
-                ];
-                $pieLabels = [
-                    Pt_Commons_TranslateUtility::safeTranslate('Acceptable') . ' (N=' . $passedN . ')',
-                    Pt_Commons_TranslateUtility::safeTranslate('Unacceptable') . ' (N=' . $failedN . ')',
-                    Pt_Commons_TranslateUtility::safeTranslate('Not Responded') . ' (N=' . $notRespondedChart . ')',
-                    Pt_Commons_TranslateUtility::safeTranslate('Excluded') . ' (N=' . $excludedChart . ')',
-                ];
-                $pieColors = ['#22C55E', '#DC3545', '#F59E0B', '#94A3B8'];
-                if ($unscoredChart > 0) {
-                    $pieData[] = number_format($unscoredChart / $total * 100, 2);
-                    $pieLabels[] = Pt_Commons_TranslateUtility::safeTranslate('Not Yet Scored') . ' (N=' . $unscoredChart . ')';
-                    $pieColors[] = '#FFD700';
-                }
+                $pieData = array_column($slices, 'pct');
+                $pieLabels = array_map(static fn ($slice) => Pt_Commons_TranslateUtility::safeTranslate($sliceLabels[$slice['key']] ?? $slice['label']) . ' (N=' . $slice['n'] . ')', $slices);
+                $pieColors = array_map(static fn ($slice) => $sliceColors[$slice['key']], $slices);
                 $performancePiechart = Pt_Reports_ChartService::render([
                     'type' => 'pie',
                     'width' => 700, 'height' => 400,
