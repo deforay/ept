@@ -677,24 +677,29 @@ apache_php_branches() {
             basename "$load" .conf | sed -n 's/^php\([0-9][0-9]*\.[0-9][0-9]*\)-fpm$/\1/p'
         done
         # Sockets a site names itself, such as /run/php/php8.4-fpm.sock.
-        grep -hiE '^[[:space:]]*(sethandler|proxypass|proxypassmatch)[[:space:]].*unix:(/var)?/run/php/php[0-9]+\.[0-9]+-fpm\.sock' \
-            /etc/apache2/sites-enabled/*.conf 2>/dev/null |
-            sed -nE 's#.*unix:(/var)?/run/php/php([0-9]+\.[0-9]+)-fpm\.sock.*#\2#p'
+        # The shared helper also follows the unversioned php-fpm.sock link.
+        if declare -F php_fpm_site_branches >/dev/null; then
+            php_fpm_site_branches
+        else
+            grep -hiE '^[[:space:]]*(sethandler|proxypass|proxypassmatch)[[:space:]].*unix:(/var)?/run/php/php[0-9]+\.[0-9]+-fpm\.sock' \
+                /etc/apache2/sites-enabled/*.conf 2>/dev/null |
+                sed -nE 's#.*unix:(/var)?/run/php/php([0-9]+\.[0-9]+)-fpm\.sock.*#\2#p'
+        fi
     } | sort -u
 }
 # The server runs the version asked for when the php command and every PHP
-# Apache runs are on it, and Apache runs a PHP at all.
+# Apache runs are on it, Apache runs a PHP at all, and Apache is running.
 server_runs_php() {
-    [ "$(running_php_branch)" = "$1" ] &&
+    systemctl is-active --quiet apache2 &&
+        [ "$(running_php_branch)" = "$1" ] &&
         [ -n "$(apache_php_branches)" ] &&
         ! apache_php_branches | grep -qvx "$1"
 }
-# Apache reaches PHP only through sockets that the sites name themselves.
-# switch-php does not read the sites, so it cannot move such a server.
+# A site that names its own PHP-FPM socket keeps that PHP whatever
+# switch-php does, because switch-php does not read the sites. Such a server
+# cannot be moved as a whole, so --php leaves it alone.
 if [ -n "$requested_php_version" ] &&
-    ! compgen -G '/etc/apache2/mods-enabled/php*.load' >/dev/null &&
-    ! compgen -G '/etc/apache2/conf-enabled/php*-fpm.conf' >/dev/null &&
-    grep -qiE '^[[:space:]]*(sethandler|proxypass|proxypassmatch)[[:space:]].*unix:(/var)?/run/php/' /etc/apache2/sites-enabled/*.conf 2>/dev/null; then
+    grep -qiE '^[[:space:]]*(sethandler|proxypass|proxypassmatch)[[:space:]].*unix:(/var)?/run/php/php[0-9.]*-?fpm\.sock' /etc/apache2/sites-enabled/*.conf 2>/dev/null; then
     print warning "The sites on this server name their own PHP-FPM sockets, so --php cannot move them. Change those sites by hand. The upgrade carries on as it does without --php."
     log_action "--php ${requested_php_version} skipped: sites name their own PHP-FPM sockets"
     requested_php_version=""
@@ -721,7 +726,11 @@ if [ -n "$requested_php_version" ] && ! server_runs_php "${desired_php_version}"
     # with an error when Apache does not restart, after the php command has
     # already moved. The previous PHP is still installed, so both cases are
     # switched back here.
-    print info "Current PHP version is ${previous_php_version}. Switching to PHP ${desired_php_version}."
+    if [ "${previous_php_version}" = "${php_version}" ]; then
+        print info "Current PHP version is ${php_version}. Switching to PHP ${desired_php_version}."
+    else
+        print info "The php command runs PHP ${php_version} and Apache runs PHP ${previous_php_version}. Switching the server to PHP ${desired_php_version}."
+    fi
     switch_log="$(mktemp)"
     # No pipefail here, so the pipeline's status is tee's and the ERR trap
     # stays quiet. switch-php's own status is read from PIPESTATUS.
@@ -733,9 +742,6 @@ if [ -n "$requested_php_version" ] && ! server_runs_php "${desired_php_version}"
         print warning "The sites did not run PHP ${desired_php_version}. Going back to PHP ${previous_php_version}."
         log_action "--php ${desired_php_version}: switch failed or sites failed the test page; going back to ${previous_php_version}"
         switch-php "${previous_php_version}" || true
-        if ! systemctl is-active --quiet apache2; then
-            print error "Apache is not running after going back to PHP ${previous_php_version}. Check: sudo systemctl status apache2"
-        fi
     fi
     rm -f "$switch_log"
     if server_runs_php "${desired_php_version}"; then
@@ -746,6 +752,10 @@ if [ -n "$requested_php_version" ] && ! server_runs_php "${desired_php_version}"
         if [[ ! "$desired_php_version" =~ ^8\.[45]$ ]]; then
             print error "The server runs PHP ${desired_php_version:-unknown}, which ePT does not support. Check the messages above."
             exit 1
+        fi
+        if ! systemctl is-active --quiet apache2; then
+            print error "Apache is not running. Check: sudo systemctl status apache2"
+            log_action "Apache not running after the PHP switch"
         fi
         print warning "The server does not run PHP ${requested_php_version}: the php command is ${desired_php_version}, and Apache runs $(apache_php_branches | paste -sd, - | sed 's/,/, /g' | grep . || echo 'no PHP'). The upgrade carries on with PHP ${desired_php_version}."
         log_action "--php switch failed; server runs ${desired_php_version}"
