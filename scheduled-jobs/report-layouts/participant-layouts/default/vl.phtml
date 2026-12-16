@@ -180,7 +180,7 @@ if (!empty($resultArray['shipment'])) {
         $labInfo .= '</tr>';
 
         if (isset($attributes['vl_assay']) && $attributes['vl_assay'] == 6) {
-            $machine = 'Other' . " - " . $attributes['other_assay'];
+            $machine = 'Other' . " - " . ($attributes['other_assay'] ?? '');
         } else {
             $machine = $result['responseResult'][0]['vl_assay'];
         }
@@ -288,7 +288,7 @@ if (!empty($resultArray['shipment'])) {
                     $labRes .= '</table>';
                     $labRes .= '<h5>' . $result['responseResult'][0]['vl_assay'];
                     if (isset($attributes['vl_assay']) && $attributes['vl_assay'] == 6) {
-                        $labRes .= " - " . $attributes['other_assay'];
+                        $labRes .= " - " . ($attributes['other_assay'] ?? '');
                     }
                     $labRes .= ' platform was not analyzed or graded</h5>';
                 }
@@ -410,7 +410,7 @@ if (!empty($resultArray['shipment'])) {
                 //Vl report
                 $labRes = '<h5>Platform : ' . $result['responseResult'][0]['vl_assay'] . '</h5>';
                 if (isset($attributes['vl_assay']) && $attributes['vl_assay'] == 6) {
-                    $labRes = '<h5>Platform : ' . $attributes['other_assay'] . '</h5>';
+                    $labRes = '<h5>Platform : ' . ($attributes['other_assay'] ?? '') . '</h5>';
                 }
                 //$labRes.='</h5>';
 
@@ -478,7 +478,7 @@ if (!empty($resultArray['shipment'])) {
                     $labRes .= '</table>';
                     $labRes .= '<h5>' . $result['responseResult'][0]['vl_assay'];
                     if (isset($attributes['vl_assay']) && $attributes['vl_assay'] == 6) {
-                        $labRes .= " - " . $attributes['other_assay'];
+                        $labRes .= " - " . ($attributes['other_assay'] ?? '');
                     }
                     $labRes .= ' not analyzed or graded</h5>';
                 }

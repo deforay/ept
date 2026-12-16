@@ -744,7 +744,7 @@ if ($resultArray['shipment'] != "") {
                     $tbl .= '<td style="vertical-align:middle;">' . ($row === null ? '-' : $rapidSymbol((string) ($row['result'] ?? ''))) . '</td>';
                 }
                 if ($hasWb) {
-                    $tbl .= '<td style="vertical-align:middle;">' . ($wbBySample[$sid] === null || !isset($wbBySample[$sid]) ? '-' : $finalLabel((string) ($wbBySample[$sid]['result'] ?? ''))) . '</td>';
+                    $tbl .= '<td style="vertical-align:middle;">' . (!isset($wbBySample[$sid]) ? '-' : $finalLabel((string) ($wbBySample[$sid]['result'] ?? ''))) . '</td>';
                 }
                 if ($hasGeenius) {
                     $tbl .= '<td style="vertical-align:middle;">' . (!isset($geeniusBySample[$sid]) ? '-' : $finalLabel((string) ($geeniusBySample[$sid]['result'] ?? ''))) . '</td>';

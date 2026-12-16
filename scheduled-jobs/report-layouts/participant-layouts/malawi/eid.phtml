@@ -231,7 +231,7 @@ if (!empty($resultArray['shipment'])) {
 
             $machine = $result['extractionAssayVal'];
             if (isset($attributes['extraction_assay']) && $attributes['extraction_assay'] == 6) {
-                $machine = 'Other' . " - " . $attributes['other_assay'];
+                $machine = 'Other' . " - " . ($attributes['other_assay'] ?? '');
             }
             $labInfo .= '<tr>';
             $labInfo .= '	<td width="50%"><strong>Platform/Assay Name : </strong><span style="font-weight: normal;">' . $machine . '</span></td>';

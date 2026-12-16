@@ -870,15 +870,21 @@ class Application_Model_CustomTest
             $pendingResult = $db->fetchAll($vlQuery);
 
             $kitDb = new Application_Model_DbTable_Testkitnames();
-            $kitArray = $kitDb->getAllTestKitList($sQueryRes[0]['scheme_type'], false, true);
+            // Every kit, not only those mapped to the scheme now: a mapping can be
+            // removed after labs reported results on the kit.
+            $kitArray = $kitDb->getAllTestKitList(null, false, true);
             $penResult = [];
             foreach ($pendingResult as $pendingRow) {
                 $valAttributes = Pt_Commons_JsonUtility::safeDecode($pendingRow['attributes']);
-                if (isset($kitArray[$valAttributes['kit_name']])) {
-                    if ($valAttributes['kit_name'] == 6) {
-                        $penResult['assayNames'][] = $valAttributes['other_assay'];
+                $kitName = $valAttributes['kit_name'] ?? null;
+                if ($kitName !== null && isset($kitArray[$kitName])) {
+                    // Kit 6 is "Other": the lab names it, and a lab can leave the name blank.
+                    if ($kitName == 6) {
+                        if (!empty($valAttributes['other_assay'])) {
+                            $penResult['assayNames'][] = $valAttributes['other_assay'];
+                        }
                     } else {
-                        $penResult['assayNames'][] = $kitArray[$valAttributes['kit_name']];
+                        $penResult['assayNames'][] = $kitArray[$kitName];
                     }
                 }
             }
@@ -891,8 +897,9 @@ class Application_Model_CustomTest
             $vlCalculation = [];
             $otherAssayCounter = [];
 
-            $vlAssayResultSet = $kitDb->getAllTestKitList($sQueryRes[0]['scheme_type']);
+            $vlAssayResultSet = $kitDb->getAllTestKitList();
             foreach ($vlAssayResultSet as $vlAssayRow) {
+                $kitId = $vlAssayRow['TESTKITNAMEID'];
                 $vlQuery = $db->select()->from(['vlCal' => 'reference_generic_test_calculations'], ['*'])
                     ->join(['refVl' => 'reference_result_generic_test'], 'refVl.shipment_id=vlCal.shipment_id and vlCal.sample_id=refVl.sample_id', ['refVl.sample_label', 'refVl.mandatory'])
                     ->join(['sp' => 'shipment_participant_map'], 'vlCal.shipment_id=sp.shipment_id', [])
@@ -907,15 +914,15 @@ class Application_Model_CustomTest
                         ]
                     )
                     ->where('vlCal.shipment_id=?', $shipmentId)
-                    ->where('vlCal.testkit_id=?', $vlAssayRow['TESTKITNAMEID'])
+                    ->where('vlCal.testkit_id=?', $kitId)
                     ->where('refVl.control!=1')
-                    ->where('sp.attributes->>"$.kit_name" = ?', $vlAssayRow['TESTKITNAMEID'])
+                    ->where('sp.attributes->>"$.kit_name" = ?', $kitId)
                     ->where("sp.is_excluded not like 'yes' OR sp.is_excluded like '' OR sp.is_excluded is null")
                     ->where(Application_Service_Evaluation::sqlScoredAs(1, 'sp') . ' OR ' . Application_Service_Evaluation::sqlScoredAs(2, 'sp'))
                     ->group('refVl.sample_id');
                 $vlCalRes = $db->fetchAll($vlQuery);
 
-                if ($vlAssayRow['id'] == 6) {
+                if ($kitId == 6) {
                     $cQuery = $db->select()->from(['sp' => 'shipment_participant_map'], ['sp.map_id', 'sp.attributes'])
                         ->where("sp.is_excluded not like 'yes' OR sp.is_excluded like '' OR sp.is_excluded is null")
                         ->where('sp.attributes->>"$.kit_name" = 6')
@@ -934,12 +941,11 @@ class Application_Model_CustomTest
                     }
                 }
                 if (isset($vlCalRes) && !empty($vlCalRes)) {
-                    $vlCalculation[$vlAssayRow['id']] = $vlCalRes;
-                    $vlCalculation[$vlAssayRow['id']]['vlAssay'] = $vlAssayRow['TESTKITNAME'];
-                    $vlCalculation[$vlAssayRow['id']]['shortName'] = $vlAssayRow['TestKit_Name_Short'];
-                    $vlCalculation[$vlAssayRow['id']]['participant_response_count'] = $vlCalRes[0]['no_of_responses'];
-                    if ($vlAssayRow['id'] == 6) {
-                        $vlCalculation[$vlAssayRow['id']]['otherAssayName'] = $otherAssayCounter;
+                    $vlCalculation[$kitId] = $vlCalRes;
+                    $vlCalculation[$kitId]['vlAssay'] = $vlAssayRow['TESTKITNAME'];
+                    $vlCalculation[$kitId]['participant_response_count'] = $vlCalRes[0]['no_of_responses'];
+                    if ($kitId == 6) {
+                        $vlCalculation[$kitId]['otherAssayName'] = $otherAssayCounter;
                     }
                 }
             }
