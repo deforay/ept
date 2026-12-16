@@ -46,7 +46,7 @@
 // generation.
 //
 // Run:  node tests/js/datatables-reinit.cjs
-// Needs php, puppeteer-core (NODE_PATH or a local node_modules) and Chrome
+// Needs PHP (PHP_BINARY, or the usual install paths), puppeteer-core (NODE_PATH or a local node_modules) and Chrome
 // (CHROME_PATH, or the usual install paths on macOS and Linux).
 
 'use strict';
@@ -90,7 +90,23 @@ function findChrome() {
     return found;
 }
 
-const mainJs = execFileSync('php', [path.join(__dirname, 'render-main-js.php')], { encoding: 'utf8' });
+// An absolute path, not a name looked up through PATH.
+function findPhp() {
+    const candidates = [
+        process.env.PHP_BINARY,
+        '/opt/homebrew/bin/php',
+        '/usr/local/bin/php',
+        '/usr/bin/php',
+    ].filter(Boolean);
+    const found = candidates.find((p) => path.isAbsolute(p) && fs.existsSync(p));
+    if (!found) {
+        console.error('PHP not found. Set PHP_BINARY to its absolute path.');
+        process.exit(2);
+    }
+    return found;
+}
+
+const mainJs = execFileSync(findPhp(), [path.join(__dirname, 'render-main-js.php')], { encoding: 'utf8' });
 
 function pageHtml(build) {
     return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
