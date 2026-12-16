@@ -911,7 +911,7 @@ class Application_Model_CustomTest
                     ->where('refVl.control!=1')
                     ->where('sp.attributes->>"$.kit_name" = ?', $vlAssayRow['TESTKITNAMEID'])
                     ->where("sp.is_excluded not like 'yes' OR sp.is_excluded like '' OR sp.is_excluded is null")
-                    ->where('sp.final_result = 1 OR sp.final_result = 2')
+                    ->where(Application_Service_Evaluation::sqlScoredAs(1, 'sp') . ' OR ' . Application_Service_Evaluation::sqlScoredAs(2, 'sp'))
                     ->group('refVl.sample_id');
                 $vlCalRes = $db->fetchAll($vlQuery);
 

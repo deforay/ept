@@ -402,7 +402,9 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
             $rowsQuery = (clone $base)
                 ->columns(['s.shipment_code', 's.shipment_date'])
                 ->join(['p' => 'participant'], 'p.participant_id = spm.participant_id', ['p.unique_identifier', 'p.first_name', 'p.last_name'])
-                ->columns(['spm.shipment_score', 'spm.documentation_score', 'spm.final_result', 'spm.is_excluded', 'spm.response_status', 'spm.shipment_test_report_date'], 'spm')
+                ->columns(['spm.shipment_score', 'spm.documentation_score', 'spm.is_excluded', 'spm.response_status', 'spm.shipment_test_report_date'], 'spm')
+                // A late submission's earlier outcome is not its own: show it as not evaluated.
+                ->columns(['final_result' => new Zend_Db_Expr('CASE WHEN ' . Application_Service_Evaluation::sqlUnapprovedLateSubmission('spm') . ' THEN NULL ELSE spm.final_result END')])
                 ->where('s.scheme_type = ?', $scheme['scheme_id'])
                 ->order(['s.shipment_date DESC', 'p.unique_identifier ASC'])
                 ->limit($perScheme);
@@ -1029,7 +1031,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
             // ->where("pmm.dm_id=?", $this->_session->dm_id)
             ->where("s.status='finalized'")
             ->where("s.corrective_action_file NOT LIKE ''")
-            ->where('spm.final_result = 2');
+            ->where(Application_Service_Evaluation::sqlScoredAs(2, 'spm'));
 
         Application_Service_Common::scopeToSessionDataManager($sQuery);
         if (isset($parameters['scheme']) && $parameters['scheme'] != '') {

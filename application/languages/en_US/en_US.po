@@ -28148,3 +28148,12 @@ msgstr ""
 
 msgid "This response was saved again after the page loaded. Reload the page and review it again."
 msgstr ""
+
+msgid "This shipment is finalized, so its late submissions can no longer be decided."
+msgstr ""
+
+msgid "This shipment is cancelled, so its late submissions can no longer be decided."
+msgstr ""
+
+msgid "Not Yet Scored"
+msgstr ""

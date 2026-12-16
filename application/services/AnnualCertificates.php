@@ -20,7 +20,7 @@ class Application_Service_AnnualCertificates
                 ->join(['sl' => 'scheme_list'], 'sl.scheme_id = s.scheme_type', ['sl.scheme_name'])
                 ->joinLeft(['spm' => 'shipment_participant_map'], 'spm.shipment_id = s.shipment_id', [
                     'enrolled' => new Zend_Db_Expr('COUNT(spm.map_id)'),
-                    'counted' => new Zend_Db_Expr('SUM(' . Application_Service_Reports::ANNUAL_RESULT_FILTER . ')'),
+                    'counted' => new Zend_Db_Expr('SUM(' . Application_Service_Reports::annualResultFilter() . ')'),
                 ])
                 ->where('s.cancelled_at IS NULL')
                 ->where("s.finalized_at IS NOT NULL OR s.status = 'finalized'")
@@ -96,7 +96,7 @@ class Application_Service_AnnualCertificates
                 ])
                 ->joinLeft(['c' => 'countries'], 'c.id = p.country', ['country_name' => 'c.iso_name'])
                 ->where('spm.shipment_id IN (?)', $shipmentIds)
-                ->where(Application_Service_Reports::ANNUAL_RESULT_FILTER)
+                ->where(Application_Service_Reports::annualResultFilter())
                 ->order(['p.unique_identifier ASC', 's.scheme_type ASC', 's.shipment_date ASC'])
         );
 

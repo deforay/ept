@@ -312,7 +312,7 @@ class Application_Service_Participants
         return $this->participantPickerList([
             "s.status = 'finalized'",
             "s.corrective_action_file NOT LIKE ''",
-            'spm.final_result = 2',
+            Application_Service_Evaluation::sqlScoredAs(2, 'spm'),
         ]);
     }
 
@@ -1943,7 +1943,7 @@ class Application_Service_Participants
                 if ($scope === 'passed' || $scope === 'failed') {
                     // final_result=2 was historically stamped on non-responders,
                     // so only count a Fail that came from a submitted response.
-                    $sql->where('spm.final_result = ?', $scope === 'passed' ? 1 : 2)
+                    $sql->where(Application_Service_Evaluation::sqlScoredAs($scope === 'passed' ? 1 : 2, 'spm'))
                         ->where("spm.response_status = 'responded'")
                         ->where("(spm.is_excluded IS NULL OR spm.is_excluded <> 'yes')");
                 }

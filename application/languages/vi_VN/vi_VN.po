@@ -31181,3 +31181,12 @@ msgstr "Kết quả xét nghiệm lao của tất cả các cơ sở"
 
 msgid "This response was saved again after the page loaded. Reload the page and review it again."
 msgstr "Phản hồi này đã được lưu lại sau khi trang được tải. Hãy tải lại trang và xem xét lại."
+
+msgid "This shipment is finalized, so its late submissions can no longer be decided."
+msgstr "Vòng ngoại kiểm này đã hoàn tất nên không thể quyết định các bài nộp trễ hạn nữa."
+
+msgid "This shipment is cancelled, so its late submissions can no longer be decided."
+msgstr "Vòng ngoại kiểm này đã bị hủy nên không thể quyết định các bài nộp trễ hạn nữa."
+
+msgid "Not Yet Scored"
+msgstr "Chưa chấm điểm"

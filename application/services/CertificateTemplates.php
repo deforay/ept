@@ -286,7 +286,7 @@ class Application_Service_CertificateTemplates
             ])
             ->joinLeft(['c' => 'countries'], 'c.id = p.country', ['country_name' => 'c.iso_name'])
             ->where('s.scheme_type = ?', $schemeType)
-            ->where(Application_Service_Reports::ANNUAL_RESULT_FILTER)
+            ->where(Application_Service_Reports::annualResultFilter())
             ->limit(1);
         $rows = array_filter([
             $db->fetchRow((clone $base)->order('s.shipment_date DESC')),

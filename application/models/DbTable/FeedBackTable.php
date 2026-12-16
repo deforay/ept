@@ -16,9 +16,12 @@ class Application_Model_DbTable_FeedBackTable extends Zend_Db_Table_Abstract
     public function fetchFeedBackQuestions($sid, $mapId)
     {
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        // A late submission's earlier pass or fail is not its own, so it counts as no result.
         $finalResult = $db->fetchOne(
             $db->select()
-                ->from('shipment_participant_map', 'final_result')
+                ->from('shipment_participant_map', [
+                    'final_result' => new Zend_Db_Expr('CASE WHEN IFNULL(final_result, 0) IN (1, 2) AND ' . Application_Service_Evaluation::sqlUnapprovedLateSubmission('') . ' THEN NULL ELSE final_result END'),
+                ])
                 ->where('map_id = ?', (int) $mapId)
                 ->where('shipment_id = ?', (int) $sid)
         );
@@ -109,8 +112,8 @@ class Application_Model_DbTable_FeedBackTable extends Zend_Db_Table_Abstract
             ->where("(
                     rfq.question_show_to IS NULL
                     OR rfq.question_show_to = 'all-participants' 
-                    OR (rfq.question_show_to = 'passing-participants' AND spm.final_result = 1 AND rfq.question_show_to != 'failing-participants' AND rfq.question_show_to != 'all-participants')
-                    OR (rfq.question_show_to = 'failing-participants' AND spm.final_result != 1 AND rfq.question_show_to != 'passing-participants' AND rfq.question_show_to != 'all-participants')
+                    OR (rfq.question_show_to = 'passing-participants' AND " . Application_Service_Evaluation::sqlScoredAs(1, 'spm') . " AND rfq.question_show_to != 'failing-participants' AND rfq.question_show_to != 'all-participants')
+                    OR (rfq.question_show_to = 'failing-participants' AND spm.final_result != 1 AND NOT (spm.final_result = 2 AND " . Application_Service_Evaluation::sqlUnapprovedLateSubmission('spm') . ") AND rfq.question_show_to != 'passing-participants' AND rfq.question_show_to != 'all-participants')
                 )")
             ->group('rfq.question_id')
             ->order('rpfq.sort_order ASC');

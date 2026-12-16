@@ -375,9 +375,19 @@ if ($resultArray['shipment'] != "") {
         $notResponded = (isset($responseResult["others"]) && $responseResult["others"] > 0) ? $responseResult["others"] : 0;
         $excluded = (isset($responseResult["excluded"]) && $responseResult["excluded"] > 0) ? $responseResult["excluded"] : 0;
 
-        $total = $passed + $failed + $notResponded + $excluded;
+        // A responder not scored yet, or a late submission still waiting for a decision,
+        // gets its own slice. A finished round has none, so its chart keeps four slices.
+        $unscored = max(0, (int) ($responseResult["slice_unscored"] ?? 0));
+        $total = $passed + $failed + $notResponded + $excluded + $unscored;
         // Some data
         $data = array($passed, $failed, $notResponded, $excluded);
+        $legends = array("Passed (N=$passed)", "Failed (N=$failed)", "Not Responded (N=$notResponded)", "Excluded (N=$excluded)");
+        $sliceColors = array('forestgreen', 'red', 'gray', 'yellow');
+        if ($unscored > 0) {
+            $data[] = $unscored;
+            $legends[] = "Not Yet Scored (N=$unscored)";
+            $sliceColors[] = 'orange';
+        }
         if ($total > 0) {
 
             // Create the Pie Graph.
@@ -390,13 +400,13 @@ if ($resultArray['shipment'] != "") {
             // $graph->title->SetFont(FF_FONT2,FS_BOLD);
 
             $p1 = new PiePlot($data);
-            $p1->SetLegends(array("Passed (N=$passed)", "Failed (N=$failed)", "Not Responded (N=$notResponded)", "Excluded (N=$excluded)"));
+            $p1->SetLegends($legends);
             $graph->legend->SetPos(0.5, 0.97, 'center', 'bottom');
             $graph->legend->SetColumns(3);
 
             $graph->Add($p1);
 
-            $p1->SetSliceColors(array('forestgreen', 'red', 'gray', 'yellow'));
+            $p1->SetSliceColors($sliceColors);
 
             $performancePiechart = $reportsPath . DIRECTORY_SEPARATOR . $responseResult["shipment_code"] . DIRECTORY_SEPARATOR . 'performanceChart.png';
             $graph->Stroke($performancePiechart);

@@ -157,8 +157,8 @@ class Application_Service_Dashboard
                 -- Labs scored Pass or Fail. Excluded and not-evaluated labs
                 -- got no score, so they are not part of the pass rate, the
                 -- same rule the Shipments Report uses.
-                SUM(sp.final_result IN (1, 2)) AS evaluated,
-                SUM(sp.final_result = 1) AS passed
+                SUM((" . Application_Service_Evaluation::sqlScoredAs(1, 'sp') . ' OR ' . Application_Service_Evaluation::sqlScoredAs(2, 'sp') . ')) AS evaluated,
+                SUM(' . Application_Service_Evaluation::sqlScoredAs(1, 'sp') . ") AS passed
             FROM shipment s
             JOIN scheme_list sl ON sl.scheme_id = s.scheme_type
             JOIN shipment_participant_map sp ON sp.shipment_id = s.shipment_id
@@ -642,16 +642,20 @@ class Application_Service_Dashboard
             // was never submitted.
             $submitted = Application_Service_Evaluation::sqlResponseSubmitted('shipment_participant_map');
             $tookPartSql = "($submitted AND response_status <> 'nottested')";
+            $pass = Application_Service_Evaluation::sqlScoredAs(1, '');
+            $fail = Application_Service_Evaluation::sqlScoredAs(2, '');
             $participantStats = $this->db->fetchRow(
                 "SELECT
                     COUNT(*) AS in_shipment,
                     SUM($tookPartSql) AS took_part,
                     SUM(NOT $submitted) AS no_response,
                     SUM(response_status = 'nottested') AS unable_to_test,
-                    SUM(final_result = 1) AS pass,
-                    SUM(final_result = 2) AS fail,
+                    SUM($pass) AS pass,
+                    SUM($fail) AS fail,
                     SUM(final_result = 3) AS excluded,
-                    SUM(final_result = 4) AS not_evaluated,
+                    -- A late submission waiting for a decision has no outcome of its
+                    -- own yet, whatever an earlier evaluation saved for it.
+                    SUM(final_result = 4 OR (final_result IN (1, 2) AND NOT $pass AND NOT $fail)) AS not_evaluated,
                     SUM(final_result IS NULL OR final_result NOT IN (1, 2, 3, 4)) AS unrecorded,
                     -- Counted among the labs that took part, the figure the
                     -- card prints it against.
@@ -695,8 +699,8 @@ class Application_Service_Dashboard
                        ON prev.participant_id = cur.participant_id
                       AND prev.shipment_id = ?
                      WHERE cur.shipment_id = ?
-                       AND cur.final_result = 2
-                       AND prev.final_result = 2',
+                       AND ' . Application_Service_Evaluation::sqlScoredAs(2, 'cur') . '
+                       AND ' . Application_Service_Evaluation::sqlScoredAs(2, 'prev'),
                     [$previousShipment['shipment_id'], $shipmentId]
                 );
             }
@@ -779,7 +783,7 @@ class Application_Service_Dashboard
         $average = $this->db->fetchOne(
             'SELECT AVG(IFNULL(shipment_score, 0) + IFNULL(documentation_score, 0))
              FROM shipment_participant_map
-             WHERE shipment_id = ? AND final_result IN (1, 2)',
+             WHERE shipment_id = ? AND (' . Application_Service_Evaluation::sqlScoredAs(1, '') . ' OR ' . Application_Service_Evaluation::sqlScoredAs(2, '') . ')',
             [$shipmentId]
         );
         return $average === null ? null : round((float) $average, 1);
@@ -1078,7 +1082,7 @@ class Application_Service_Dashboard
             case 'failed':
                 $ids = $this->db->fetchCol(
                     'SELECT participant_id FROM shipment_participant_map
-                    WHERE shipment_id = ? AND final_result = 2',
+                    WHERE shipment_id = ? AND ' . Application_Service_Evaluation::sqlScoredAs(2, ''),
                     [$shipmentId]
                 );
                 $context = Pt_Commons_TranslateUtility::safeTranslate('Failed this round');
@@ -1100,8 +1104,8 @@ class Application_Service_Dashboard
                       ON prev.participant_id = cur.participant_id
                      AND prev.shipment_id = ?
                     WHERE cur.shipment_id = ?
-                      AND cur.final_result = 2
-                      AND prev.final_result = 2',
+                      AND ' . Application_Service_Evaluation::sqlScoredAs(2, 'cur') . '
+                      AND ' . Application_Service_Evaluation::sqlScoredAs(2, 'prev'),
                     [$previousShipmentId, $shipmentId]
                 ) : [];
                 $context = Pt_Commons_TranslateUtility::safeTranslate('Failed this round and the one before it');

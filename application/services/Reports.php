@@ -91,8 +91,8 @@ class Application_Service_Reports
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
         $stage = new Zend_Db_Expr(self::SHIPMENT_STAGE_SQL);
         $responded = Application_Service_Evaluation::sqlResponseSubmitted('sp');
-        $passed = 'IFNULL(sp.final_result, 0) = 1';
-        $failed = "IFNULL(sp.final_result, 0) = 2 AND IFNULL(sp.response_status, '') IN ('responded','late')";
+        $passed = Application_Service_Evaluation::sqlScoredAs(1);
+        $failed = Application_Service_Evaluation::sqlScoredAs(2) . " AND IFNULL(sp.response_status, '') IN ('responded','late')";
 
         $sortable = [
             's.shipment_date',
@@ -415,14 +415,17 @@ class Application_Service_Reports
      * (did not respond), nottested, excluded, pass, fail or pending (responded,
      * not evaluated yet). Each enrolment gets exactly one.
      */
-    private const RESPONSE_OUTCOME_SQL = "CASE
+    private static function responseOutcomeSql(): string
+    {
+        return "CASE
             WHEN IFNULL(sp.response_status, 'noresponse') IN ('noresponse', 'draft', '') THEN 'none'
             WHEN sp.response_status = 'nottested' OR IFNULL(sp.is_pt_test_not_performed, 'no') = 'yes' THEN 'nottested'
             WHEN IFNULL(sp.is_excluded, 'no') = 'yes' OR IFNULL(sp.final_result, 0) = 3 THEN 'excluded'
-            WHEN sp.final_result = 1 THEN 'pass'
-            WHEN sp.final_result = 2 THEN 'fail'
+            WHEN " . Application_Service_Evaluation::sqlScoredAs(1) . " THEN 'pass'
+            WHEN " . Application_Service_Evaluation::sqlScoredAs(2) . " THEN 'fail'
             ELSE 'pending'
         END";
+    }
 
     /** TB outcome => [label, pill class]. TB reports say Satisfactory and Unsatisfactory. */
     private const TB_RESULT_OUTCOMES = [
@@ -465,8 +468,8 @@ class Application_Service_Reports
                 'on_time' => new Zend_Db_Expr("SUM($responded AND NOT $notTested AND NOT $late)"),
                 'late' => new Zend_Db_Expr("SUM($responded AND NOT $notTested AND $late)"),
                 'not_tested' => new Zend_Db_Expr("SUM($responded AND $notTested)"),
-                'passed' => new Zend_Db_Expr('SUM(IFNULL(sp.final_result, 0) = 1)'),
-                'failed' => new Zend_Db_Expr("SUM(IFNULL(sp.final_result, 0) = 2 AND sp.response_status IN ('responded','late'))"),
+                'passed' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlScoredAs(1) . ')'),
+                'failed' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlScoredAs(2) . " AND sp.response_status IN ('responded','late'))"),
                 'excluded' => new Zend_Db_Expr("SUM(IFNULL(sp.is_excluded, '') = 'yes')"),
             ])
             ->join(['s' => 'shipment'], 's.shipment_id = sp.shipment_id', [])
@@ -1028,7 +1031,8 @@ class Application_Service_Reports
                 'tests' => new Zend_Db_Expr("GROUP_CONCAT(u.pos ORDER BY u.pos SEPARATOR ', ')"),
             ])
             ->join(['sp' => 'shipment_participant_map'], 'sp.map_id=u.map_id', [
-                'sp.final_result',
+                // A late submission's earlier outcome is not its own: show it as not evaluated.
+                'final_result' => new Zend_Db_Expr('CASE WHEN ' . Application_Service_Evaluation::sqlUnapprovedLateSubmission('sp') . ' THEN NULL ELSE sp.final_result END'),
                 'score' => new Zend_Db_Expr('IFNULL(sp.shipment_score, 0) + IFNULL(sp.documentation_score, 0)'),
             ])
             ->join(['s' => 'shipment'], 's.shipment_id=sp.shipment_id', ['s.shipment_code', 's.shipment_date'])
@@ -1468,7 +1472,7 @@ class Application_Service_Reports
             'enrolled' => new Zend_Db_Expr('COUNT(sp.map_id)'),
         ];
         foreach (self::VL_ASSAY_OUTCOMES as $outcome) {
-            $columns[$outcome] = new Zend_Db_Expr('SUM((' . self::RESPONSE_OUTCOME_SQL . ") = '$outcome')");
+            $columns[$outcome] = new Zend_Db_Expr('SUM((' . self::responseOutcomeSql() . ") = '$outcome')");
         }
         if ($byYear) {
             $columns['year'] = new Zend_Db_Expr('YEAR(s.shipment_date)');
@@ -2165,7 +2169,7 @@ class Application_Service_Reports
             ])
             ->joinLeft(['c' => 'countries'], 'c.id=p.country', ['country_name' => 'c.iso_name'])
             ->where('spm.shipment_id IN (?)', array_column($shipments, 'shipment_id'))
-            ->where(self::ANNUAL_RESULT_FILTER)
+            ->where(self::annualResultFilter())
             ->order(['p.unique_identifier ASC', 's.scheme_type ASC', 's.shipment_date ASC']);
 
         $participants = [];
@@ -2235,8 +2239,8 @@ class Application_Service_Reports
                 'enrolled' => new Zend_Db_Expr('COUNT(DISTINCT sp.map_id)'),
                 'responded' => new Zend_Db_Expr("SUM($responded)"),
                 'notResponded' => new Zend_Db_Expr("SUM(NOT ($responded) OR sp.response_status IS NULL)"),
-                'passed' => new Zend_Db_Expr('SUM(sp.final_result = 1)'),
-                'failed' => new Zend_Db_Expr("SUM(sp.final_result = 2 AND sp.response_status IN ('responded','late'))"),
+                'passed' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlScoredAs(1) . ')'),
+                'failed' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlScoredAs(2) . " AND sp.response_status IN ('responded','late'))"),
             ])
             ->join(['s' => 'shipment'], 's.shipment_id=sp.shipment_id', [
                 's.shipment_code',
@@ -2351,8 +2355,8 @@ class Application_Service_Reports
     private function participantPerformanceSelect(array $params): Zend_Db_Select
     {
         $status = "IFNULL(sp.response_status, '')";
-        $result = 'IFNULL(sp.final_result, 0)';
-        $failed = "$result = 2 AND $status IN ('responded','late')";
+        $passed = Application_Service_Evaluation::sqlScoredAs(1);
+        $failed = Application_Service_Evaluation::sqlScoredAs(2) . " AND $status IN ('responded','late')";
 
         $sQuery = Zend_Db_Table_Abstract::getDefaultAdapter()->select()
             ->from(['p' => 'participant'], [
@@ -2367,9 +2371,9 @@ class Application_Service_Reports
                 'enrolled' => new Zend_Db_Expr('COUNT(sp.map_id)'),
                 'responded' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
                 'not_responded' => new Zend_Db_Expr('SUM(NOT ' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
-                'passed' => new Zend_Db_Expr("SUM($result = 1)"),
+                'passed' => new Zend_Db_Expr("SUM($passed)"),
                 'failed' => new Zend_Db_Expr("SUM($failed)"),
-                'average_score' => new Zend_Db_Expr("AVG(CASE WHEN $result = 1 OR ($failed) THEN IFNULL(sp.shipment_score, 0) + IFNULL(sp.documentation_score, 0) END)"),
+                'average_score' => new Zend_Db_Expr("AVG(CASE WHEN $passed OR ($failed) THEN IFNULL(sp.shipment_score, 0) + IFNULL(sp.documentation_score, 0) END)"),
             ])
             ->join(['s' => 'shipment'], 's.shipment_id=sp.shipment_id', [])
             ->joinLeft(['c' => 'countries'], 'c.id=p.country', ['c.iso_name'])
@@ -2410,6 +2414,7 @@ class Application_Service_Reports
                 'sp.is_pt_test_not_performed',
                 'sp.is_excluded',
                 'sp.final_result',
+                'sp.late_submit_status',
                 'sp.shipment_test_report_date',
                 'score' => new Zend_Db_Expr('IFNULL(sp.shipment_score, 0) + IFNULL(sp.documentation_score, 0)'),
             ])
@@ -2449,6 +2454,10 @@ class Application_Service_Reports
         }
         if ($row['is_excluded'] === 'yes' || (int) $row['final_result'] === 3) {
             return 'excluded';
+        }
+        // A late submission's earlier outcome is not its own.
+        if (Application_Service_Evaluation::isUnapprovedLateSubmission($row)) {
+            return 'pending';
         }
         return match ((int) $row['final_result']) {
             1 => 'pass',
@@ -2765,13 +2774,13 @@ class Application_Service_Reports
     public function getCorrectiveActionSummary(array $params): array
     {
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-        $evaluated = 'IFNULL(sp.final_result, 0) IN (1, 2)';
+        $evaluated = '(' . Application_Service_Evaluation::sqlScoredAs(1) . ' OR ' . Application_Service_Evaluation::sqlScoredAs(2) . ')';
 
         $totals = $db->fetchRow(
             $this->correctiveActionResponses($params)->columns([
                 'shipments' => new Zend_Db_Expr('COUNT(DISTINCT s.shipment_id)'),
                 'responses' => new Zend_Db_Expr('COUNT(DISTINCT sp.map_id)'),
-                'failed' => new Zend_Db_Expr('COUNT(DISTINCT CASE WHEN sp.final_result = 2 THEN sp.map_id END)'),
+                'failed' => new Zend_Db_Expr('COUNT(DISTINCT CASE WHEN ' . Application_Service_Evaluation::sqlScoredAs(2) . ' THEN sp.map_id END)'),
                 'average_score' => new Zend_Db_Expr("AVG(CASE WHEN $evaluated THEN IFNULL(sp.shipment_score, 0) + IFNULL(sp.documentation_score, 0) END)"),
             ])
         );
@@ -2790,7 +2799,7 @@ class Application_Service_Reports
                 ->columns([
                     'responses' => new Zend_Db_Expr('COUNT(DISTINCT sp.map_id)'),
                     'participants' => new Zend_Db_Expr('COUNT(DISTINCT p.participant_id)'),
-                    'failed' => new Zend_Db_Expr('COUNT(DISTINCT CASE WHEN sp.final_result = 2 THEN sp.map_id END)'),
+                    'failed' => new Zend_Db_Expr('COUNT(DISTINCT CASE WHEN ' . Application_Service_Evaluation::sqlScoredAs(2) . ' THEN sp.map_id END)'),
                 ])
                 ->group('cam.corrective_action_id')
                 ->order(['responses DESC', 'cam.corrective_action_id ASC'])
@@ -2829,7 +2838,8 @@ class Application_Service_Reports
                 'participant_name' => new Zend_Db_Expr(Application_Model_DbTable_Participants::participantNameExpr('p')),
                 's.shipment_code',
                 's.shipment_date',
-                'sp.final_result',
+                // A late submission's earlier outcome is not its own: show it as not evaluated.
+                'final_result' => new Zend_Db_Expr('CASE WHEN ' . Application_Service_Evaluation::sqlUnapprovedLateSubmission('sp') . ' THEN NULL ELSE sp.final_result END'),
                 'sp.shipment_test_report_date',
                 'score' => new Zend_Db_Expr('IFNULL(sp.shipment_score, 0) + IFNULL(sp.documentation_score, 0)'),
             ])
@@ -2994,8 +3004,8 @@ class Application_Service_Reports
             ->join(['sp' => 'shipment_participant_map'], 'sp.participant_id=p.participant_id', [
                 'enrolled' => new Zend_Db_Expr('COUNT(sp.map_id)'),
                 'responded' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'),
-                'passed' => new Zend_Db_Expr('SUM(IFNULL(sp.final_result, 0) = 1)'),
-                'failed' => new Zend_Db_Expr("SUM(IFNULL(sp.final_result, 0) = 2 AND $status IN ('responded','late'))"),
+                'passed' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlScoredAs(1) . ')'),
+                'failed' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlScoredAs(2) . " AND $status IN ('responded','late'))"),
             ])
             ->join(['s' => 'shipment'], 's.shipment_id=sp.shipment_id', [])
             ->joinLeft(['c' => 'countries'], 'c.id=p.country', ['country_name' => new Zend_Db_Expr("IFNULL(MAX(c.iso_name), '')")])
@@ -3079,7 +3089,13 @@ class Application_Service_Reports
      * needs a submitted response. generate-certificates.php uses the same
      * filter, so the review Excel matches the certificates.
      */
-    public const ANNUAL_RESULT_FILTER = "spm.final_result = 1 OR (spm.final_result = 2 AND spm.response_status IN ('responded','late'))";
+    public static function annualResultFilter(): string
+    {
+        // A late submission that waits for a decision, or was rejected, keeps an
+        // earlier outcome that is not its own, so it counts toward no certificate.
+        return Application_Service_Evaluation::sqlScoredAs(1, 'spm')
+            . ' OR (' . Application_Service_Evaluation::sqlScoredAs(2, 'spm') . " AND spm.response_status IN ('responded','late'))";
+    }
 
     /**
      * The certificate a participant earns for one scheme: 'excellence' when
@@ -3176,7 +3192,7 @@ class Application_Service_Reports
             's.shipment_date',
             'sp.shipment_test_report_date',
             'score' => new Zend_Db_Expr('IFNULL(sp.shipment_score, 0) + IFNULL(sp.documentation_score, 0)'),
-            'outcome' => new Zend_Db_Expr(self::RESPONSE_OUTCOME_SQL),
+            'outcome' => new Zend_Db_Expr(self::responseOutcomeSql()),
         ]);
     }
 
@@ -3189,7 +3205,7 @@ class Application_Service_Reports
     public function getTbResultsPerSite(array $params): array
     {
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-        $outcomeExpr = self::RESPONSE_OUTCOME_SQL;
+        $outcomeExpr = self::responseOutcomeSql();
 
         $counts = array_fill_keys(array_keys(self::TB_RESULT_OUTCOMES), 0);
         $countRows = $db->fetchPairs(
@@ -3260,7 +3276,7 @@ class Application_Service_Reports
                 ->order(['s.shipment_date DESC', 'participant_name ASC']);
             $outcome = $params['outcome'] ?? '';
             if (isset(self::TB_RESULT_OUTCOMES[$outcome])) {
-                $sQuery->where('(' . self::RESPONSE_OUTCOME_SQL . ') = ?', $outcome);
+                $sQuery->where('(' . self::responseOutcomeSql() . ') = ?', $outcome);
             }
             $rows = Zend_Db_Table_Abstract::getDefaultAdapter()->fetchAll($sQuery);
             if (empty($rows)) {
@@ -3984,8 +4000,8 @@ class Application_Service_Reports
         $late = "(IFNULL(sp.response_status, '') IN ('late', 'late_submitted', 'late_rejected')
                     OR IFNULL(sp.is_response_late, '') = 'yes'
                     OR IFNULL({$submittedLate}, 0))";
-        $passed = 'IFNULL(sp.final_result, 0) = 1';
-        $failed = "IFNULL(sp.final_result, 0) = 2 AND IFNULL(sp.response_status, '') IN ('responded','late')";
+        $passed = Application_Service_Evaluation::sqlScoredAs(1);
+        $failed = Application_Service_Evaluation::sqlScoredAs(2) . " AND IFNULL(sp.response_status, '') IN ('responded','late')";
         $score = 'IFNULL(sp.shipment_score, 0) + IFNULL(sp.documentation_score, 0)';
 
         $counts = [
