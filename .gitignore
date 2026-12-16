@@ -74,7 +74,6 @@ config.ini
 ~$*
 
 # Misc local files
-snyk_rules.instructions.md
 scheduled-jobs/reminder.php
 scheduled-jobs/*.docx
 cypress.config.js

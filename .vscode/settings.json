@@ -3,6 +3,5 @@
     "sonarlint.connectedMode.project": {
         "connectionId": "deforay",
         "projectKey": "deforay_ept"
-    },
-    "snyk.advanced.autoSelectOrganization": true
+    }
 }
