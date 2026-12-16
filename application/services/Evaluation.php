@@ -383,8 +383,28 @@ class Application_Service_Evaluation
     /** SQL condition: the response is a late submission that waits for a decision. See isPendingLateSubmission(). */
     public static function sqlPendingLateSubmission(string $mapAlias = 'sp'): string
     {
-        return "($mapAlias.response_status = 'late_submitted'"
-            . " OR ($mapAlias.response_status IN ('responded', 'late') AND IFNULL($mapAlias.late_submit_status, 0) = " . self::LATE_SUBMIT_FLAGGED . '))';
+        $col = $mapAlias === '' ? '' : "$mapAlias.";
+        return "({$col}response_status = 'late_submitted'"
+            . " OR ({$col}response_status IN ('responded', 'late') AND IFNULL({$col}late_submit_status, 0) = " . self::LATE_SUBMIT_FLAGGED . '))';
+    }
+
+    /**
+     * SQL condition: the response was scored $finalResult and that outcome still
+     * stands. A late submission that waits for a decision, or was rejected, keeps the
+     * outcome of an evaluation from before it was submitted, which is not its own, so
+     * a count of passes or fails leaves it out. Pass '' for unqualified columns.
+     */
+    public static function sqlScoredAs(int $finalResult, string $mapAlias = 'sp'): string
+    {
+        $col = $mapAlias === '' ? '' : "$mapAlias.";
+        return "(IFNULL({$col}final_result, 0) = $finalResult AND NOT " . self::sqlUnapprovedLateSubmission($mapAlias) . ')';
+    }
+
+    /** SQL twin of isUnapprovedLateSubmission(): waiting for a decision, or rejected. */
+    public static function sqlUnapprovedLateSubmission(string $mapAlias = 'sp'): string
+    {
+        $col = $mapAlias === '' ? '' : "$mapAlias.";
+        return "(IFNULL({$col}response_status, '') = 'late_rejected' OR " . self::sqlPendingLateSubmission($mapAlias) . ')';
     }
 
     /**
@@ -704,7 +724,7 @@ class Application_Service_Evaluation
                     ->from('shipment_participant_map', [
                         'participants' => new Zend_Db_Expr('COUNT(*)'),
                         'responses' => new Zend_Db_Expr('SUM(' . self::sqlResponseSubmitted('shipment_participant_map') . ')'),
-                        'passed' => new Zend_Db_Expr('SUM(final_result = 1)'),
+                        'passed' => new Zend_Db_Expr('SUM(' . self::sqlScoredAs(1, '') . ')'),
                     ])
                     ->where('shipment_id = ?', $shipmentId)
             );
@@ -822,7 +842,7 @@ class Application_Service_Evaluation
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
         $sql = $db->select()->from(['s' => 'shipment'])
             ->join(['d' => 'distributions'], 'd.distribution_id=s.distribution_id', ['distribution_code', 'distribution_date'])
-            ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['map_id', 'responseDate' => 'shipment_test_report_date', 'report_generated', 'participant_count' => new Zend_Db_Expr('count("participant_id")'), 'reported_count' => new Zend_Db_Expr('SUM(' . self::sqlResponseSubmitted('sp') . ')'), 'number_passed' => new Zend_Db_Expr('SUM(final_result = 1)'), 'last_not_participated_mailed_on', 'last_not_participated_mail_count', 'shipment_status' => 's.status'])
+            ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['map_id', 'responseDate' => 'shipment_test_report_date', 'report_generated', 'participant_count' => new Zend_Db_Expr('count("participant_id")'), 'reported_count' => new Zend_Db_Expr('SUM(' . self::sqlResponseSubmitted('sp') . ')'), 'number_passed' => new Zend_Db_Expr('SUM(' . self::sqlScoredAs(1, '') . ')'), 'last_not_participated_mailed_on', 'last_not_participated_mail_count', 'shipment_status' => 's.status'])
             ->join(['sl' => 'scheme_list'], 'sl.scheme_id=s.scheme_type', ['scheme_name', 'is_user_configured'])
             ->joinLeft(['rr' => 'r_results'], 'sp.final_result=rr.result_id')
             ->where('s.distribution_id = ?', $distributionId)
@@ -2559,7 +2579,7 @@ class Application_Service_Evaluation
 
         $baseSelect = $db->select()
             ->from(['sp' => 'shipment_participant_map'])
-            ->join(['s' => 'shipment'], 'sp.shipment_id=s.shipment_id', ['shipment_id', 'shipment_code', 'scheme_type', 'corrective_action_file', 'shipment_status' => 's.status'])
+            ->join(['s' => 'shipment'], 'sp.shipment_id=s.shipment_id', ['shipment_id', 'shipment_code', 'scheme_type', 'corrective_action_file', 'shipment_status' => 's.status', 'shipment_cancelled_at' => 's.cancelled_at'])
             ->join(['d' => 'distributions'], 'd.distribution_id=s.distribution_id', ['distribution_code', 'distribution_date'])
             ->join(['sl' => 'scheme_list'], 'sl.scheme_id=s.scheme_type', ['scheme_name', 'is_user_configured'])
             ->join(['p' => 'participant'], 'p.participant_id=sp.participant_id', ['first_name', 'last_name', 'lab_name', 'unique_identifier', 'state', 'district'])
@@ -2607,8 +2627,6 @@ class Application_Service_Evaluation
 
         Pt_Commons_DataTable::applyPaging($filtered, $parameters);
 
-        $rResult = $db->fetchAll($filtered);
-
         $canEdit = in_array('edit-participant-response', $privileges, true);
 
         $output = [
@@ -2618,8 +2636,18 @@ class Application_Service_Evaluation
             'aaData' => [],
         ];
 
-        foreach ($rResult as $row) {
-            $output['aaData'][] = $this->renderEvaluateShipmentRow($row, $canEdit);
+        // The rows and the late-decision revisions they carry are read from one
+        // snapshot, so a revision is never for a newer save than the row shown.
+        $db->beginTransaction();
+        try {
+            $rResult = $db->fetchAll($filtered);
+            foreach ($rResult as $row) {
+                $output['aaData'][] = $this->renderEvaluateShipmentRow($row, $canEdit);
+            }
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
         }
 
         echo json_encode($output);
@@ -2758,11 +2786,12 @@ class Application_Service_Evaluation
         // Late-submission review: started on/before the deadline, submitted after it.
         // Approve -> 'responded' with late_submit_status = LATE_SUBMIT_APPROVED;
         // Reject -> 'late_rejected'. A rejected one can still be approved later.
-        if ($canEdit && !empty($shipment['late_submit_status']) && self::isUnapprovedLateSubmission($shipment)) {
+        $shipmentLocked = ($shipment['shipment_status'] ?? '') === 'finalized' || !empty($shipment['shipment_cancelled_at']);
+        if ($canEdit && !$shipmentLocked && !empty($shipment['late_submit_status']) && self::isUnapprovedLateSubmission($shipment)) {
             $midArg = json_encode(base64_encode((string) $shipment['map_id']), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)
                 // The decision is for the response on screen: the server refuses it if
                 // the response was saved again since.
-                . ', ' . json_encode(self::lateDecisionRevision($shipment), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+                . ', ' . json_encode(self::lateDecisionRevision((int) $shipment['map_id']), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
             $actionParts[] = '<br><a class="btn btn-success btn-xs" href="javascript:void(0);" onclick=\'decideLateSubmission(' . $midArg . ', "approve")\'><span><i class="icon-ok"></i> ' . $translator->_('Approve Late Submission') . '</span></a>';
             if (self::isPendingLateSubmission($shipment)) {
                 $actionParts[] = '<a class="btn btn-danger btn-xs" href="javascript:void(0);" onclick=\'decideLateSubmission(' . $midArg . ', "reject")\'><span><i class="icon-remove"></i> ' . $translator->_('Reject') . '</span></a>';
@@ -2785,6 +2814,40 @@ class Application_Service_Evaluation
         ];
     }
 
+    /** The table that holds a scheme's per-sample results. */
+    private static function responseResultTable(string $schemeType): string
+    {
+        return in_array($schemeType, ['dts', 'vl', 'eid', 'recency', 'covid19', 'tb', 'dbs'], true)
+            ? 'response_result_' . $schemeType
+            : 'response_result_generic_test';
+    }
+
+    /**
+     * The revision of a response that a late-submission decision is for: a hash of
+     * the response row and its results. Any change to the response gives a new
+     * revision, however soon after the last save it comes. With $lock, the rows are
+     * read FOR UPDATE, so no save lands until the caller's transaction ends.
+     */
+    public static function lateDecisionRevision(int $mapId, bool $lock = false): string
+    {
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        // SQLite, which the tests use, has no row locks and needs none.
+        $lock = $lock && $db instanceof Zend_Db_Adapter_Pdo_Mysql;
+        $select = $db->select()->from('shipment_participant_map')->where('map_id = ?', $mapId);
+        $row = $db->fetchRow($lock ? $select->forUpdate(true) : $select);
+        if (!$row) {
+            return '';
+        }
+        $schemeType = (string) $db->fetchOne($db->select()->from('shipment', 'scheme_type')->where('shipment_id = ?', $row['shipment_id']));
+        $results = $db->select()->from(self::responseResultTable($schemeType))->where('shipment_map_id = ?', $mapId);
+        $results = $db->fetchAll($lock ? $results->forUpdate(true) : $results);
+        // The same rows in any order are the same results.
+        $results = array_map(fn ($result) => json_encode($result), $results);
+        sort($results);
+
+        return hash('sha256', json_encode([$row, $results]));
+    }
+
     /**
      * Admin decision on a pending late submission (see Application_Service_Shipments::lateSubmissionCapture()).
      *
@@ -2796,19 +2859,6 @@ class Application_Service_Evaluation
      *
      * @return array{ok: bool, message: string, status?: string}
      */
-    /**
-     * The revision of a response that a late-submission decision is for. Every save
-     * of the response changes its submission time or one of its save times.
-     */
-    public static function lateDecisionRevision(array $row): string
-    {
-        return implode('|', [
-            (string) ($row['shipment_test_report_date'] ?? ''),
-            (string) ($row['updated_on_user'] ?? ''),
-            (string) ($row['updated_on_admin'] ?? ''),
-        ]);
-    }
-
     public function decideLateSubmission($mapId, string $decision, $adminId = null, ?string $reviewedRevision = null): array
     {
         $translator = Zend_Registry::get('translate');
@@ -2819,60 +2869,77 @@ class Application_Service_Evaluation
         }
 
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-        $row = $db->fetchRow(
-            $db->select()
-                ->from(['sp' => 'shipment_participant_map'], ['map_id', 'response_status', 'late_submit_status', 'shipment_id', 'participant_id', 'shipment_test_report_date', 'updated_on_user', 'updated_on_admin'])
-                ->where('sp.map_id = ?', $mapId)
-        );
-        if (!$row || (int) $row['late_submit_status'] < self::LATE_SUBMIT_FLAGGED || !self::isUnapprovedLateSubmission($row)) {
-            return ['ok' => false, 'message' => $translator->_('This response is not a pending late submission.')];
-        }
         $changedMessage = $translator->_('This response was saved again after the page loaded. Reload the page and review it again.');
-        if ($reviewedRevision !== null && $reviewedRevision !== self::lateDecisionRevision($row)) {
-            return ['ok' => false, 'message' => $changedMessage];
-        }
+        // The response is locked from the revision check to the decision, so a save
+        // either lands before it, and changes the revision, or waits until after it.
+        $db->beginTransaction();
+        try {
+            $revision = self::lateDecisionRevision($mapId, true);
+            $row = $db->fetchRow(
+                $db->select()
+                    ->from(['sp' => 'shipment_participant_map'], ['map_id', 'response_status', 'late_submit_status', 'shipment_id', 'participant_id'])
+                    ->where('sp.map_id = ?', $mapId)
+            );
+            if (!$row || (int) $row['late_submit_status'] < self::LATE_SUBMIT_FLAGGED || !self::isUnapprovedLateSubmission($row)) {
+                $db->rollBack();
+                return ['ok' => false, 'message' => $translator->_('This response is not a pending late submission.')];
+            }
+            // A finalized shipment's results are issued, and a cancelled shipment is
+            // locked for good. The shipment row is locked, so it cannot be finalized or
+            // cancelled while this decision is saved.
+            $shipmentSelect = $db->select()->from('shipment', ['status', 'cancelled_at'])->where('shipment_id = ?', $row['shipment_id']);
+            if ($db instanceof Zend_Db_Adapter_Pdo_Mysql) {
+                $shipmentSelect->forUpdate(true);
+            }
+            $shipmentState = $db->fetchRow($shipmentSelect) ?: [];
+            if (($shipmentState['status'] ?? '') === 'finalized') {
+                $db->rollBack();
+                return ['ok' => false, 'message' => $translator->_('This shipment is finalized, so its late submissions can no longer be decided.')];
+            }
+            if (!empty($shipmentState['cancelled_at'])) {
+                $db->rollBack();
+                return ['ok' => false, 'message' => $translator->_('This shipment is cancelled, so its late submissions can no longer be decided.')];
+            }
+            if ($reviewedRevision !== null && $reviewedRevision !== $revision) {
+                $db->rollBack();
+                return ['ok' => false, 'message' => $changedMessage];
+            }
 
-        $newStatus = $decision === 'approve' ? 'responded' : 'late_rejected';
-        if ($decision === 'reject' && $row['response_status'] === $newStatus) {
-            return ['ok' => true, 'message' => $translator->_('No change.'), 'status' => $newStatus];
-        }
+            $newStatus = $decision === 'approve' ? 'responded' : 'late_rejected';
+            if ($decision === 'reject' && $row['response_status'] === $newStatus) {
+                $db->rollBack();
+                return ['ok' => true, 'message' => $translator->_('No change.'), 'status' => $newStatus];
+            }
 
-        // Only the response just read is decided. A save that lands in between changes
-        // one of these, so the update finds no row.
-        $where = [
-            $db->quoteInto('map_id = ?', $mapId),
-            $db->quoteInto('response_status = ?', $row['response_status']),
-            $db->quoteInto('late_submit_status = ?', (int) $row['late_submit_status']),
-        ];
-        foreach (['shipment_test_report_date', 'updated_on_user', 'updated_on_admin'] as $column) {
-            $where[] = $row[$column] === null ? "$column IS NULL" : $db->quoteInto("$column = ?", $row[$column]);
-        }
-        $updated = $db->update('shipment_participant_map', [
-            'response_status'  => $newStatus,
-            'late_submit_status' => $decision === 'approve' ? self::LATE_SUBMIT_APPROVED : self::LATE_SUBMIT_FLAGGED,
-            'updated_by_admin' => $adminId,
-            'updated_on_admin' => new Zend_Db_Expr('now()'),
-        ], $where);
-        if ($updated !== 1) {
-            return ['ok' => false, 'message' => $changedMessage];
-        }
+            $db->update('shipment_participant_map', [
+                'response_status'  => $newStatus,
+                'late_submit_status' => $decision === 'approve' ? self::LATE_SUBMIT_APPROVED : self::LATE_SUBMIT_FLAGGED,
+                'updated_by_admin' => $adminId,
+                'updated_on_admin' => new Zend_Db_Expr('now()'),
+            ], ['map_id = ?' => $mapId]);
 
-        $shipmentCode = (string) $db->fetchOne($db->select()->from('shipment', 'shipment_code')->where('shipment_id = ?', $row['shipment_id']));
-        $uid = (string) $db->fetchOne($db->select()->from('participant', 'unique_identifier')->where('participant_id = ?', $row['participant_id']));
-        Application_Model_DbTable_AuditLog::record(
-            ($decision === 'approve' ? 'Approved' : 'Rejected') . " late submission - {$shipmentCode} / {$uid}",
-            'response',
-            [
-                'entity' => ['type' => 'shipment', 'id' => (int) $row['shipment_id'], 'label' => $shipmentCode],
-                'facts' => ['Lab ID' => $uid],
-                'changes' => Application_Model_DbTable_AuditLog::changes(
-                    ['response_status' => $row['response_status']],
-                    ['response_status' => $newStatus]
-                ),
-                'important' => true,
-                'reason' => 'Decides whether a late response is scored',
-            ]
-        );
+            $shipmentCode = (string) $db->fetchOne($db->select()->from('shipment', 'shipment_code')->where('shipment_id = ?', $row['shipment_id']));
+            $uid = (string) $db->fetchOne($db->select()->from('participant', 'unique_identifier')->where('participant_id = ?', $row['participant_id']));
+            Application_Model_DbTable_AuditLog::record(
+                ($decision === 'approve' ? 'Approved' : 'Rejected') . " late submission - {$shipmentCode} / {$uid}",
+                'response',
+                [
+                    'entity' => ['type' => 'shipment', 'id' => (int) $row['shipment_id'], 'label' => $shipmentCode],
+                    'facts' => ['Lab ID' => $uid],
+                    'changes' => Application_Model_DbTable_AuditLog::changes(
+                        ['response_status' => $row['response_status']],
+                        ['response_status' => $newStatus]
+                    ),
+                    'important' => true,
+                    'reason' => 'Decides whether a late response is scored',
+                ]
+            );
+
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
 
         return [
             'ok' => true,
@@ -3369,8 +3436,8 @@ class Application_Service_Evaluation
                 $performancePassFaile2Sql = $db->select()->from(['d' => 'distributions'], ['distribution_code'])
                     ->join(['s' => 'shipment'], 'd.distribution_id=s.distribution_id', [''])
                     ->join(['spm' => 'shipment_participant_map'], 's.shipment_id=spm.shipment_id', [
-                        'passed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.response_status = \'responded\' AND spm.final_result = 1) THEN 1 ELSE 0 END)'),
-                        'failed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.response_status = \'responded\' AND spm.final_result = 2) THEN 1 ELSE 0 END)'),
+                        'passed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.response_status = \'responded\' AND ' . self::sqlScoredAs(1, 'spm') . ') THEN 1 ELSE 0 END)'),
+                        'failed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.response_status = \'responded\' AND ' . self::sqlScoredAs(2, 'spm') . ') THEN 1 ELSE 0 END)'),
                     ])
                     ->where('s.scheme_type = ?', $res['scheme_type'])
                     ->where('d.distribution_code IN (?)', $surveysList)
@@ -3492,8 +3559,8 @@ class Application_Service_Evaluation
                     ->join(['rrd' => 'response_result_dts'], $testkitjoin, [''])
                     ->join(['spm' => 'shipment_participant_map'], 'rrd.shipment_map_id=spm.map_id', [
                         'number_responded' => new Zend_Db_Expr("SUM(CASE WHEN (spm.response_status is not null and spm.response_status = 'responded') THEN 1 ELSE 0 END)"),
-                        'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.final_result = 2 AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
-                        'number_passed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.final_result = 1 AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
+                        'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(2, 'spm') . ' AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
+                        'number_passed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(1, 'spm') . ' AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
                         'reported_count' => new Zend_Db_Expr('SUM(' . self::sqlResponseSubmitted('spm') . ')'),
                     ])
                     ->join(['p' => 'participant'], 'p.participant_id=spm.participant_id', [''])
@@ -3516,14 +3583,14 @@ class Application_Service_Evaluation
                         'spm.documentation_score',
                         'spm.attributes',
                         'spm.is_excluded',
-                        'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.final_result = 2) THEN 1 ELSE 0 END)'),
-                        'number_passed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.final_result = 1) THEN 1 ELSE 0 END)'),
+                        'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(2, 'spm') . ') THEN 1 ELSE 0 END)'),
+                        'number_passed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(1, 'spm') . ') THEN 1 ELSE 0 END)'),
                         'totalScore' => new Zend_Db_Expr('SUM(spm.documentation_score+spm.shipment_score)'),
                         '0-59' => new Zend_Db_Expr('SUM(spm.documentation_score+spm.shipment_score) >= 0 AND SUM(spm.documentation_score+spm.shipment_score) <= 59'),
                         '60-69' => new Zend_Db_Expr('SUM(spm.documentation_score+spm.shipment_score) >= 60 AND SUM(spm.documentation_score+spm.shipment_score) <= 69'),
                         "70-$pass" => new Zend_Db_Expr("SUM(spm.documentation_score+spm.shipment_score) >= 70 AND SUM(spm.documentation_score+spm.shipment_score) <= $pass"),
                         "above $pass" => new Zend_Db_Expr("SUM(spm.documentation_score+spm.shipment_score) >= $pass"),
-                        'failed' => new Zend_Db_Expr("SUM(spm.documentation_score+spm.shipment_score) >= $pass AND spm.final_result = 2"),
+                        'failed' => new Zend_Db_Expr("SUM(spm.documentation_score+spm.shipment_score) >= $pass AND " . self::sqlScoredAs(2, 'spm')),
                         'reported_count' => new Zend_Db_Expr('SUM(' . self::sqlResponseSubmitted('spm') . ')'),
                     ]
                 )
@@ -3552,8 +3619,8 @@ class Application_Service_Evaluation
                             'resdts.shipment_map_id=spm.map_id and refdts.shipment_id=spm.shipment_id',
                             [
                                 'number_responded' => new Zend_Db_Expr("SUM(CASE WHEN (spm.response_status is not null and spm.response_status = 'responded') THEN 1 ELSE 0 END)"),
-                                'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.final_result = 2 AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
-                                'number_passed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.final_result = 1 AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
+                                'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(2, 'spm') . ' AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
+                                'number_passed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(1, 'spm') . ' AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
                                 'reported_count' => new Zend_Db_Expr('SUM(' . self::sqlResponseSubmitted('spm') . ')'),
                             ]
                         )
@@ -3653,7 +3720,7 @@ class Application_Service_Evaluation
                             'reported_count' => new Zend_Db_Expr("SUM(shipment_test_report_date not like  '0000-00-00' OR is_pt_test_not_performed !='yes')"),
                             'beforeDueDate' => new Zend_Db_Expr('SUM(CASE WHEN (NOT ' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline() . ') THEN 1 ELSE 0 END)'),
                             'afterDueDate' => new Zend_Db_Expr('SUM(CASE WHEN (' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline() . ') THEN 1 ELSE 0 END)'),
-                            'pass_percentage' => new Zend_Db_Expr('((SUM(final_result = 1))/(SUM(final_result = 1) + SUM(final_result = 2)))*100'),
+                            'pass_percentage' => new Zend_Db_Expr('((SUM(' . self::sqlScoredAs(1, '') . '))/(SUM(' . self::sqlScoredAs(1, '') . ') + SUM(' . self::sqlScoredAs(2, '') . ')))*100'),
                         ]
                     )->where('s.shipment_id = ?', $shipmentId);
 
@@ -3673,10 +3740,10 @@ class Application_Service_Evaluation
                             'total_shipped' => new Zend_Db_Expr('count("sp.map_id")'),
                             'number_responded' => new Zend_Db_Expr("SUM(CASE WHEN (sp.response_status is not null and sp.response_status = 'responded') THEN 1 ELSE 0 END)"),
                             'reported_count' => new Zend_Db_Expr('SUM(' . self::sqlResponseSubmitted('sp') . ')'),
-                            'fail_percentage' => new Zend_Db_Expr('((SUM(sp.final_result = 2))/(SUM(sp.final_result = 2) + SUM(sp.final_result = 1)))*100'),
-                            'pass_percentage' => new Zend_Db_Expr('((SUM(sp.final_result = 1))/(SUM(sp.final_result = 1) + SUM(sp.final_result = 2)))*100'),
-                            'number_failed' => new Zend_Db_Expr("SUM(CASE WHEN (sp.final_result = 2 AND sp.is_excluded != 'yes') THEN 1 ELSE 0 END)"),
-                            'number_passed' => new Zend_Db_Expr("SUM(CASE WHEN (sp.final_result = 1 AND sp.is_excluded != 'yes') THEN 1 ELSE 0 END)"),
+                            'fail_percentage' => new Zend_Db_Expr('((SUM(' . self::sqlScoredAs(2, 'sp') . '))/(SUM(' . self::sqlScoredAs(2, 'sp') . ') + SUM(' . self::sqlScoredAs(1, 'sp') . ')))*100'),
+                            'pass_percentage' => new Zend_Db_Expr('((SUM(' . self::sqlScoredAs(1, 'sp') . '))/(SUM(' . self::sqlScoredAs(1, 'sp') . ') + SUM(' . self::sqlScoredAs(2, 'sp') . ')))*100'),
+                            'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(2, 'sp') . " AND sp.is_excluded != 'yes') THEN 1 ELSE 0 END)"),
+                            'number_passed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(1, 'sp') . " AND sp.is_excluded != 'yes') THEN 1 ELSE 0 END)"),
                         ]
                     )
                     ->joinLeft(['p' => 'participant'], 'p.participant_id=sp.participant_id', ['region'])
@@ -3701,11 +3768,11 @@ class Application_Service_Evaluation
                             'departmentCount' => new Zend_Db_Expr('count("p.department_name")'),
                             'beforeDueDate' => new Zend_Db_Expr('SUM(NOT ' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline() . ')'),
                             'afterDueDate' => new Zend_Db_Expr('SUM(' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline() . ')'),
-                            'fail_percentage' => new Zend_Db_Expr('((SUM(final_result = 2))/(SUM(final_result = 2) + SUM(final_result = 1)))*100'),
+                            'fail_percentage' => new Zend_Db_Expr('((SUM(' . self::sqlScoredAs(2, '') . '))/(SUM(' . self::sqlScoredAs(2, '') . ') + SUM(' . self::sqlScoredAs(1, '') . ')))*100'),
                         ]
                     )
                     ->joinLeft(['p' => 'participant'], 'p.participant_id=sp.participant_id', ['participant_id', 'institute_name', 'region', 'department_name'])
-                    ->where('final_result = 2')
+                    ->where(self::sqlScoredAs(2, ''))
                     // ->where("sp.shipment_test_date <= DATE(s.response_deadline)")
                     ->where('s.shipment_id = ?', $shipmentId)
                     // ->group(array('p.network_tier'));
@@ -3781,8 +3848,8 @@ class Application_Service_Evaluation
                         ->join(['resrecency' => 'response_result_recency'], 'resrecency.sample_id=refrecency.sample_id', ['correctRes' => new Zend_Db_Expr("SUM(CASE WHEN (resrecency.reported_result=refrecency.reference_result AND spm.is_excluded='no') THEN 1 ELSE 0 END)")])
                         ->join(['spm' => 'shipment_participant_map'], 'resrecency.shipment_map_id=spm.map_id and refrecency.shipment_id=spm.shipment_id', [
                             'number_responded' => new Zend_Db_Expr("SUM(CASE WHEN (spm.response_status is not null and spm.response_status = 'responded') THEN 1 ELSE 0 END)"),
-                            'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.final_result = 2 AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
-                            'number_passed' => new Zend_Db_Expr('SUM(CASE WHEN (spm.final_result = 1 AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
+                            'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(2, 'spm') . ' AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
+                            'number_passed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(1, 'spm') . ' AND spm.shipment_test_date <= DATE(s.response_deadline)) THEN 1 ELSE 0 END)'),
                             'reported_count' => new Zend_Db_Expr('SUM(' . self::sqlResponseSubmitted('spm') . ')'),
                         ])
                         ->join(['s' => 'shipment'], 'spm.shipment_id=s.shipment_id')
@@ -4089,7 +4156,7 @@ class Application_Service_Evaluation
                         ->where('refVl.control!=1')
                         ->where('sp.attributes->>"$.vl_assay" = ' . (int) $vlAssayRow['id'])
                         ->where("sp.is_excluded not like 'yes' OR sp.is_excluded like '' OR sp.is_excluded is null")
-                        ->where('sp.final_result = 1 OR sp.final_result = 2')
+                        ->where(self::sqlScoredAs(1, 'sp') . ' OR ' . self::sqlScoredAs(2, 'sp'))
                         ->group('refVl.sample_id');
 
                     $vlCalRes = $db->fetchAll($vlQuery);
@@ -4213,8 +4280,8 @@ class Application_Service_Evaluation
                     // Shipments::getShipmentParticipationStats(), so every surface agrees.
                     'not_responded' => new Zend_Db_Expr(self::SQL_DID_NOT_RESPOND),
                     'excluded' => new Zend_Db_Expr("SUM(CASE WHEN (sp.is_excluded like 'yes') THEN 1 ELSE 0 END)"),
-                    'number_failed' => new Zend_Db_Expr("SUM(CASE WHEN (sp.final_result = 2 AND sp.is_excluded != 'yes') THEN 1 ELSE 0 END)"),
-                    'number_passed' => new Zend_Db_Expr("SUM(CASE WHEN (sp.final_result = 1 AND sp.is_excluded != 'yes') THEN 1 ELSE 0 END)"),
+                    'number_failed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(2, 'sp') . " AND sp.is_excluded != 'yes') THEN 1 ELSE 0 END)"),
+                    'number_passed' => new Zend_Db_Expr('SUM(CASE WHEN (' . self::sqlScoredAs(1, 'sp') . " AND sp.is_excluded != 'yes') THEN 1 ELSE 0 END)"),
                     'number_late' => new Zend_Db_Expr(
                         'SUM(CASE WHEN (' . Pt_Commons_DateUtility::sqlSubmittedAfterDeadline() . ') THEN 1 ELSE 0 END)'
                     ),
@@ -4233,13 +4300,15 @@ class Application_Service_Evaluation
                         'SUM(' . self::SQL_RESPONDED . " AND sp.is_excluded = 'yes')"
                     ),
                     'slice_passed' => new Zend_Db_Expr(
-                        'SUM(' . self::SQL_RESPONDED . " AND IFNULL(sp.is_excluded, 'no') <> 'yes' AND sp.final_result = 1)"
+                        'SUM(' . self::SQL_RESPONDED . " AND IFNULL(sp.is_excluded, 'no') <> 'yes' AND " . self::sqlScoredAs(1, 'sp') . ')'
                     ),
                     'slice_failed' => new Zend_Db_Expr(
-                        'SUM(' . self::SQL_RESPONDED . " AND IFNULL(sp.is_excluded, 'no') <> 'yes' AND sp.final_result = 2)"
+                        'SUM(' . self::SQL_RESPONDED . " AND IFNULL(sp.is_excluded, 'no') <> 'yes' AND " . self::sqlScoredAs(2, 'sp') . ')'
                     ),
+                    // Not a pass or a fail that still stands: not evaluated yet, or a late
+                    // submission whose earlier outcome is not its own.
                     'slice_unscored' => new Zend_Db_Expr(
-                        'SUM(' . self::SQL_RESPONDED . " AND IFNULL(sp.is_excluded, 'no') <> 'yes' AND IFNULL(sp.final_result, 0) NOT IN (1, 2))"
+                        'SUM(' . self::SQL_RESPONDED . " AND IFNULL(sp.is_excluded, 'no') <> 'yes' AND NOT " . self::sqlScoredAs(1, 'sp') . ' AND NOT ' . self::sqlScoredAs(2, 'sp') . ')'
                     ),
                 ]
             )

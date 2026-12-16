@@ -228,7 +228,23 @@ if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
         $failedN = max(0, (int) ($responseResult['number_failed'] ?? 0));
         $notRespondedN = (int) ($responseResult['not_responded'] ?? 0);
         $excludedN = abs((int) ($responseResult['excluded'] ?? 0) - $notRespondedN);
-        if (($passedN + $failedN + $notRespondedN + $excludedN) > 0) {
+        // A responder not scored yet, or a late submission still waiting for a decision,
+        // gets its own slice. A finished round has none, so its chart keeps four slices.
+        $unscoredN = max(0, (int) ($responseResult['slice_unscored'] ?? 0));
+        $pieData = [$passedN, $failedN, $notRespondedN, $excludedN];
+        $pieLabels = [
+            'Passed (N=' . $passedN . ')',
+            'Failed (N=' . $failedN . ')',
+            'Not Responded (N=' . $notRespondedN . ')',
+            'Excluded (N=' . $excludedN . ')',
+        ];
+        $pieColors = ['#22C55E', '#DC3545', '#F59E0B', '#94A3B8'];
+        if ($unscoredN > 0) {
+            $pieData[] = $unscoredN;
+            $pieLabels[] = 'Not Yet Scored (N=' . $unscoredN . ')';
+            $pieColors[] = '#FFD700';
+        }
+        if (array_sum($pieData) > 0) {
             try {
                 $pieOutputDir = $reportsPath . DIRECTORY_SEPARATOR . $resultArray['shipment']['shipment_code'];
                 $pieImg = Pt_Reports_ChartService::render([
@@ -237,14 +253,9 @@ if (!empty($resultArray['shipment']) && $resultArray['shipment'] != "") {
                     'filename' => 'summary_result_pie',
                     'title' => 'Shipment Participant Result Report (N=' . $total . ')',
                     'slices' => [
-                        'data' => [$passedN, $failedN, $notRespondedN, $excludedN],
-                        'labels' => [
-                            'Passed (N=' . $passedN . ')',
-                            'Failed (N=' . $failedN . ')',
-                            'Not Responded (N=' . $notRespondedN . ')',
-                            'Excluded (N=' . $excludedN . ')',
-                        ],
-                        'colors' => ['#22C55E', '#DC3545', '#F59E0B', '#94A3B8'],
+                        'data' => $pieData,
+                        'labels' => $pieLabels,
+                        'colors' => $pieColors,
                     ],
                     'legend' => ['position' => 'bottom'],
                 ], $pieOutputDir);

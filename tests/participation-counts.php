@@ -10,11 +10,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/sqlite-app.php';
 
-$pdo->exec('CREATE TABLE shipment (shipment_id INTEGER, shipment_date TEXT, scheme_type TEXT, cancelled_at TEXT)');
+$pdo->exec('CREATE TABLE shipment (shipment_id INTEGER, shipment_code TEXT, shipment_date TEXT, response_deadline TEXT, scheme_type TEXT, cancelled_at TEXT)');
 $pdo->exec('CREATE TABLE participant (participant_id INTEGER, region TEXT)');
 $db->insert('shipment', ['shipment_id' => 1, 'shipment_date' => '2026-01-01', 'scheme_type' => 'dts']);
 $pdo->exec('CREATE TABLE shipment_participant_map (map_id INTEGER, shipment_id INTEGER, participant_id INTEGER, response_status TEXT, is_pt_test_not_performed TEXT,
-    is_excluded TEXT, final_result INTEGER, shipment_score, documentation_score, is_response_late TEXT, individual_report_downloaded_on TEXT)');
+    is_excluded TEXT, final_result INTEGER, shipment_score, documentation_score, is_response_late TEXT, individual_report_downloaded_on TEXT, shipment_test_report_date TEXT,
+    late_submit_status INTEGER DEFAULT 0)');
 
 // [response_status, is_excluded, final_result]
 $labs = [
@@ -108,5 +109,77 @@ check(str_contains($tbSheet, "response_status IN ('late', 'late_submitted', 'lat
 // Participant Trends counts a late submission as late, not on time.
 $reportsSource = (string) file_get_contents(__DIR__ . '/../application/services/Reports.php');
 check(str_contains($reportsSource, "\$late = \"(IFNULL(sp.response_status, '') IN ('late', 'late_submitted', 'late_rejected')"), 'Participant Trends treats both late-submission statuses as late');
+
+// A late submission that waits for a decision, or was rejected, keeps the outcome
+// an evaluation gave before it was submitted. No count reads that outcome as a pass
+// or a fail. An approved one counts as evaluation saved it.
+$db->insert('shipment', ['shipment_id' => 2, 'shipment_date' => '2026-02-01', 'scheme_type' => 'dts']);
+// [response_status, late_submit_status, final_result]
+$stale = [
+    ['responded', 0, 1],
+    ['responded', 0, 2],
+    ['responded', 2, 1],
+    ['responded', 1, 1],
+    ['late', 1, 2],
+    ['late_submitted', 1, 1],
+    ['late_rejected', 1, 1],
+    ['late_rejected', 1, 2],
+];
+foreach ($stale as $i => [$status, $lateSubmit, $result]) {
+    $db->insert('shipment_participant_map', [
+        'map_id' => 100 + $i, 'shipment_id' => 2, 'participant_id' => 100 + $i, 'response_status' => $status, 'late_submit_status' => $lateSubmit,
+        'is_pt_test_not_performed' => 'no', 'is_excluded' => 'no', 'final_result' => $result,
+        'shipment_score' => 100, 'documentation_score' => 0, 'is_response_late' => 'no',
+    ]);
+    $db->insert('participant', ['participant_id' => 100 + $i, 'region' => 'South']);
+}
+$scored = static fn(int $result): int => (int) $db->fetchOne('SELECT COUNT(*) FROM shipment_participant_map sp WHERE shipment_id = 2 AND ' . Application_Service_Evaluation::sqlScoredAs($result));
+check($scored(1) === 2 && $scored(2) === 1, 'the shared rule counts on-time and approved outcomes only');
+$unqualified = (int) $db->fetchOne('SELECT COUNT(*) FROM shipment_participant_map WHERE shipment_id = 2 AND ' . Application_Service_Evaluation::sqlScoredAs(1, ''));
+check($unqualified === 2, 'the shared rule without an alias agrees');
+$stats = Application_Service_Shipments::getShipmentParticipationStats(2, false);
+check($stats['passed'] === 2 && $stats['failed'] === 1, 'participation stats count no stale outcome as a pass or a fail');
+check($stats['scored_full'] === 3, 'a full score on a late submission waiting for a decision is not counted');
+$south = array_values(array_filter((new Application_Service_Reports())->getParticipantResponseGroups(['groupBy' => 'region']), fn($g) => $g['group_name'] === 'South'))[0] ?? [];
+check((int) ($south['passed'] ?? -1) === 2 && (int) ($south['failed'] ?? -1) === 1, 'the response report counts no stale outcome as a pass or a fail');
+// The pie's five slices are disjoint and cover every lab, stale outcomes included.
+$pie = (new Application_Service_Evaluation())->getResponseReports(2);
+$pie = $pie['shipment'] ?? $pie;
+$sliceTotal = array_sum(array_map(fn($k) => (int) ($pie[$k] ?? 0), ['slice_no_response', 'slice_excluded', 'slice_passed', 'slice_failed', 'slice_unscored']));
+check($sliceTotal === count($stale) && (int) $pie['slice_passed'] === 2 && (int) $pie['slice_failed'] === 1 && (int) $pie['slice_unscored'] === 5, 'the pie puts each stale outcome in the unscored slice and still adds up');
+
+// Each row's outcome, in SQL and in PHP, reads a stale outcome as pending.
+$outcomeSql = new ReflectionMethod('Application_Service_Reports', 'responseOutcomeSql');
+$outcomes = $db->fetchCol('SELECT ' . $outcomeSql->invoke(null) . ' FROM shipment_participant_map sp WHERE shipment_id = 2 ORDER BY map_id');
+check($outcomes === ['pass', 'fail', 'pass', 'pending', 'pending', 'pending', 'pending', 'pending'], 'the outcome column reads a stale outcome as pending');
+$outcomePhp = new ReflectionMethod('Application_Service_Reports', 'performanceOutcome');
+$phpOutcomes = array_map(fn($r) => $outcomePhp->invoke(null, $r + ['shipment_test_report_date' => '2026-02-02']), $db->fetchAll('SELECT * FROM shipment_participant_map WHERE shipment_id = 2 ORDER BY map_id'));
+check($phpOutcomes === $outcomes, 'the PHP outcome agrees with the SQL outcome');
+$certified = (int) $db->fetchOne('SELECT COUNT(*) FROM shipment_participant_map spm WHERE shipment_id = 2 AND (' . Application_Service_Reports::annualResultFilter() . ')');
+check($certified === 3, 'annual certificates count no stale outcome');
+$certificateSources = [
+    'AnnualCertificates.php' => 2, 'CertificateTemplates.php' => 1, 'Reports.php' => 1,
+];
+foreach ($certificateSources as $file => $uses) {
+    $source = (string) file_get_contents(__DIR__ . '/../application/services/' . $file);
+    check(substr_count($source, 'annualResultFilter()') - ($file === 'Reports.php' ? 1 : 0) === $uses && !str_contains($source, 'spm.final_result = 1 OR'), "$file selects certificate results with the shared filter");
+}
+$pdo->exec('ALTER TABLE shipment ADD COLUMN number_of_samples INTEGER');
+$pdo->exec('ALTER TABLE shipment ADD COLUMN status TEXT');
+$api = array_values(array_filter((new Application_Service_ApiServices())->fetchShipmentDetails('dts'), fn($r) => $r['enrolled_participants'] == count($stale)))[0] ?? [];
+check((int) ($api['passed_participants'] ?? -1) === 2 && (int) ($api['failed_participants'] ?? -1) === 1, 'the API counts no stale outcome as a pass or a fail');
+
+// A participant sees the feedback questions for its own result, never for a stale one.
+$pdo->exec('CREATE TABLE r_feedback_questions (question_id INTEGER, question_show_to TEXT)');
+$pdo->exec('CREATE TABLE r_participant_feedback_form_question_map (question_id INTEGER, shipment_id INTEGER, scheme_type TEXT, is_response_mandatory TEXT, sort_order INTEGER)');
+$pdo->exec('CREATE TABLE r_participant_feedback_form (shipment_id INTEGER, scheme_type TEXT)');
+$pdo->exec('CREATE TABLE r_participant_feedback_form_files_map (shipment_id INTEGER, files_show_to TEXT, sort_order INTEGER)');
+$pdo->exec('CREATE TABLE scheme_list (scheme_id TEXT, scheme_name TEXT)');
+foreach (['passing-participants', 'failing-participants'] as $q => $audience) {
+    $db->insert('r_feedback_questions', ['question_id' => $q + 1, 'question_show_to' => $audience]);
+    $db->insert('r_participant_feedback_form_question_map', ['question_id' => $q + 1, 'shipment_id' => 2, 'sort_order' => $q]);
+}
+$audiences = array_map(fn($mapId) => implode(',', array_column((new Application_Model_DbTable_FeedBackTable())->fetchFeedBackQuestions(2, $mapId)['result'], 'question_show_to')), range(100, 107));
+check($audiences === ['passing-participants', 'failing-participants', 'passing-participants', '', '', '', '', ''], 'a late submission without approval sees no question for an earlier pass or fail');
 
 finish('participation-counts');

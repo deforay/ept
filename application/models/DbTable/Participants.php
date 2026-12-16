@@ -2850,7 +2850,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
                 $sQuery->where('NOT ' . Application_Service_Evaluation::sqlResponseSubmitted('sp'));
                 break;
             case 'failed':
-                $sQuery->where("sp.final_result = 2 AND sp.response_status IN ('responded','late')");
+                $sQuery->where(Application_Service_Evaluation::sqlScoredAs(2, 'sp') . " AND sp.response_status IN ('responded','late')");
                 break;
         }
 

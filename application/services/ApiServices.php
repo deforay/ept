@@ -201,8 +201,8 @@ class Application_Service_ApiServices
                 [
                     'enrolled_participants' => new Zend_Db_Expr('count(spm.participant_id)'),
                     'responded_participants' => new Zend_Db_Expr("SUM(spm.response_status is not null AND spm.response_status like 'responded')"),
-                    'passed_participants' => new Zend_Db_Expr('SUM(spm.final_result = 1)'),
-                    'failed_participants' => new Zend_Db_Expr('SUM(spm.final_result != 1)'),
+                    'passed_participants' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlScoredAs(1, 'spm') . ')'),
+                    'failed_participants' => new Zend_Db_Expr('SUM(spm.final_result != 1 AND NOT (spm.final_result = 2 AND ' . Application_Service_Evaluation::sqlUnapprovedLateSubmission('spm') . '))'),
                     'excluded_participants' => new Zend_Db_Expr("SUM(spm.is_excluded = 'yes')"),
                 ],
             )->where('s.scheme_type = ?', $schemeId)

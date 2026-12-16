@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/lib/sqlite-app.php';
 
-$pdo->exec('CREATE TABLE shipment (shipment_id INTEGER, max_score, average_score, status TEXT, last_heartbeat)');
+$pdo->exec('CREATE TABLE shipment (shipment_id INTEGER, max_score, average_score, status TEXT, last_heartbeat, cancelled_at TEXT)');
 $pdo->exec('CREATE TABLE r_possibleresult (id INTEGER, scheme_id TEXT, result_code TEXT, sort_order INTEGER, display_context TEXT, scheme_sub_group TEXT)');
 $pdo->exec('CREATE TABLE r_results (result_id INTEGER, result_name TEXT)');
 $pdo->exec('CREATE TABLE reference_result_recency (shipment_id INTEGER, sample_id INTEGER, sample_label TEXT, reference_result INTEGER, control INTEGER, sample_score INTEGER)');
@@ -369,7 +369,7 @@ $evaluation = new Application_Service_Evaluation();
 $decisions = ['approve' => ['responded', 2], 'reject' => ['late_rejected', 1]];
 foreach (['late_submitted', 'late', 'responded'] as $before) {
     foreach ($decisions as $decision => [$status, $flag]) {
-        $db->update('shipment_participant_map', ['response_status' => $before, 'late_submit_status' => 1], ['map_id = ?' => 100]);
+        $db->update('shipment_participant_map', ['response_status' => $before, 'late_submit_status' => 1, 'final_result' => 1], ['map_id = ?' => 100]);
         $result = $evaluation->decideLateSubmission(100, $decision, 1);
         $row = $db->fetchRow('SELECT response_status, late_submit_status FROM shipment_participant_map WHERE map_id = 100');
         check($result['ok'] === true && $row['response_status'] === $status && (int) $row['late_submit_status'] === $flag, "an admin can $decision a late submission saved as $before");
@@ -383,17 +383,71 @@ $db->update('shipment_participant_map', ['response_status' => 'late', 'late_subm
 check($evaluation->decideLateSubmission(100, 'approve', 1)['ok'] === false, 'a plain late response cannot be approved as a late submission');
 // A decision is for the response the admin saw. A response saved again since,
 // with a new submission time, is not decided.
-$db->update('shipment_participant_map', ['response_status' => 'late_submitted', 'late_submit_status' => 1, 'shipment_test_report_date' => '2026-01-26 10:00:00'], ['map_id = ?' => 100]);
-$result = $evaluation->decideLateSubmission(100, 'approve', 1, '2026-01-25 09:00:00||');
+$db->update('shipment', ['scheme_type' => 'recency'], ['shipment_id = ?' => 1]);
+$db->update('shipment_participant_map', ['response_status' => 'late_submitted', 'late_submit_status' => 1, 'shipment_test_report_date' => '2026-01-25 09:00:00'], ['map_id = ?' => 100]);
+$seen = Application_Service_Evaluation::lateDecisionRevision(100);
+$db->update('shipment_participant_map', ['shipment_test_report_date' => '2026-01-26 10:00:00'], ['map_id = ?' => 100]);
+$result = $evaluation->decideLateSubmission(100, 'approve', 1, $seen);
 $row = $db->fetchRow('SELECT response_status, late_submit_status FROM shipment_participant_map WHERE map_id = 100');
 check($result['ok'] === false && $row['response_status'] === 'late_submitted' && (int) $row['late_submit_status'] === 1, 'an approval for a response saved again since is refused');
-$saved = $db->fetchRow('SELECT * FROM shipment_participant_map WHERE map_id = 100');
-// An edit that keeps the submission time still changes the save time.
+// An edit that keeps the submission time still changes the revision.
+$seen = Application_Service_Evaluation::lateDecisionRevision(100);
 $db->update('shipment_participant_map', ['updated_on_admin' => '2026-01-27 08:00:00'], ['map_id = ?' => 100]);
-check($evaluation->decideLateSubmission(100, 'approve', 1, Application_Service_Evaluation::lateDecisionRevision($saved))['ok'] === false, 'an approval for a response edited since, with the same submission time, is refused');
-$saved = $db->fetchRow('SELECT * FROM shipment_participant_map WHERE map_id = 100');
-$result = $evaluation->decideLateSubmission(100, 'approve', 1, Application_Service_Evaluation::lateDecisionRevision($saved));
+check($evaluation->decideLateSubmission(100, 'approve', 1, $seen)['ok'] === false, 'an approval for a response edited since, with the same submission time, is refused');
+// Two saves in the same second leave every time as it was. Changed results still
+// give a new revision, whether a result is changed, added or removed.
+$db->insert('response_result_recency', ['shipment_map_id' => 100, 'sample_id' => 1, 'reported_result' => 1]);
+$resultEdits = [
+    'changed' => fn() => $db->update('response_result_recency', ['reported_result' => 2], ['shipment_map_id = ?' => 100]),
+    'added'   => fn() => $db->insert('response_result_recency', ['shipment_map_id' => 100, 'sample_id' => 2, 'reported_result' => 1]),
+    'removed' => fn() => $db->delete('response_result_recency', ['shipment_map_id = ?' => 100, 'sample_id = ?' => 2]),
+];
+foreach ($resultEdits as $edit => $apply) {
+    $db->update('shipment_participant_map', ['response_status' => 'late_submitted', 'late_submit_status' => 1], ['map_id = ?' => 100]);
+    $seen = Application_Service_Evaluation::lateDecisionRevision(100);
+    $apply();
+    check($evaluation->decideLateSubmission(100, 'approve', 1, $seen)['ok'] === false, "an approval for a response whose results were $edit since, with no time changed, is refused");
+}
+$otherResults = Application_Service_Evaluation::lateDecisionRevision(100);
+$db->insert('response_result_recency', ['shipment_map_id' => 101, 'sample_id' => 1, 'reported_result' => 2]);
+check(Application_Service_Evaluation::lateDecisionRevision(100) === $otherResults, "another response's results do not change the revision");
+$db->update('shipment_participant_map', ['response_status' => 'late_submitted', 'late_submit_status' => 1, 'final_result' => 3], ['map_id = ?' => 100]);
+$seen = Application_Service_Evaluation::lateDecisionRevision(100);
+$result = $evaluation->decideLateSubmission(100, 'approve', 1, $seen);
 check($result['ok'] === true && (int) $db->fetchOne('SELECT late_submit_status FROM shipment_participant_map WHERE map_id = 100') === 2, 'an approval for the response on screen is saved');
+check(Application_Service_Evaluation::lateDecisionRevision(100) !== $seen, 'a decision gives the response a new revision');
+
+// A finalized shipment's results are issued: a page left open cannot decide one of
+// its late submissions, and the grid offers no decision for it.
+$db->update('shipment_participant_map', ['response_status' => 'late_submitted', 'late_submit_status' => 1], ['map_id = ?' => 100]);
+$db->update('shipment', ['status' => 'finalized'], ['shipment_id = ?' => 1]);
+$seen = Application_Service_Evaluation::lateDecisionRevision(100);
+foreach (['approve', 'reject'] as $decision) {
+    $result = $evaluation->decideLateSubmission(100, $decision, 1, $seen);
+    $row = $db->fetchRow('SELECT response_status, late_submit_status FROM shipment_participant_map WHERE map_id = 100');
+    check($result['ok'] === false && $row['response_status'] === 'late_submitted' && (int) $row['late_submit_status'] === 1, "a late submission on a finalized shipment cannot be $decision" . 'd');
+}
+$render = new ReflectionMethod('Application_Service_Evaluation', 'renderEvaluateShipmentRow');
+$gridRow = $db->fetchRow('SELECT * FROM shipment_participant_map WHERE map_id = 100') + ['scheme_type' => 'recency', 'shipment_code' => 'S1', 'unique_identifier' => 'LAB1'];
+foreach (['finalized' => false, 'evaluated' => true] as $shipmentStatus => $offered) {
+    $actions = implode('', array_map('strval', $render->invoke($evaluation, ['shipment_status' => $shipmentStatus] + $gridRow, true)));
+    check(str_contains($actions, 'decideLateSubmission(') === $offered, "the grid " . ($offered ? 'offers' : 'offers no') . " late decision on a $shipmentStatus shipment");
+}
+$db->update('shipment', ['status' => null], ['shipment_id = ?' => 1]);
+
+// A cancelled shipment is locked for good, the same way.
+$db->update('shipment', ['cancelled_at' => '2026-01-02 00:00:00'], ['shipment_id = ?' => 1]);
+$seen = Application_Service_Evaluation::lateDecisionRevision(100);
+foreach (['approve', 'reject'] as $decision) {
+    $result = $evaluation->decideLateSubmission(100, $decision, 1, $seen);
+    $row = $db->fetchRow('SELECT response_status, late_submit_status FROM shipment_participant_map WHERE map_id = 100');
+    check($result['ok'] === false && $row['response_status'] === 'late_submitted' && (int) $row['late_submit_status'] === 1, "a late submission on a cancelled shipment cannot be $decision" . 'd');
+}
+foreach (['2026-01-02 00:00:00' => false, '' => true] as $cancelledAt => $offered) {
+    $actions = implode('', array_map('strval', $render->invoke($evaluation, ['shipment_status' => 'evaluated', 'shipment_cancelled_at' => $cancelledAt] + $gridRow, true)));
+    check(str_contains($actions, 'decideLateSubmission(') === $offered, 'the grid ' . ($offered ? 'offers' : 'offers no') . ' late decision on a ' . ($offered ? 'live' : 'cancelled') . ' shipment');
+}
+$db->update('shipment', ['cancelled_at' => null], ['shipment_id = ?' => 1]);
 
 // Deleting a response takes its approval away. A replacement waits for a new
 // decision. A flag that was never approved stays as it is.
@@ -401,7 +455,7 @@ foreach (['created_on_user TEXT', 'evaluation_status TEXT'] as $column) {
     $pdo->exec("ALTER TABLE shipment_participant_map ADD COLUMN $column");
 }
 foreach ([2 => 1, 1 => 1, 0 => 0] as $before => $after) {
-    $db->update('shipment_participant_map', ['response_status' => 'responded', 'late_submit_status' => $before, 'evaluation_status' => '11111111', 'created_on_user' => '2026-01-01'], ['map_id = ?' => 100]);
+    $db->update('shipment_participant_map', ['response_status' => 'responded', 'late_submit_status' => $before, 'evaluation_status' => '11111111', 'created_on_user' => '2026-01-01', 'final_result' => 1], ['map_id = ?' => 100]);
     (new Application_Model_DbTable_ShipmentParticipantMap())->removeShipmentMapDetails([], 100);
     $row = $db->fetchRow('SELECT response_status, late_submit_status FROM shipment_participant_map WHERE map_id = 100');
     check($row['response_status'] === 'noresponse' && (int) $row['late_submit_status'] === $after, "deleting a response with flag $before leaves flag $after");

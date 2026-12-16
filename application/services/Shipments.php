@@ -4428,7 +4428,7 @@ class Application_Service_Shipments
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
         $sql = $db->select()->from(['s' => 'shipment'], ['shipment_id', 'shipment_code', 'status', 'number_of_samples'])
             ->join(['d' => 'distributions'], 'd.distribution_id=s.distribution_id', ['distribution_code', 'distribution_date'])
-            ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['participant_count' => new Zend_Db_Expr('count("participant_id")'), 'reported_count' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'), 'number_passed' => new Zend_Db_Expr('SUM(final_result = 1)')])
+            ->join(['sp' => 'shipment_participant_map'], 'sp.shipment_id=s.shipment_id', ['participant_count' => new Zend_Db_Expr('count("participant_id")'), 'reported_count' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('sp') . ')'), 'number_passed' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlScoredAs(1, '') . ')')])
             ->join(['sl' => 'scheme_list'], 'sl.scheme_id=s.scheme_type', ['scheme_name'])
             ->joinLeft(['rr' => 'r_results'], 'sp.final_result=rr.result_id')
             ->where("s.status='finalized'")
@@ -5760,10 +5760,11 @@ class Application_Service_Shipments
                 SUM(response_status = 'nottested' OR is_pt_test_not_performed = 'yes') AS unable_to_test,
                 SUM(" . Application_Service_Evaluation::sqlResponseSubmitted('') . " AND response_status <> 'nottested'
                     AND (is_pt_test_not_performed IS NULL OR is_pt_test_not_performed <> 'yes')) AS tested,
-                SUM(final_result = 1) AS passed,
-                SUM(final_result = 2 AND response_status IN ('responded','late')) AS failed,
+                SUM(" . Application_Service_Evaluation::sqlScoredAs(1, '') . ') AS passed,
+                SUM(' . Application_Service_Evaluation::sqlScoredAs(2, '') . " AND response_status IN ('responded','late')) AS failed,
                 SUM((shipment_score + documentation_score) = 100
-                    AND response_status IN ('responded','late')) AS scored_full,
+                    AND response_status IN ('responded','late')
+                    AND NOT " . Application_Service_Evaluation::sqlPendingLateSubmission('') . ") AS scored_full,
                 SUM(is_excluded = 'yes') AS excluded,
                 -- The three reasons a participant lands in `excluded`. Disjoint and exhaustive:
                 -- never responded / responded but could not test / responded and tested but the

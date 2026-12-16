@@ -32220,3 +32220,12 @@ msgstr "Résultats de tous les sites en matière de tuberculose"
 
 msgid "This response was saved again after the page loaded. Reload the page and review it again."
 msgstr "Cette réponse a été enregistrée à nouveau après le chargement de la page. Rechargez la page et examinez-la de nouveau."
+
+msgid "This shipment is finalized, so its late submissions can no longer be decided."
+msgstr "Cette expédition est finalisée, ses soumissions tardives ne peuvent donc plus faire l’objet d’une décision."
+
+msgid "This shipment is cancelled, so its late submissions can no longer be decided."
+msgstr "Cette expédition est annulée, ses soumissions tardives ne peuvent donc plus faire l’objet d’une décision."
+
+msgid "Not Yet Scored"
+msgstr "Pas encore noté"
