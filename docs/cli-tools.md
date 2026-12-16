@@ -320,4 +320,4 @@ sudo ept-update --php 8.5
 | `-s` | Skip Ubuntu system updates |
 | `-b` | Skip backup prompts |
 | `--fpm` | Move the server from mod_php to PHP-FPM before the update. Every site is tested before and after. If one stops working, Apache goes back to mod_php |
-| `--php VERSION` | Move the server to PHP `8.4` or `8.5` before the update. If the sites stop working, the server goes back to the PHP it ran. See [Move a server to PHP 8.5](updating.md#move-a-server-to-php-85) |
+| `--php VERSION` | Move the server to PHP `8.4` or `8.5` before the update. If the PHP test page fails on a site, the update switches the server back to the PHP it ran. See [Move a server to PHP 8.5](updating.md#move-a-server-to-php-85) |
