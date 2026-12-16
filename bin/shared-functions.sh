@@ -1879,6 +1879,19 @@ configure_php_ini() {
         else
             print info "PHP settings are already correctly set in $ini_file"
         fi
+
+        # Earlier versions of this step left php.ini at 600, which copying the
+        # mode above would keep. php.ini holds no secrets, and PHP's packages
+        # install it 644, so make it readable by every account.
+        local ini_mode
+        ini_mode="$(stat -c '%a' "$ini_file" 2>/dev/null || echo "")"
+        if [ -n "$ini_mode" ] && [ $((8#$ini_mode & 8#004)) -eq 0 ]; then
+            if chmod a+r "$ini_file"; then
+                print info "Made $ini_file readable by every account (it was ${ini_mode})."
+            else
+                print warning "Could not make $ini_file readable. Run: sudo chmod 644 $ini_file"
+            fi
+        fi
     }
 
     # Apply changes to PHP configuration files: the CLI's, and the web PHP's.
