@@ -169,6 +169,29 @@ declare -a ept_paths=()
 
 log_file="/tmp/ept-upgrade-$(date +'%Y%m%d-%H%M%S').log"
 
+# A shared-functions.sh from before PHP-FPM support (an offline run can fall
+# back to one) has no reload_php_fpm. Under PHP-FPM, with
+# opcache.validate_timestamps=0, the new code is served only after a reload,
+# so a minimal one is defined here: the php-fpm services Apache hands PHP to,
+# and nothing under mod_php.
+if ! declare -F reload_php_fpm >/dev/null; then
+    reload_php_fpm() {
+        local conf unit rc=0
+        for conf in /etc/apache2/mods-enabled/php*.load; do
+            [ -e "$conf" ] && return 0
+        done
+        for conf in /etc/apache2/conf-enabled/php*-fpm.conf; do
+            [ -e "$conf" ] || continue
+            unit="$(basename "$conf" .conf)"
+            systemctl reload "$unit" 2>/dev/null || systemctl restart "$unit" 2>/dev/null || {
+                echo "Could not reload ${unit}. Run: sudo systemctl restart ${unit}"
+                rc=1
+            }
+        done
+        return "$rc"
+    }
+fi
+
 # --fpm is a long option, so it is taken out before getopts reads the rest.
 move_to_fpm=false
 declare -a _short_args=()
@@ -661,7 +684,7 @@ if apache2ctl -t; then
         { echo 'ServerName localhost' >/etc/apache2/conf-available/servername.conf && a2enconf -q servername; }
     systemctl reload apache2 || systemctl restart apache2
     # PHP-FPM reads php.ini only when it starts or reloads.
-    if declare -F reload_php_fpm >/dev/null; then reload_php_fpm || true; fi
+    reload_php_fpm || true
 else
     print warning "apache2 config test failed; NOT reloading. Please fix and reload manually."
 fi
@@ -1181,9 +1204,14 @@ if [ -f "/tmp/ept-vendor.tar.gz.md5" ]; then
     rm /tmp/ept-vendor.tar.gz.md5
 fi
 
-# Reload Apache, and PHP-FPM where it runs: its OPcache holds the old code.
+# Reload Apache, and PHP-FPM where Apache uses it: its OPcache holds the old
+# code (opcache.validate_timestamps=0). A failed reload means the update is
+# not being served yet, so it is reported as such.
 apache2ctl -k graceful || systemctl reload apache2 || systemctl restart apache2
-if declare -F reload_php_fpm >/dev/null; then reload_php_fpm || true; fi
+if ! reload_php_fpm; then
+    print error "PHP-FPM could not be reloaded, so the sites may still serve the previous code until it restarts."
+    log_action "PHP-FPM reload after the update failed"
+fi
 
 # Print summary
 print header "Upgrade Summary"
