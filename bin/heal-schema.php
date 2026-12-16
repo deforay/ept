@@ -87,7 +87,9 @@ try {
         }
     }
     echo count($plan) . ($apply ? ' repair(s) applied.' : ' repair(s) planned. No changes made.') . "\n";
-    if ($apply) {
+    // composer migrate runs the migrations next, and sets COMPOSER_DEV_MODE for
+    // the scripts it runs. Run by hand after a repair, say what comes next.
+    if ($apply && $plan !== [] && getenv('COMPOSER_DEV_MODE') === false) {
         echo "Run php bin/migrate.php -y to resume migrations.\n";
     }
 } catch (Throwable $e) {

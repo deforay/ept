@@ -1667,11 +1667,14 @@ configure_php_ini() {
     local switch_php_override="/etc/php/${php_version}/mods-available/99-custom-tuning.ini"
     if [ -f "$switch_php_override" ]; then
         print info "Disabling switch-php's 99-custom-tuning.ini (overrides php.ini); settings now live in php.ini..."
-        phpdismod -v "$php_version" -s apache2 99-custom-tuning 2>/dev/null || true
-        phpdismod -v "$php_version" -s cli 99-custom-tuning 2>/dev/null || true
-        if [ "$(php_web_handler)" = "fpm" ]; then
-            phpdismod -v "$php_version" -s fpm 99-custom-tuning 2>/dev/null || true
-        fi
+        # Only SAPIs this PHP has: for a missing one phpdismod prints its
+        # usage on stdout, which reads like an error in the upgrade log.
+        local sapi
+        for sapi in apache2 cli fpm; do
+            [ "$sapi" = "fpm" ] && [ "$(php_web_handler)" != "fpm" ] && continue
+            [ -d "/etc/php/${php_version}/${sapi}" ] || continue
+            phpdismod -v "$php_version" -s "$sapi" 99-custom-tuning >/dev/null 2>&1 || true
+        done
     fi
 
     # Compute memory_limit as a percentage of total RAM (PHP_MEMORY_PCT overrides; default 75%).
