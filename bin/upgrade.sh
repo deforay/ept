@@ -176,13 +176,21 @@ log_file="/tmp/ept-upgrade-$(date +'%Y%m%d-%H%M%S').log"
 # and nothing under mod_php.
 if ! declare -F reload_php_fpm >/dev/null; then
     reload_php_fpm() {
-        local conf unit rc=0
+        local conf unit sock rc=0
         for conf in /etc/apache2/mods-enabled/php*.load; do
             [ -e "$conf" ] && return 0
         done
-        for conf in /etc/apache2/conf-enabled/php*-fpm.conf; do
-            [ -e "$conf" ] || continue
-            unit="$(basename "$conf" .conf)"
+        for unit in $( {
+            for conf in /etc/apache2/conf-enabled/php*-fpm.conf; do
+                [ -e "$conf" ] && basename "$conf" .conf
+            done
+            grep -hoE '^[[:space:]]*(SetHandler|ProxyPass|ProxyPassMatch)[[:space:]].*unix:/run/php/php[0-9.]*-?fpm\.sock' \
+                /etc/apache2/sites-enabled/*.conf 2>/dev/null |
+                grep -oE '/run/php/php[0-9.]*-?fpm\.sock$' |
+                while read -r sock; do
+                    basename "$(readlink -f "$sock" 2>/dev/null || echo "$sock")" .sock | grep -E '^php[0-9]+\.[0-9]+-fpm$'
+                done
+        } | sort -u || true ); do
             systemctl reload "$unit" 2>/dev/null || systemctl restart "$unit" 2>/dev/null || {
                 echo "Could not reload ${unit}. Run: sudo systemctl restart ${unit}"
                 rc=1
