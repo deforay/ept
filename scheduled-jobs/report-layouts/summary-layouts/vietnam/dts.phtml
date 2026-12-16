@@ -159,39 +159,47 @@ if ($resultArray['shipment'] != "") {
 
         // Per-sample concordance with reference
         $sampleCount = count($result['correctCount']);
-        $sampleCode = '<table border="1" style="text-align:center;width:100%;font-size:12px;">';
-        $sampleCode .= '<tr><td rowspan="2" style="vertical-align:middle;background-color:#dbe4ee;"></td>';
-        $sampleCode .= '<td colspan="' . $sampleCount . '" style="vertical-align:middle;background-color:#dbe4ee;font-weight:bold;">' . Pt_Commons_TranslateUtility::safeTranslate('Sample ID') . '</td>';
-        $sampleCode .= '<td rowspan="2" style="vertical-align:middle;background-color:#dbe4ee;font-weight:bold;">' . Pt_Commons_TranslateUtility::safeTranslate('Average') . '</td></tr>';
-        $sampleCode .= '<tr>';
-        foreach ($result['correctCount'] as $sample) {
-            $sampleCode .= '<td style="vertical-align:middle;background-color:#dbe4ee;font-weight:bold;">' . $sample['sample_label'] . '</td>';
-        }
-        $sampleCode .= '</tr>';
-        $sampleCode .= '<tr><td style="vertical-align:middle;background-color:#dbe4ee;font-weight:bold;">' . Pt_Commons_TranslateUtility::safeTranslate('Reference Result') . '</td>';
-
         $nonMandatorySamples = [];
-        foreach ($resultArray['shipment']['referenceResult'] as $refRes) {
-            if ($refRes['mandatory'] == 0) {
-                $nonMandatorySamples[] = $refRes['sample_label'];
+        // A shipment with no sample results has no sample table.
+        if ($sampleCount > 0) {
+            $sampleCode = '<table border="1" style="text-align:center;width:100%;font-size:12px;">';
+            $sampleCode .= '<tr><td rowspan="2" style="vertical-align:middle;background-color:#dbe4ee;"></td>';
+            $sampleCode .= '<td colspan="' . $sampleCount . '" style="vertical-align:middle;background-color:#dbe4ee;font-weight:bold;">' . Pt_Commons_TranslateUtility::safeTranslate('Sample ID') . '</td>';
+            $sampleCode .= '<td rowspan="2" style="vertical-align:middle;background-color:#dbe4ee;font-weight:bold;">' . Pt_Commons_TranslateUtility::safeTranslate('Average') . '</td></tr>';
+            $sampleCode .= '<tr>';
+            foreach ($result['correctCount'] as $sample) {
+                $sampleCode .= '<td style="vertical-align:middle;background-color:#dbe4ee;font-weight:bold;">' . $sample['sample_label'] . '</td>';
             }
-            $sampleCode .= '<td style="vertical-align:middle;">' . ucfirst(strtolower($refRes['referenceResult'])) . '</td>';
+            $sampleCode .= '</tr>';
+            $sampleCode .= '<tr><td style="vertical-align:middle;background-color:#dbe4ee;font-weight:bold;">' . Pt_Commons_TranslateUtility::safeTranslate('Reference Result') . '</td>';
+
+            $nonMandatorySamples = [];
+            foreach ($resultArray['shipment']['referenceResult'] as $refRes) {
+                if ($refRes['mandatory'] == 0) {
+                    $nonMandatorySamples[] = $refRes['sample_label'];
+                }
+                $sampleCode .= '<td style="vertical-align:middle;">' . ucfirst(strtolower($refRes['referenceResult'])) . '</td>';
+            }
+            $sampleCode .= '<td style="vertical-align:middle;"></td></tr>';
+            $sampleCode .= '<tr><td style="vertical-align:middle;background-color:#BCD7EC;font-weight:bold;">' . Pt_Commons_TranslateUtility::safeTranslate('Correctly Reported') . '</td>';
+            $sampAvg = 0;
+            $sampPerAvg = 0;
+            $sampPerCount = 0;
+            foreach ($result['correctCount'] as $sample) {
+                $denom = (int) ($sample['number_responded'] ?? 0);
+                $correct = (int) $sample['correctRes'];
+                $sampAvg += $correct;
+                if ($denom > 0) {
+                    $rowPct = round(($correct / $denom) * 100, 2);
+                    $sampPerAvg += $rowPct;
+                    $sampPerCount++;
+                }
+                $sampleCode .= '<td style="vertical-align:middle;">' . $correct . '<br/>(' . ($denom > 0 ? $rowPct . '%' : '-') . ')</td>';
+            }
+            $sampleCode .= '<td style="vertical-align:middle;">' . round($sampAvg / $sampleCount, 2) . '<br/>(' . ($sampPerCount > 0 ? round($sampPerAvg / $sampPerCount, 2) . '%' : '-') . ')</td>';
+            $sampleCode .= '</tr></table><br/>';
+            $pdf->writeHTML($sampleCode, true, false, true, false, '');
         }
-        $sampleCode .= '<td style="vertical-align:middle;"></td></tr>';
-        $sampleCode .= '<tr><td style="vertical-align:middle;background-color:#BCD7EC;font-weight:bold;">' . Pt_Commons_TranslateUtility::safeTranslate('Correctly Reported') . '</td>';
-        $sampAvg = 0;
-        $sampPerAvg = 0;
-        foreach ($result['correctCount'] as $sample) {
-            $denom = (int) ($sample['number_responded'] ?? 0);
-            $correct = (int) $sample['correctRes'];
-            $rowPct = $denom > 0 ? round(($correct / $denom) * 100, 2) : 0;
-            $sampAvg += $correct;
-            $sampPerAvg += $rowPct;
-            $sampleCode .= '<td style="vertical-align:middle;">' . $correct . '<br/>(' . $rowPct . '%)</td>';
-        }
-        $sampleCode .= '<td style="vertical-align:middle;">' . round($sampAvg / $sampleCount, 2) . '<br/>(' . round($sampPerAvg / $sampleCount, 2) . '%)</td>';
-        $sampleCode .= '</tr></table><br/>';
-        $pdf->writeHTML($sampleCode, true, false, true, false, '');
 
         if (!empty($nonMandatorySamples)) {
             $nmsTable = '<span style="font-size:11px;font-style:italic;">' . Pt_Commons_TranslateUtility::safeTranslate("The following samples have been excluded from this evaluation") . ': ' . implode(', ', $nonMandatorySamples) . '</span><br/><br/>';

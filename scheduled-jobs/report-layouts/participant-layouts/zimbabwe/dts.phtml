@@ -502,7 +502,7 @@ if (!empty($resultArray['shipment'])) {
                     <tr>
                         <td style="text-align:center;width:40%;">' . round($participantPerformance['total_shipped']) . '</td>
                         <td style="text-align:center;width:40%;">' . round($participantPerformance['total_responses']) . '</td>
-                        <td style="text-align:center;width:20%;">' . (round($participantPerformance['total_responses'] / $participantPerformance['total_shipped'], 2) * 100) . '%</td>
+                        <td style="text-align:center;width:20%;">' . ($participantPerformance['total_shipped'] > 0 ? (round($participantPerformance['total_responses'] / $participantPerformance['total_shipped'], 2) * 100) . '%' : '-') . '</td>
                     </tr>
                     <tr>
                         <td style="background-color:#dbe4ee;text-align:center;font-weight:bold;width:40%;">Total Number of Participants submitted results</td>
