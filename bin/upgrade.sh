@@ -15,6 +15,12 @@
 #             if any of them stops working, Apache goes back to mod_php and
 #             the upgrade carries on there. Without --fpm the server keeps how
 #             it runs PHP now.
+#   --php VERSION
+#             Move this server to PHP VERSION (8.4 or 8.5) before the upgrade.
+#             It is the whole server: every site Apache serves moves with it.
+#             The sites are tested after the move. If they stop working, the
+#             server goes back to the PHP it ran, and the upgrade carries on
+#             there. Without --php a server on 8.4 or 8.5 keeps its PHP.
 #
 # Examples:
 #   sudo ept-update                      # Interactive single instance
@@ -22,6 +28,7 @@
 #   sudo ept-update -A                   # Update all instances in /var/www
 #   sudo ept-update -A -i                # Detect instances, pick which to update
 #   sudo ept-update -A -s -b             # Non-interactive, update all instances
+#   sudo ept-update --php 8.5            # Move the server to PHP 8.5, then update
 #
 # MySQL admin access is found without asking when possible: the password saved
 # in root's ~/.my.cnf, socket auth, root in application.ini, or debian.cnf.
@@ -200,17 +207,47 @@ if ! declare -F reload_php_fpm >/dev/null; then
     }
 fi
 
-# --fpm is a long option, so it is taken out before getopts reads the rest.
+# --fpm and --php are long options, so they are taken out before getopts
+# reads the rest.
 move_to_fpm=false
+requested_php_version=""
 declare -a _short_args=()
-for _arg in "$@"; do
-    if [ "$_arg" = "--fpm" ]; then
-        move_to_fpm=true
-    else
-        _short_args+=("$_arg")
-    fi
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --fpm)
+            move_to_fpm=true
+            shift
+            ;;
+        --php | --php=*)
+            if [ "$1" = "--php" ]; then
+                if [ $# -lt 2 ]; then
+                    echo "Error: --php needs a version, for example: --php 8.5" >&2
+                    exit 2
+                fi
+                requested_php_version="$2"
+                shift 2
+            else
+                requested_php_version="${1#--php=}"
+                shift
+            fi
+            if [[ ! "$requested_php_version" =~ ^8\.[45]$ ]]; then
+                echo "Error: --php takes 8.4 or 8.5 (got '${requested_php_version}')." >&2
+                exit 2
+            fi
+            ;;
+        *)
+            _short_args+=("$1")
+            shift
+            ;;
+    esac
 done
 set -- "${_short_args[@]}"
+
+# The PHP branch the php command runs, such as 8.5. -n skips php.ini, so a
+# startup warning cannot end up in the answer.
+running_php_branch() {
+    php -n -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;' 2>/dev/null || true
+}
 
 # Parse command-line options
 while getopts ":sbAip:" opt; do
@@ -613,8 +650,11 @@ fi
 php_version=$(php -v | head -n 1 | grep -oE 'PHP [0-9]+\.[0-9]+' | awk '{print $2}')
 desired_php_version="8.5"
 ubuntu_release="$(lsb_release -rs 2>/dev/null || echo 0)"
-# Never downgrade. A server already on PHP 8.4 or later keeps its version.
-if [[ -n "${php_version}" ]] && dpkg --compare-versions "${php_version}" ge "8.4"; then
+# Never downgrade on its own. A server already on PHP 8.4 or later keeps its
+# version unless --php asks for another.
+if [ -n "$requested_php_version" ]; then
+    desired_php_version="$requested_php_version"
+elif [[ -n "${php_version}" ]] && dpkg --compare-versions "${php_version}" ge "8.4"; then
     desired_php_version="${php_version}"
 fi
 
@@ -622,7 +662,95 @@ fi
 download_file "/usr/local/bin/switch-php" "https://raw.githubusercontent.com/deforay/utility-scripts/master/php/switch-php"
 chmod u+x /usr/local/bin/switch-php
 
-if [[ "${php_version}" != "${desired_php_version}" ]]; then
+# --php asks for the whole server, so Apache's PHP counts as well as the php
+# command: the two can be on different branches. A failed move goes back to
+# the branch Apache ran, which is what the sites were working on.
+apache_php_branches() {
+    local load
+    {
+        for load in /etc/apache2/mods-enabled/php*.load; do
+            [ -e "$load" ] || continue
+            basename "$load" .load | sed -n 's/^php\([0-9][0-9]*\.[0-9][0-9]*\)$/\1/p'
+        done
+        for load in /etc/apache2/conf-enabled/php*-fpm.conf; do
+            [ -e "$load" ] || continue
+            basename "$load" .conf | sed -n 's/^php\([0-9][0-9]*\.[0-9][0-9]*\)-fpm$/\1/p'
+        done
+        # Sockets a site names itself, such as /run/php/php8.4-fpm.sock.
+        grep -hiE '^[[:space:]]*(sethandler|proxypass|proxypassmatch)[[:space:]].*unix:(/var)?/run/php/php[0-9]+\.[0-9]+-fpm\.sock' \
+            /etc/apache2/sites-enabled/*.conf 2>/dev/null |
+            sed -nE 's#.*unix:(/var)?/run/php/php([0-9]+\.[0-9]+)-fpm\.sock.*#\2#p'
+    } | sort -u
+}
+# The server runs the version asked for when the php command and every PHP
+# Apache runs are on it, and Apache runs a PHP at all.
+server_runs_php() {
+    [ "$(running_php_branch)" = "$1" ] &&
+        [ -n "$(apache_php_branches)" ] &&
+        ! apache_php_branches | grep -qvx "$1"
+}
+# Apache reaches PHP only through sockets that the sites name themselves.
+# switch-php does not read the sites, so it cannot move such a server.
+if [ -n "$requested_php_version" ] &&
+    ! compgen -G '/etc/apache2/mods-enabled/php*.load' >/dev/null &&
+    ! compgen -G '/etc/apache2/conf-enabled/php*-fpm.conf' >/dev/null &&
+    grep -qiE '^[[:space:]]*(sethandler|proxypass|proxypassmatch)[[:space:]].*unix:(/var)?/run/php/' /etc/apache2/sites-enabled/*.conf 2>/dev/null; then
+    print warning "The sites on this server name their own PHP-FPM sockets, so --php cannot move them. Change those sites by hand. The upgrade carries on as it does without --php."
+    log_action "--php ${requested_php_version} skipped: sites name their own PHP-FPM sockets"
+    requested_php_version=""
+    desired_php_version="8.5"
+    if [[ -n "${php_version}" ]] && dpkg --compare-versions "${php_version}" ge "8.4"; then
+        desired_php_version="${php_version}"
+    fi
+fi
+# The PHP that switch-php itself sets for Apache: the enabled mod_php, else
+# the enabled php<ver>-fpm conf. Sockets the sites name are not switch-php's
+# and are never the branch to go back to.
+previous_php_version="${php_version}"
+web_php_version="$(for f in /etc/apache2/mods-enabled/php*.load /etc/apache2/conf-enabled/php*-fpm.conf; do
+    [ -e "$f" ] && basename "$f" | sed -nE 's/^php([0-9]+\.[0-9]+)(\.load|-fpm\.conf)$/\1/p'
+done | head -n 1)"
+if [ -n "$requested_php_version" ] && [ -n "$web_php_version" ]; then
+    previous_php_version="${web_php_version}"
+fi
+
+if [ -n "$requested_php_version" ] && ! server_runs_php "${desired_php_version}"; then
+    # --php was asked for. A failed move goes back to the PHP the sites ran
+    # and the upgrade carries on there. Under PHP-FPM, switch-php goes back by
+    # itself when the sites fail. Under mod_php it only warns, and it stops
+    # with an error when Apache does not restart, after the php command has
+    # already moved. The previous PHP is still installed, so both cases are
+    # switched back here.
+    print info "Current PHP version is ${previous_php_version}. Switching to PHP ${desired_php_version}."
+    switch_log="$(mktemp)"
+    # No pipefail here, so the pipeline's status is tee's and the ERR trap
+    # stays quiet. switch-php's own status is read from PIPESTATUS.
+    switch-php "${desired_php_version}" 2>&1 | tee "$switch_log"
+    switch_rc=${PIPESTATUS[0]}
+    if { ! declare -F php_web_handler >/dev/null || [ "$(php_web_handler)" != "fpm" ]; } &&
+        [ "${previous_php_version}" != "${desired_php_version}" ] &&
+        { [ "$switch_rc" -ne 0 ] || grep -q 'PHP verification: FAILED' "$switch_log"; }; then
+        print warning "The sites did not run PHP ${desired_php_version}. Going back to PHP ${previous_php_version}."
+        log_action "--php ${desired_php_version}: switch failed or sites failed the test page; going back to ${previous_php_version}"
+        switch-php "${previous_php_version}" || true
+        if ! systemctl is-active --quiet apache2; then
+            print error "Apache is not running after going back to PHP ${previous_php_version}. Check: sudo systemctl status apache2"
+        fi
+    fi
+    rm -f "$switch_log"
+    if server_runs_php "${desired_php_version}"; then
+        print success "The server now runs PHP ${desired_php_version}."
+        log_action "Switched PHP ${previous_php_version} -> ${desired_php_version}"
+    else
+        desired_php_version="$(running_php_branch)"
+        if [[ ! "$desired_php_version" =~ ^8\.[45]$ ]]; then
+            print error "The server runs PHP ${desired_php_version:-unknown}, which ePT does not support. Check the messages above."
+            exit 1
+        fi
+        print warning "The server does not run PHP ${requested_php_version}: the php command is ${desired_php_version}, and Apache runs $(apache_php_branches | paste -sd, - | sed 's/,/, /g' | grep . || echo 'no PHP'). The upgrade carries on with PHP ${desired_php_version}."
+        log_action "--php switch failed; server runs ${desired_php_version}"
+    fi
+elif [[ "${php_version}" != "${desired_php_version}" ]]; then
     print info "Current PHP version is ${php_version}. Switching to PHP ${desired_php_version}."
     switch-php ${desired_php_version}
     if [ $? -ne 0 ]; then
@@ -1234,6 +1362,19 @@ fi
 
 if [ "$fpm_reload_failed" = true ]; then
     print error "PHP-FPM could not be reloaded, so the sites may still serve the previous code until it restarts. The messages above name the command."
+fi
+
+# PHP 8.4 still works, but 8.5 is where new installs go. Said once at the end,
+# never acted on: the move is the operator's choice, made with --php 8.5.
+if [ "$(running_php_branch)" = "8.4" ]; then
+    if [ "$(date +%Y%m%d)" -le 20261231 ]; then
+        print info "This server runs PHP 8.4. PHP 8.4 gets bug fixes until 31 December 2026, then security fixes only."
+    elif [ "$(date +%Y%m%d)" -le 20281231 ]; then
+        print info "This server runs PHP 8.4. PHP 8.4 gets security fixes only, until 31 December 2028."
+    else
+        print info "This server runs PHP 8.4. PHP 8.4 gets no more fixes since 31 December 2028."
+    fi
+    print info "  Move this server to PHP 8.5 with: sudo ept-update --php 8.5"
 fi
 
 log_action "Upgrade complete. Updated: ${#updated_instances[@]}, Failed: ${#failed_instances[@]}"
