@@ -8,7 +8,8 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $arguments = array_slice($_SERVER['argv'] ?? [], 1);
-if (array_diff($arguments, ['--apply', '--help']) !== []) {
+// --migrating is passed by composer migrate, which runs the migrations next.
+if (array_diff($arguments, ['--apply', '--help', '--migrating']) !== []) {
     fwrite(STDERR, "Usage: php bin/heal-schema.php [--apply]\n");
     exit(1);
 }
@@ -87,9 +88,9 @@ try {
         }
     }
     echo count($plan) . ($apply ? ' repair(s) applied.' : ' repair(s) planned. No changes made.') . "\n";
-    // composer migrate runs the migrations next, and sets COMPOSER_DEV_MODE for
-    // the scripts it runs. Run by hand after a repair, say what comes next.
-    if ($apply && $plan !== [] && getenv('COMPOSER_DEV_MODE') === false) {
+    // After a repair run on its own, say what comes next. composer migrate
+    // passes --migrating and runs the migrations itself.
+    if ($apply && $plan !== [] && !in_array('--migrating', $arguments, true)) {
         echo "Run php bin/migrate.php -y to resume migrations.\n";
     }
 } catch (Throwable $e) {

@@ -58,7 +58,7 @@
         "heal-schema": "@php bin/heal-schema.php --apply",
         "init-sql": "@php bin/dev/regenerate-init-sql.php",
         "migrate": [
-            "@heal-schema",
+            "@php bin/heal-schema.php --apply --migrating",
             "@collation",
             "@php bin/migrate.php -yq",
             "@collation"

@@ -194,6 +194,7 @@ check(handle_idempotent_ddl($db, 'ALTER TABLE `t` DROP `missing_col`') === MIG_S
     'The DROP `col` shorthand still skips a missing column.');
 
 $composer = json_decode(file_get_contents(__DIR__ . '/../composer.json'), true, 512, JSON_THROW_ON_ERROR);
-check($composer['scripts']['migrate'][0] === '@heal-schema', 'Composer must repair before migrating.');
+check($composer['scripts']['migrate'][0] === '@php bin/heal-schema.php --apply --migrating',
+    'Composer must repair before migrating, and say it migrates next.');
 check(in_array('@migrate', $composer['scripts']['post-update'], true), 'Post-update must include repair via migrate.');
 echo "Schema healing regression checks passed.\n";
