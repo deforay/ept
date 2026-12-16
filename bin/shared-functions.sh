@@ -1860,6 +1860,14 @@ configure_php_ini() {
             [ "$opcache_interned_set" = true ] || echo "$desired_opcache_interned" >>"$temp_file"
             [ "$opcache_override_set" = true ] || echo "$desired_opcache_override" >>"$temp_file"
 
+            # mktemp creates its file 0600, and mv carries that mode onto
+            # php.ini. Apache and PHP-FPM read php.ini as root, so pages still
+            # work, but every PHP process that runs as www-data (cron jobs,
+            # scheduled tasks, other apps on the machine) then skips php.ini
+            # and runs on PHP's built-in defaults. Keep the old file's mode
+            # and owner.
+            chmod --reference="$ini_file" "$temp_file" 2>/dev/null || chmod 0644 "$temp_file"
+            chown --reference="$ini_file" "$temp_file" 2>/dev/null || true
             mv "$temp_file" "$ini_file"
             print success "Updated PHP settings in $ini_file"
 
