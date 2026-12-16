@@ -93,7 +93,8 @@
             "@cs-check",
             "@phpstan",
             "@test",
-            "@composer audit"
+            "@composer audit",
+            "npm audit --omit=dev --package-lock-only"
         ],
         "post-update": [
             "@migrate",
