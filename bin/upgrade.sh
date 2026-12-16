@@ -10,6 +10,11 @@
 #   -i        Interactive instance selection (use with -A to pick specific instances)
 #   -s        Skip Ubuntu system updates
 #   -b        Skip backup prompts
+#   --fpm     Move this server from mod_php to PHP-FPM before the upgrade.
+#             Every site Apache serves is tested before and after the switch;
+#             if any of them stops working, Apache goes back to mod_php and
+#             the upgrade carries on there. Without --fpm the server keeps how
+#             it runs PHP now.
 #
 # Examples:
 #   sudo ept-update                      # Interactive single instance
@@ -163,6 +168,18 @@ ept_path=""
 declare -a ept_paths=()
 
 log_file="/tmp/ept-upgrade-$(date +'%Y%m%d-%H%M%S').log"
+
+# --fpm is a long option, so it is taken out before getopts reads the rest.
+move_to_fpm=false
+declare -a _short_args=()
+for _arg in "$@"; do
+    if [ "$_arg" = "--fpm" ]; then
+        move_to_fpm=true
+    else
+        _short_args+=("$_arg")
+    fi
+done
+set -- "${_short_args[@]}"
 
 # Parse command-line options
 while getopts ":sbAip:" opt; do
@@ -590,6 +607,31 @@ else
     print success "PHP version is already ${desired_php_version}."
 fi
 
+# --fpm: move Apache to PHP-FPM. This covers every site on the server, not
+# only ePT, so switch-php tests each site before and after and goes back to
+# mod_php when one fails. The upgrade then carries on in whichever mode
+# Apache runs. Without --fpm nothing here runs, and switch-php above kept the
+# mode the server already had.
+if [ "$move_to_fpm" = true ]; then
+    if ! declare -F php_web_handler >/dev/null || ! declare -F switch_php_supports_fpm >/dev/null; then
+        print error "shared-functions.sh is out of date, so the server cannot be moved to PHP-FPM. Apache stays on mod_php."
+    elif [ "$(php_web_handler)" = "fpm" ]; then
+        print success "Apache already runs PHP through PHP-FPM."
+    elif ! switch_php_supports_fpm; then
+        print error "The switch-php on this server cannot move Apache to PHP-FPM. Apache stays on mod_php."
+        log_action "--fpm skipped: switch-php lacks the FPM switch"
+    else
+        print header "Moving Apache to PHP-FPM"
+        if switch-php "${desired_php_version}" --fpm; then
+            print success "Apache now runs PHP ${desired_php_version} through PHP-FPM."
+            log_action "Moved Apache to PHP-FPM ${desired_php_version}"
+        else
+            print warning "Apache could not move to PHP-FPM and runs PHP as $(php_web_handler). The messages above say which site failed. The upgrade carries on."
+            log_action "--fpm failed; Apache runs PHP as $(php_web_handler)"
+        fi
+    fi
+fi
+
 # switch-php only checks major.minor. Bring the patch release up to the floor.
 # PHP 8.5 from the PHP PPA needs 8.5.12. Ubuntu 26.04's own 8.5.4 carries the fix and
 # keeps the default floor (see constants.php).
@@ -618,6 +660,8 @@ if apache2ctl -t; then
     grep -q '^ServerName localhost$' /etc/apache2/conf-available/servername.conf 2>/dev/null || \
         { echo 'ServerName localhost' >/etc/apache2/conf-available/servername.conf && a2enconf -q servername; }
     systemctl reload apache2 || systemctl restart apache2
+    # PHP-FPM reads php.ini only when it starts or reloads.
+    if declare -F reload_php_fpm >/dev/null; then reload_php_fpm || true; fi
 else
     print warning "apache2 config test failed; NOT reloading. Please fix and reload manually."
 fi
@@ -1137,8 +1181,9 @@ if [ -f "/tmp/ept-vendor.tar.gz.md5" ]; then
     rm /tmp/ept-vendor.tar.gz.md5
 fi
 
-# Reload Apache
+# Reload Apache, and PHP-FPM where it runs: its OPcache holds the old code.
 apache2ctl -k graceful || systemctl reload apache2 || systemctl restart apache2
+if declare -F reload_php_fpm >/dev/null; then reload_php_fpm || true; fi
 
 # Print summary
 print header "Upgrade Summary"

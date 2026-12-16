@@ -5,6 +5,15 @@
 # wget -O ept-setup.sh https://raw.githubusercontent.com/deforay/ept/master/bin/setup.sh
 # sudo chmod u+x ept-setup.sh;
 # sudo ./ept-setup.sh;
+#
+# Options:
+#   --fpm | --mod-php   How Apache runs PHP. A new machine gets PHP-FPM unless
+#                       --mod-php is given. A machine that already runs PHP
+#                       keeps how it runs it, unless --fpm or --mod-php is
+#                       given. Switching a machine that serves other sites
+#                       covers all of them: each one is tested before and
+#                       after, and Apache goes back to mod_php if any of them
+#                       stops working.
 
 # Check if running as root
 if [ "$EUID" -ne 0 ]; then
@@ -285,9 +294,15 @@ eval "$current_trap"
 ept_sql_file=""
 DB_STRATEGY_FLAG=""
 ept_db_name="ept"
+# --fpm, --mod-php, or empty to let new_install_handler_flag decide.
+WEB_HANDLER_FLAG=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --fpm|--mod-php)
+            WEB_HANDLER_FLAG="$1"
+            shift
+            ;;
         --database=*|--db=*)
             ept_sql_file="${1#*=}"
             shift
@@ -367,7 +382,13 @@ download_file "lamp-setup.sh" "https://raw.githubusercontent.com/deforay/utility
 }
 
 chmod u+x ./lamp-setup.sh
-./lamp-setup.sh $PHP_VERSION
+if [ -z "$WEB_HANDLER_FLAG" ] && declare -F new_install_handler_flag >/dev/null; then
+    WEB_HANDLER_FLAG="$(new_install_handler_flag)"
+fi
+lamp_setup_args=("$PHP_VERSION")
+[ -n "$WEB_HANDLER_FLAG" ] && lamp_setup_args+=("$WEB_HANDLER_FLAG")
+log_action "lamp-setup.sh ${lamp_setup_args[*]}"
+./lamp-setup.sh "${lamp_setup_args[@]}"
 rm -f ./lamp-setup.sh
 
 if ! ensure_php_min_version; then
@@ -647,6 +668,9 @@ restart_service apache || {
     log_action "Failed to restart Apache."
     exit 1
 }
+# Under PHP-FPM, PHP reads the php.ini written above only when php-fpm
+# starts or reloads.
+if declare -F reload_php_fpm >/dev/null; then reload_php_fpm || true; fi
 
 # --- Optional SSL setup with Certbot ---
 setup_ssl=false
