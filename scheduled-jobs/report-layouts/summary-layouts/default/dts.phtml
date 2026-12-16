@@ -429,6 +429,7 @@ if ($resultArray['shipment'] != "") {
         $pdf->writeHTML('<br><br><br><span style="font-weight:bold;text-align:center;">' . Pt_Commons_TranslateUtility::safeTranslate('No screening participants there') . '</span>', true, false, true, false, '');
     }
     if (isset($resultArray['shipment']['scheme_type']) && $resultArray['shipment']['scheme_type'] == 'zimbabwe') {
+        $html = '';
         $html .= '<br/><hr>';
         if (!empty($evalRow['report_approver'])) {
             $approveTxt = $evalRow['report_approver'] ?? '';

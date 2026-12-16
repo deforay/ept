@@ -3889,6 +3889,8 @@ class Application_Service_Evaluation
                         'spm.documentation_score',
                         'spm.attributes',
                         'spm.is_excluded',
+                        'totalScore' => new Zend_Db_Expr('SUM(spm.documentation_score+spm.shipment_score)'),
+                        'scored_response' => new Zend_Db_Expr('MAX(spm.final_result IN (1, 2) AND ' . Application_Service_Reports::sqlValidResponse('spm') . ')'),
                     ]
                 )
                     ->join(['p' => 'participant'], 'p.participant_id=spm.participant_id', ['p.unique_identifier', 'p.first_name', 'p.last_name', 'p.status'])
@@ -4260,7 +4262,7 @@ class Application_Service_Evaluation
 
                 $shipmentResult['referenceResult'] = $sqlRes;
 
-                $sQuery = $db->select()->from(['spm' => 'shipment_participant_map'], ['spm.map_id', 'spm.shipment_id', 'spm.shipment_score', 'spm.documentation_score', 'spm.attributes', 'spm.is_excluded'])
+                $sQuery = $db->select()->from(['spm' => 'shipment_participant_map'], ['spm.map_id', 'spm.shipment_id', 'spm.shipment_score', 'spm.documentation_score', 'spm.attributes', 'spm.is_excluded', 'totalScore' => new Zend_Db_Expr('SUM(spm.documentation_score+spm.shipment_score)'), 'scored_response' => new Zend_Db_Expr('MAX(spm.final_result IN (1, 2) AND ' . Application_Service_Reports::sqlValidResponse('spm') . ')')])
                     ->join(['p' => 'participant'], 'p.participant_id=spm.participant_id', ['p.unique_identifier', 'p.first_name', 'p.last_name', 'p.status'])
                     ->joinLeft(['res' => 'r_results'], 'res.result_id=spm.final_result', ['result_name'])
                     ->where('spm.shipment_id = ?', $shipmentId)

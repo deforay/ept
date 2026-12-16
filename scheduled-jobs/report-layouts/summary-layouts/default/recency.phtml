@@ -68,17 +68,16 @@ if ($resultArray['shipment'] != "") {
         $abovePass = sprintf("above $pass");
         $barPoints[$abovePass] = 0;
         foreach ($resultArray['shipment']['summaryResult'] as $result) {
-            $maxScore = 0;
-            $belowScore = 0;
             $partCount = count($result) - 1;
             //$partCount = $participantPerformance['total_responses'];
             //Zend_Debug::dump($result['correctCount']);
             for ($i = 0; $i < $partCount; $i++) {
-                if ($result[$i]['is_excluded'] == 'yes') {
+                // The chart shows the labs that responded and were scored pass or fail, as the table above it does.
+                if ($result[$i]['is_excluded'] == 'yes' || empty($result[$i]['scored_response'])) {
                     continue;
                 }
                 $totalScore = $result[$i]['totalScore'];
-                if ($totalScore > 0 && $totalScore < 60) {
+                if ($totalScore >= 0 && $totalScore < 60) {
                     $barPoints["0 - 59"]++;
                 } elseif ($totalScore > 59 && $totalScore < 70) {
                     $barPoints["60 - 69"]++;
@@ -87,11 +86,6 @@ if ($resultArray['shipment'] != "") {
                 } elseif ($totalScore > $passPercentage) {
                     $barPoints[$abovePass]++;
                 } else {
-                }
-                if (($totalScore) >= $passPercentage) {
-                    $maxScore++;
-                } else {
-                    $belowScore++;
                 }
                 $labCounter++;
             }
@@ -182,9 +176,12 @@ if ($resultArray['shipment'] != "") {
 
 
         $overview .= '<tr>';
-        $overview .= '<td style="text-align:center;font-weight:normal;">' . $partCount . '</td>';
-        $overview .= '<td style="text-align:center;font-weight:normal;">' . $maxScore . ' (' . ($partCount > 0 ? round(($maxScore / $partCount) * 100, 2) . '%' : '-') . ')</td>';
-        $overview .= '<td style="text-align:center;font-weight:normal;">' . $belowScore . ' (' . ($partCount > 0 ? round(($belowScore / $partCount) * 100, 2) . '%' : '-') . ')</td>';
+        // The shared participation counts, as in the DTS summary: responses follow the shared
+        // response rule, and pass and fail follow the evaluation, so a non-responder never
+        // counts as a response.
+        $overview .= '<td style="text-align:center;font-weight:normal;">' . $participantPerformance['total_responses'] . '</td>';
+        $overview .= '<td style="text-align:center;font-weight:normal;">' . $participantPerformance['number_passed'] . ' (' . ($participantPerformance['total_responses'] > 0 ? round(($participantPerformance['number_passed'] / $participantPerformance['total_responses']) * 100, 2) . '%' : '-') . ')</td>';
+        $overview .= '<td style="text-align:center;font-weight:normal;">' . $participantPerformance['number_failed'] . ' (' . ($participantPerformance['total_responses'] > 0 ? round(($participantPerformance['number_failed'] / $participantPerformance['total_responses']) * 100, 2) . '%' : '-') . ')</td>';
 
         $overview .= '</tr>';
 
@@ -317,6 +314,7 @@ if ($resultArray['shipment'] != "") {
     //$pdf->AddPage();
 
     if (isset($resultArray['shipment']['scheme_type']) && $resultArray['shipment']['scheme_type'] == 'zimbabwe') {
+        $html = '';
         $html .= '<br/><hr>';
         if (!empty($evalRow['report_approver'])) {
             $approveTxt = $evalRow['report_approver'] ?? '';
