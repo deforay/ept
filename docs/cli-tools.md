@@ -307,6 +307,9 @@ sudo ept-update -A -i
 
 # Non-interactive — update all, skip system updates and backup prompts
 sudo ept-update -A -s -b
+
+# Move the server to PHP 8.5, then update
+sudo ept-update --php 8.5
 ```
 
 | Flag | Description |
@@ -316,3 +319,5 @@ sudo ept-update -A -s -b
 | `-i` | Interactive instance selection (use with `-A`) |
 | `-s` | Skip Ubuntu system updates |
 | `-b` | Skip backup prompts |
+| `--fpm` | Move the server from mod_php to PHP-FPM before the update. Every site is tested before and after. If one stops working, Apache goes back to mod_php |
+| `--php VERSION` | Move the server to PHP `8.4` or `8.5` before the update. If the sites stop working, the server goes back to the PHP it ran. See [Move a server to PHP 8.5](updating.md#move-a-server-to-php-85) |

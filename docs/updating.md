@@ -82,6 +82,20 @@ sudo ept-update -A -s -b
 
 The full flag list is in the [CLI Tools Reference](cli-tools.md#update-existing-install).
 
+## Move a server to PHP 8.5
+
+PHP 8.4 gets bug fixes until 31 December 2026, then security fixes only, until 31 December 2028. On a server that runs PHP 8.4, the update ends with a line that says so.
+
+```bash
+sudo ept update --php 8.5
+```
+
+The move changes PHP for the whole server, so every site on it moves, including other applications. The update tests the sites after the move:
+
+- If they work, the update prints `The server now runs PHP 8.5.` and carries on.
+- If they stop working, the server goes back to the PHP it ran, and the update carries on there. It prints `The server does not run PHP 8.5` with what the `php` command and Apache run.
+- If a site names its own PHP-FPM socket, the server is not moved, because the update cannot move that site. The update prints a warning and carries on as it does without `--php`.
+
 > **How instances are detected:** `-A` treats a directory under `/var/www` as an ePT installation when it contains both `application/configs/application.ini` and `public/`. Nothing else is touched.
 
 ## Update a Docker installation
@@ -184,7 +198,7 @@ Restore the database whenever the failed update applied migrations. Code alone c
 | Database | `composer post-update` runs migrations, then regenerates the salt file if missing |
 | One-time scripts | `bin/run-once.php` runs any pending scripts |
 | Cron | The per-minute `cron.sh` entry is added to the root crontab if absent |
-| PHP | Switched to 8.4 if the box is on another version. OPcache is enabled |
+| PHP | Kept on 8.4 or 8.5. A server on an older PHP moves to 8.5. `--php 8.5` moves a server on 8.4, see below. OPcache is enabled |
 | MySQL | `mysqld.cnf` is re-tuned for the box's memory, then MySQL restarts |
 | Ubuntu packages | Upgraded unless you pass `-s` |
 
