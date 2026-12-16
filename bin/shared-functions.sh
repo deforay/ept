@@ -1884,8 +1884,8 @@ configure_php_ini() {
         # mode above would keep. php.ini holds no secrets, and PHP's packages
         # install it 644, so make it readable by every account.
         local ini_mode
-        ini_mode="$(stat -c '%a' "$ini_file" 2>/dev/null || echo "")"
-        if [ -n "$ini_mode" ] && [ $((8#$ini_mode & 8#004)) -eq 0 ]; then
+        ini_mode="$(stat -L -c '%a' "$ini_file" 2>/dev/null || echo "")"
+        if [ -n "$ini_mode" ] && [ $((8#$ini_mode & 8#444)) -ne $((8#444)) ]; then
             if chmod a+r "$ini_file"; then
                 print info "Made $ini_file readable by every account (it was ${ini_mode})."
             else
