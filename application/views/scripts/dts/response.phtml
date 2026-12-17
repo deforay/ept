@@ -1879,6 +1879,9 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
     $(function () {
        $("#repeat_check_1").attr("checked","checked");
         showHideRepeatTests($('#repeat_check_1'), '.repeat_1');
+        // A saved Repeat Test-2 or Test-3 comes back ticked; show its fields to match.
+        showHideRepeatTests($('#repeat_check_2'), '.repeat_2');
+        showHideRepeatTests($('#repeat_check_3'), '.repeat_3');
         $("#avilableTestKit").select2({
             placeholder: $(this).attr('title'),
             minimumInputLength: 0,
