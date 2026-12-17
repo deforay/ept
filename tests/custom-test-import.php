@@ -105,10 +105,22 @@ $notExport = [
     'a result field that is not text' => export(['possibleResults' => [['sub_scheme' => ['Test 1']]]]),
     'test kits not a list' => export(['recommendedTestkits' => 'Kit A']),
     'a test kit that is not text' => export(['recommendedTestkits' => [['Kit A']]]),
+    'a setting that is a list' => export(['scheme' => ['scheme_id' => 'mytest', 'scheme_name' => 'My test', 'user_test_config' => ['passingScore' => [90]]]]),
+    'a sort order that is not a number' => export(['possibleResults' => [['sub_scheme' => 'Test 1', 'sort_order' => 'first']]]),
+    'a blank sort order' => export(['possibleResults' => [['sub_scheme' => 'Test 1', 'sort_order' => '']]]),
+    'a test name that is a number with a fraction' => export(['possibleResults' => [['sub_scheme' => 1.5]]]),
+    'a test name that is true' => export(['possibleResults' => [['sub_scheme' => true]]]),
+    'a result group that is false' => export(['possibleResults' => [['scheme_sub_group' => false]]]),
 ];
 foreach ($notExport as $label => $payload) {
     $got = read_error(json($payload));
     check($got === Pt_Commons_CustomTestImport::ERROR_NOT_EXPORT, "$label: refused as not an export, got \"$got\"");
+}
+
+// Sort orders as the export writes them: a number, a number in text, or none.
+foreach (['a number' => 3, 'a number in text' => '3', 'a decimal' => 1.5, 'none' => null] as $label => $order) {
+    $got = read_error(json(export(['possibleResults' => [['sub_scheme' => 'Test 1', 'sort_order' => $order]]])));
+    check($got === 'ok', "a sort order that is $label is read, got \"$got\"");
 }
 
 // A test with no results or settings is still an export.
@@ -131,27 +143,67 @@ $one = export()['tests'][0];
 check(read_error(json(export([], ['tests' => array_fill(0, $maxTests, $one)]))) === 'ok', 'MAX_TESTS tests are read');
 check(read_error(json(export([], ['tests' => array_fill(0, $maxTests + 1, $one)]))) === $tooMany, 'one test over MAX_TESTS is refused');
 
-// The largest file the limits let through decodes well inside the smallest
-// memory_limit: every test at its result limit, each row's fields filled.
+/** Runs tests/lib/render-import-details.php on $content in its own PHP process with $memory. */
+function render(string $content, string $memory = '256M'): string
+{
+    $script = __DIR__ . '/lib/render-import-details.php';
+    $command = escapeshellarg(PHP_BINARY) . ' -d memory_limit=' . $memory . ' ' . escapeshellarg($script) . ' ' . escapeshellarg(file_with($content));
+    return trim((string) shell_exec($command . ' 2>&1'));
+}
+
+// The size is checked before the file is read. A sparse file far over the cap
+// is refused under a memory limit too small to read it.
+$sparse = $dir . DIRECTORY_SEPARATOR . 'sparse.json';
+$handle = fopen($sparse, 'w');
+ftruncate($handle, 512 * 1024 * 1024);
+fclose($handle);
+$probe = 'require ' . var_export(__DIR__ . '/../library/Pt/Commons/CustomTestImport.php', true) . ';'
+    . ' Pt_Commons_CustomTestImport::read(' . var_export($sparse, true) . ', $error); echo $error;';
+$result = trim((string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=64M -r ' . escapeshellarg($probe) . ' 2>&1'));
+check($result === Pt_Commons_CustomTestImport::ERROR_TOO_LARGE, "a 512 MB file is refused under memory_limit 64M without being read: $result");
+unlink($sparse);
+
+// The form the import details page draws, from the largest first test the
+// limits allow: every result row, spread over every test name, with each
+// field filled. It must render under the smallest memory_limit.
 $fullRow = static fn(int $i): array => [
-    'scheme_sub_group' => 'TEST', 'sub_scheme' => 'Test ' . ($i % $maxNames), 'result_type' => 'qualitative',
-    'response' => "Response $i", 'result_code' => "C$i", 'display_context' => 'all', 'sort_order' => $i,
+    'scheme_sub_group' => $i % 2 === 0 ? 'TEST' : 'FINAL', 'sub_scheme' => 'Test ' . ($i % $maxNames),
+    'result_type' => 'qualitative', 'response' => "Response $i", 'result_code' => "C$i",
+    'display_context' => 'all', 'sort_order' => (string) $i,
 ];
-$bigTest = array_merge($one, ['possibleResults' => array_map($fullRow, range(0, $maxResults - 1))]);
+$settings = ['numberOfTests' => 3, 'passingScore' => '90', 'disableOtherTestkit' => 'no', 'reportVersion' => '2',
+    'effectiveDate' => '2026-01-01', 'captureAdditionalDetails' => 'yes', 'additionalDetailLabel' => 'Lot'];
+$bigTest = array_merge($one, [
+    'scheme' => array_merge($one['scheme'], ['user_test_config' => $settings]),
+    'possibleResults' => array_map($fullRow, range(0, $maxResults - 1)),
+]);
+$largestForm = json(export([], ['tests' => [$bigTest]]));
+$result = render($largestForm);
+check(str_starts_with($result, 'rendered '), 'the form for the largest test the limits allow (' . strlen($largestForm) . " bytes) renders under memory_limit 256M: $result");
+
+// The largest file the limits let through, every test at its result limit,
+// is read and drawn under the same limit.
 $tests = [];
 for ($i = 0, $size = 0; $i < $maxTests && $size < $max; $i++) {
     $tests[] = $bigTest;
     $size += strlen(json($bigTest));
 }
 $largest = json(export([], ['tests' => $tests]));
-if (strlen($largest) > $max) {
+while (strlen($largest) > $max) {
     array_pop($tests);
     $largest = json(export([], ['tests' => $tests]));
 }
-$probe = 'require ' . var_export(__DIR__ . '/../library/Pt/Commons/CustomTestImport.php', true) . ';'
-    . ' echo Pt_Commons_CustomTestImport::read(' . var_export(file_with($largest), true) . ') === null ? "refused" : "ok";';
-$result = trim((string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=256M -r ' . escapeshellarg($probe) . ' 2>&1'));
-check($result === 'ok', 'the largest export the limits allow (' . strlen($largest) . " bytes) reads under memory_limit 256M: $result");
+$result = render($largest);
+check(str_starts_with($result, 'rendered '), 'the largest export the limits allow (' . strlen($largest) . " bytes) reads and renders under memory_limit 256M: $result");
+
+// Files that reached the form before and broke it are refused before it.
+foreach ([
+    'a sort order that is not a number' => export(['possibleResults' => [['sub_scheme' => 'A', 'sort_order' => 'first'], ['sub_scheme' => 'A', 'sort_order' => 2]]]),
+    'a setting that is a list' => export(['scheme' => ['scheme_id' => 'mytest', 'scheme_name' => 'My test', 'user_test_config' => ['passingScore' => [90]]]]),
+] as $label => $payload) {
+    $result = render(json($payload));
+    check($result === 'refused: ' . Pt_Commons_CustomTestImport::ERROR_NOT_EXPORT, "$label is refused before the form: $result");
+}
 
 // Both import actions read the upload through the shared check and nothing else.
 $controller = (string) file_get_contents(__DIR__ . '/../application/modules/admin/controllers/CustomTestController.php');

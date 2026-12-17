@@ -3,26 +3,12 @@
 /**
  * Import Custom Test Page
  * -----------------------
- * $this->result is the decoded JSON export (tests[0]) normalised by the controller
- * into the same shape the edit page uses:
+ * $this->result is the first test of an uploaded export, read and checked by
+ * Pt_Commons_CustomTestImport::read() and shaped by its formData(), in the same
+ * shape the edit page uses:
  *
  *   $this->result['schemeResult']   — mirrors scheme_list row
  *   $this->result['possibleResult'] — mirrors r_possibleresult rows
- *
- * Controller should do:
- *   $json = json_decode(file_get_contents($uploadedFile), true);
- *   $test = $json['tests'][0];
- *   $userConfig = $test['scheme']['user_test_config'];   // already array
- *
- *   $this->view->result = [
- *       'schemeResult' => [
- *           'scheme_id'        => $test['scheme']['scheme_id'],
- *           'scheme_name'      => $test['scheme']['scheme_name'],
- *           'status'           => $test['scheme']['status'],
- *           'user_test_config' => json_encode($userConfig),   // keep as JSON string
- *       ],
- *       'possibleResult' => $test['possibleResults'],   // array of rows as-is
- *   ];
  */
 
 // ── Decode user_test_config (same as edit.phtml) ──────────────────────────────

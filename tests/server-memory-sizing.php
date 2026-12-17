@@ -110,26 +110,33 @@ $toVariable = static fn(string $line): string => preg_replace('/^(mysql_settings
 $computed = lines($upgrade, '/^buffer_pool_(mb|size|instances)=.*$/m');
 $sizeLines = lines($upgrade, '/^\s*(mysql_settings)?\["innodb_buffer_pool_size"\]=.*$/m');
 check(substr_count($sizeLines, "\n") === 1, 'upgrade.sh sets the buffer pool size once');
-$size = trim((string) shell_exec('bash -c ' . escapeshellarg(
-    $mysql . "total_mem_mb=16000\n" . $computed . $toVariable($sizeLines) . 'echo "$setting_innodb_buffer_pool_size"'
-)));
-check($size === '7680M', "upgrade.sh writes innodb_buffer_pool_size $size on a 16 GB machine, expected 7680M");
+foreach ([16000 => '7680M', 1963 => '384M'] as $total => $expected) {
+    $size = trim((string) shell_exec('bash -c ' . escapeshellarg(
+        $mysql . "total_mem_mb=$total\n" . $computed . $toVariable($sizeLines) . 'echo "$setting_innodb_buffer_pool_size"'
+    )));
+    check($size === $expected, "upgrade.sh writes innodb_buffer_pool_size $size on a {$total} MB machine, expected $expected");
+}
 
 preg_match_all('/^\s*(mysql_settings)?\["innodb_buffer_pool_instances"\]=.*$/m', $upgrade, $m);
 check(count($m[0]) === 2, 'upgrade.sh sets the buffer pool instances for both MySQL version branches');
+// Two machine sizes with different answers, so a fixed number fails one.
 foreach ($m[0] as $n => $line) {
-    $instances = trim((string) shell_exec('bash -c ' . escapeshellarg(
-        $mysql . "total_mem_mb=16000\n" . $computed . $toVariable(trim($line)) . "\n" . 'echo "$setting_innodb_buffer_pool_instances"'
-    )));
-    check($instances === '4', 'MySQL branch ' . ($n + 1) . " writes innodb_buffer_pool_instances $instances on a 16 GB machine, expected 4");
+    foreach ([16000 => '4', 4800 => '2'] as $total => $expected) {
+        $instances = trim((string) shell_exec('bash -c ' . escapeshellarg(
+            $mysql . "total_mem_mb=$total\n" . $computed . $toVariable(trim($line)) . "\n" . 'echo "$setting_innodb_buffer_pool_instances"'
+        )));
+        check($instances === $expected, 'MySQL branch ' . ($n + 1) . " writes innodb_buffer_pool_instances $instances on a {$total} MB machine, expected $expected");
+    }
 }
 
 $phpLines = lines($shared, '/^\s*(local )?mem_limit_mb=.*$/m') . lines($shared, '/^\s*local desired_memory_limit=.*$/m');
 $phpLines = preg_replace('/^local /m', '', $phpLines);
-$directive = trim((string) shell_exec('bash -c ' . escapeshellarg(
-    $php . "mem_total_mb=8192\n" . $phpLines . 'echo "$desired_memory_limit"'
-)));
-check($directive === 'memory_limit = 1024M', "configure_php_ini writes \"$directive\" on an 8 GB machine, expected memory_limit = 1024M");
+foreach ([8192 => 'memory_limit = 1024M', 1963 => 'memory_limit = 256M'] as $total => $expected) {
+    $directive = trim((string) shell_exec('bash -c ' . escapeshellarg(
+        $php . "mem_total_mb=$total\n" . $phpLines . 'echo "$desired_memory_limit"'
+    )));
+    check($directive === $expected, "configure_php_ini writes \"$directive\" on a {$total} MB machine, expected $expected");
+}
 check(preg_match('/^\s*configure_php_ini "/m', $upgrade) === 1, 'upgrade.sh runs configure_php_ini');
 
 if ($failures > 0) {
