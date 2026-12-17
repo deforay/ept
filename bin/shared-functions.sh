@@ -1652,6 +1652,27 @@ EOF
 
 
 # Configure PHP INI settings for production use
+# php_memory_limit_mb <total RAM in MB>: the memory_limit for this machine, in MB.
+#
+# memory_limit is a ceiling for one request, not a reservation. An ordinary page
+# peaks at a few tens of MB. The evaluation, report and export paths that need
+# more raise their own limit with ini_set. But every PHP worker can reach the
+# ceiling at once, and MySQL holds about half the machine, so a small machine
+# gets a small ceiling. These are the InteLIS tiers. An unreadable RAM size
+# counts as small, because guessing high is the worse mistake.
+php_memory_limit_mb() {
+    local total_mb="${1:-0}"
+    if [ "$total_mb" -ge 16384 ]; then
+        echo 2048
+    elif [ "$total_mb" -ge 8192 ]; then
+        echo 1024
+    elif [ "$total_mb" -ge 4096 ]; then
+        echo 512
+    else
+        echo 256
+    fi
+}
+
 # Usage: configure_php_ini <php_version>
 # Example: configure_php_ini 8.4
 configure_php_ini() {
@@ -1677,18 +1698,11 @@ configure_php_ini() {
         done
     fi
 
-    # Compute memory_limit as a percentage of total RAM (PHP_MEMORY_PCT overrides; default 75%).
-    # Floor 512M (ePT's PDF/Imagick/Chart paths can spike), cap 4096M (beyond that = leak, not need).
-    # mod_php means each Apache child can use up to this ceiling — pair with sane MaxRequestWorkers.
-    local mem_pct="${PHP_MEMORY_PCT:-75}"
     local mem_total_kb mem_total_mb mem_limit_mb
-    mem_total_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 2097152)
-    mem_total_mb=$((mem_total_kb / 1024))
-    mem_limit_mb=$((mem_total_mb * mem_pct / 100))
-    mem_limit_mb=$(( (mem_limit_mb / 64) * 64 ))
-    [ "$mem_limit_mb" -lt 512 ] && mem_limit_mb=512
-    [ "$mem_limit_mb" -gt 4096 ] && mem_limit_mb=4096
-    print info "Detected ${mem_total_mb}MB RAM; setting memory_limit=${mem_limit_mb}M (${mem_pct}% target)"
+    mem_total_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+    mem_total_mb=$((${mem_total_kb:-0} / 1024))
+    mem_limit_mb=$(php_memory_limit_mb "$mem_total_mb")
+    print info "Detected ${mem_total_mb}MB RAM; setting memory_limit=${mem_limit_mb}M"
 
     # Define desired PHP settings
     local desired_error_reporting="error_reporting = E_ALL & ~E_DEPRECATED & ~E_STRICT & ~E_NOTICE & ~E_WARNING"

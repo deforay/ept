@@ -92,7 +92,8 @@
             "@php tests/response-switch-deadline.php",
             "@php tests/login-throttle.php",
             "@php tests/enrollment-deadline.php",
-            "@php tests/account-sign-out.php"
+            "@php tests/account-sign-out.php",
+            "@php tests/server-memory-sizing.php"
         ],
         "qc": [
             "@cs-check",

@@ -378,26 +378,44 @@ total_mem_kb=$(grep MemTotal /proc/meminfo | awk '{print $2}')
 total_mem_mb=$((total_mem_kb / 1024))
 total_mem_gb=$((total_mem_mb / 1024))
 
-# Calculate InnoDB buffer pool size.
-# These are NOT dedicated DB servers — Apache/PHP (and sometimes multiple ePT
-# instances) share the box — so we deliberately avoid innodb_dedicated_server
-# (which grabs ~75% of RAM) and size the pool conservatively ourselves, in MB for
-# accuracy on small boxes.
-buffer_pool_mb=$((total_mem_mb * 50 / 100))
+# InnoDB buffer pool size, in MB, for a machine with this much RAM.
+#
+# These are not dedicated database servers: Apache, PHP and often several ePT
+# instances share the machine. So innodb_dedicated_server (about 75% of RAM) is
+# never used. The pool takes half the RAM and leaves at least 1536 MB, or 35%,
+# to the rest. Leaving 1024 MB gave a 2 GB machine a 943 MB pool, and the
+# kernel then killed mysqld when the instances' cron jobs ran together. These
+# are the InteLIS rules.
+mysql_buffer_pool_mb() {
+    local total_mb="$1" pool reserve max instances
+    pool=$((total_mb * 50 / 100))
+    reserve=$((total_mb * 35 / 100))
+    if [ "$reserve" -lt 1536 ]; then reserve=1536; fi
+    max=$((total_mb - reserve))
+    if [ "$pool" -gt "$max" ]; then pool=$max; fi
+    # MySQL rounds the pool up to a whole number of 128 MB chunks per buffer
+    # pool instance, which would eat into the reserve. Round down first.
+    instances="$(mysql_buffer_pool_instances "$pool")"
+    pool=$((pool / (128 * instances) * 128 * instances))
+    # Never below MySQL's own default of 128 MB.
+    if [ "$pool" -lt 128 ]; then pool=128; fi
+    echo "$pool"
+}
 
-# Always leave headroom for the OS, the web stack, and MySQL's own per-connection
-# and global buffers: keep at least max(1024MB, 35% of RAM) free.
-reserve_mb=$((total_mem_mb * 35 / 100))
-[ "$reserve_mb" -lt 1024 ] && reserve_mb=1024
-max_pool_mb=$((total_mem_mb - reserve_mb))
-[ "$max_pool_mb" -lt 0 ] && max_pool_mb=0
-[ "$buffer_pool_mb" -gt "$max_pool_mb" ] && buffer_pool_mb=$max_pool_mb
+# Buffer pool instances for a pool of this many MB: one per GB at most, as a
+# power of two, and no more than 8, MySQL 8's own default for a pool of 1 GB
+# or more. MySQL uses one instance for a pool under 1 GB whatever is set.
+mysql_buffer_pool_instances() {
+    local pool_mb="$1" instances=1
+    while [ $((instances * 2 * 1024)) -le "$pool_mb" ] && [ "$instances" -lt 8 ]; do
+        instances=$((instances * 2))
+    done
+    echo "$instances"
+}
 
-# Floor so the pool is never uselessly small (also covers tiny/heavily-capped boxes,
-# where this lands on MySQL's 128M default).
-[ "$buffer_pool_mb" -lt 128 ] && buffer_pool_mb=128
-
+buffer_pool_mb="$(mysql_buffer_pool_mb "$total_mem_mb")"
 buffer_pool_size="${buffer_pool_mb}M"
+buffer_pool_instances="$(mysql_buffer_pool_instances "$buffer_pool_mb")"
 
 # Calculate other memory-related settings
 if [ $total_mem_gb -lt 8 ]; then
@@ -532,7 +550,8 @@ fi
 if $is_mariadb || ! version_ge "$mysql_version" "8.0"; then
     mysql_settings["query_cache_type"]="0"
     mysql_settings["query_cache_size"]="0"
-    mysql_settings["innodb_buffer_pool_instances"]="8"
+    # The pool was rounded for this many instances: see mysql_buffer_pool_mb.
+    mysql_settings["innodb_buffer_pool_instances"]="${buffer_pool_instances}"
     mysql_settings["innodb_read_io_threads"]="8"
     mysql_settings["innodb_write_io_threads"]="8"
 else
@@ -545,7 +564,7 @@ else
         sed -i "/^[[:space:]]*innodb_dedicated_server[[:space:]]*=.*/s/^/#/" "$MYSQL_CONFIG_FILE"
         print info "Disabled innodb_dedicated_server (sizing buffer pool explicitly to avoid OOM)"
     fi
-    mysql_settings["innodb_buffer_pool_instances"]="16"
+    mysql_settings["innodb_buffer_pool_instances"]="${buffer_pool_instances}"
     mysql_settings["innodb_read_io_threads"]="16"
     mysql_settings["innodb_write_io_threads"]="16"
     mysql_settings["innodb_adaptive_hash_index"]="1"
