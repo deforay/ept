@@ -230,17 +230,7 @@ class Admin_CustomTestController extends Zend_Controller_Action
                 $this->_helper->viewRenderer->setRender('import');
                 return;
             }
-            $test = $payload['tests'][0];
-
-            $this->view->result = [
-                'schemeResult' => [
-                    'scheme_id'        => $test['scheme']['scheme_id'],
-                    'scheme_name'      => $test['scheme']['scheme_name'],
-                    'status'           => $test['scheme']['status'] ?? null,
-                    'user_test_config' => json_encode($test['scheme']['user_test_config'] ?? null),
-                ],
-                'possibleResult' => $test['possibleResults'] ?? [],
-            ];
+            $this->view->result = Pt_Commons_CustomTestImport::formData($payload);
         }
     }
 

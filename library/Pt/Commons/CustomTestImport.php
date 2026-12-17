@@ -14,6 +14,7 @@
  *
  *   $payload = Pt_Commons_CustomTestImport::read($tmpFile, $error);
  *   if ($payload === null) { ...show the translated $error... }
+ *   $view->result = Pt_Commons_CustomTestImport::formData($payload);
  */
 final class Pt_Commons_CustomTestImport
 {
@@ -97,6 +98,25 @@ final class Pt_Commons_CustomTestImport
         return null;
     }
 
+    /**
+     * The first test of a checked export, in the shape the edit form uses:
+     * schemeResult mirrors a scheme_list row and possibleResult its
+     * r_possibleresult rows.
+     */
+    public static function formData(array $payload): array
+    {
+        $test = $payload['tests'][0];
+        return [
+            'schemeResult' => [
+                'scheme_id'        => $test['scheme']['scheme_id'],
+                'scheme_name'      => $test['scheme']['scheme_name'],
+                'status'           => $test['scheme']['status'] ?? null,
+                'user_test_config' => json_encode($test['scheme']['user_test_config'] ?? null),
+            ],
+            'possibleResult' => $test['possibleResults'] ?? [],
+        ];
+    }
+
     private static function testProblem(mixed $test): ?string
     {
         if (!is_array($test) || !is_array($test['scheme'] ?? null)) {
@@ -116,6 +136,13 @@ final class Pt_Commons_CustomTestImport
         }
         if (!self::isArrayOrNull($scheme['user_test_config'] ?? null) || !self::isArrayOrNull($test['config'] ?? null)) {
             return self::ERROR_NOT_EXPORT;
+        }
+        // The edit form shows each setting in a field, so each is one value.
+        // config is stored as it is and not shown, so only its container is checked.
+        foreach (($scheme['user_test_config'] ?? []) as $setting) {
+            if (!self::isScalarOrNull($setting)) {
+                return self::ERROR_NOT_EXPORT;
+            }
         }
 
         $kits = $test['recommendedTestkits'] ?? [];
@@ -145,6 +172,17 @@ final class Pt_Commons_CustomTestImport
                 if (!self::isScalarOrNull($row[$field] ?? null)) {
                     return self::ERROR_NOT_EXPORT;
                 }
+            }
+            // The edit form groups rows by these two and sorts them by sort_order.
+            foreach (['sub_scheme', 'scheme_sub_group'] as $field) {
+                $value = $row[$field] ?? null;
+                if ($value !== null && !is_string($value) && !is_int($value)) {
+                    return self::ERROR_NOT_EXPORT;
+                }
+            }
+            $order = $row['sort_order'] ?? null;
+            if ($order !== null && !is_int($order) && !is_float($order) && !(is_string($order) && is_numeric($order))) {
+                return self::ERROR_NOT_EXPORT;
             }
             $names[(string) ($row['sub_scheme'] ?? '')] = true;
         }
