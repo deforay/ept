@@ -12,7 +12,7 @@
  *   $this->shipments  [{id, text}], the TB shipments, newest first
  */
 ?>
-<link href="<?php echo $this->baseUrl('css/select2.css'); ?>" rel="stylesheet" />
+<link href="<?php echo $this->assetUrl('css/select2.css'); ?>" rel="stylesheet" />
 <style>
 	.xtpt-intro {
 		max-width: 760px;
@@ -132,7 +132,7 @@
 <div class="xtpt-files-head" id="xtptFilesHead" style="display:none;"><?= $this->htmlTranslate("Workbooks"); ?></div>
 <ul class="xtpt-files" id="xtptFiles"></ul>
 
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/select2.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/select2.min.js'); ?>"></script>
 <script type="text/javascript">
 	$(function () {
 		$('#xtptShipment').select2();

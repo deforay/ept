@@ -611,7 +611,7 @@ if (!$pstatus && in_array('access-reports', $privileges)) {
 }
 ?>
 
-	<link rel="stylesheet" href="<?php echo $this->baseUrl("css/spotlight-search.css"); ?>" type="text/css" media="all">
+	<link rel="stylesheet" href="<?php echo $this->assetUrl("css/spotlight-search.css"); ?>" type="text/css" media="all">
 
 	<div id="spotlightModal" class="spotlight-modal" style="display: none;">
 		<div class="spotlight-backdrop"></div>
@@ -635,7 +635,7 @@ if (!$pstatus && in_array('access-reports', $privileges)) {
 		</div>
 	</div>
 
-	<script type="text/javascript" src="<?php echo $this->baseUrl("js/spotlight-search.js"); ?>"></script>
+	<script type="text/javascript" src="<?php echo $this->assetUrl("js/spotlight-search.js"); ?>"></script>
 	<script type="text/javascript">
 		window.spotlightBaseUrl = <?php echo json_encode($this->baseUrl()); ?>;
 		window.spotlightUserId = <?php echo json_encode($adminSession->admin_id ?? 'default'); ?>;

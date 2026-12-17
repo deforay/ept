@@ -4,7 +4,7 @@ foreach ($this->schemes as $scheme) {
     $modules[] = $scheme['scheme_id'];
 }
 ?>
-<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl('css/bootstrap-select.min.css'); ?>" />
+<link rel="stylesheet" type="text/css" href="<?php echo $this->assetUrl('css/bootstrap-select.min.css'); ?>" />
 <style>
     .ep-wrap { max-width: 1200px; margin: 0 auto; }
     .ep-header { padding: 0 4px 14px; }
@@ -515,10 +515,10 @@ $editData = $editEmail === null ? null : [
 </div>
 
 <!-- include summernote css/js -->
-<script src="<?php echo $this->baseUrl('/assets/dist/js/app.js'); ?>"></script>
-<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl('css/summernote.min.css'); ?>">
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/summernote.min.js'); ?>"></script>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/bootstrap-select.min.js'); ?>"></script>
+<script src="<?php echo $this->assetUrl('assets/dist/js/app.js'); ?>"></script>
+<link rel="stylesheet" type="text/css" href="<?php echo $this->assetUrl('css/summernote.min.css'); ?>">
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/summernote.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/bootstrap-select.min.js'); ?>"></script>
 <script type="text/javascript">
     // The scheduled email being edited, or null when composing a new one
     var EDIT_EMAIL = <?= json_encode($editData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;

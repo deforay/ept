@@ -10,7 +10,7 @@ $hasNetworks = !empty($this->networksTier);
 $hasAffiliations = !empty($this->affiliation);
 $hasMoreFilters = $hasInstitutes || $hasNetworks || $hasAffiliations;
 ?>
-<link href="<?php echo $this->baseUrl('css/select2.css'); ?>" rel="stylesheet" />
+<link href="<?php echo $this->assetUrl('css/select2.css'); ?>" rel="stylesheet" />
 
 <div class="data-list mapper-page">
     <div class="data-list-head">
@@ -130,8 +130,8 @@ $hasMoreFilters = $hasInstitutes || $hasNetworks || $hasAffiliations;
     </div>
 </div>
 
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/select2.min.js'); ?>"></script>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/dual-mapper.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/select2.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/dual-mapper.js'); ?>"></script>
 <script>
     var LIST_ITEMS_URL = "<?php echo $this->url(['module' => 'admin', 'controller' => 'enrollments', 'action' => 'list-items'], 'default', true); ?>";
     var SCHEME_ID = <?= json_encode($schemeId, JSON_HEX_TAG | JSON_HEX_AMP); ?>;

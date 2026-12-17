@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="<?php echo $this->baseUrl("css/toastify.min.css"); ?>" type="text/css" media="all">
+<link rel="stylesheet" href="<?php echo $this->assetUrl("css/toastify.min.css"); ?>" type="text/css" media="all">
 <style>
     .shipments-child-row .modal-dialog { width: auto; margin: 0; transform: none; transition: none; box-shadow: none; }
     .shipments-child-row .modal-header { padding: 4px 8px; border-bottom: 1px solid #e5e5e5; min-height: 0; }
@@ -6,7 +6,7 @@
     .shipments-child-row .modal-body { padding: 6px 0 0; background: transparent; }
     .shipments-child-row .modal-body > .table { margin-bottom: 0; background: transparent; }
 </style>
-<link rel="stylesheet" href="<?php echo $this->baseUrl("css/jquery.dataTables.css"); ?>" type="text/css" media="all">
+<link rel="stylesheet" href="<?php echo $this->assetUrl("css/jquery.dataTables.css"); ?>" type="text/css" media="all">
 <div class="data-list">
     <div class="data-list-head">
         <h2><?= $this->translate->_("PT Survey - Finalized Reports"); ?></h2>
@@ -50,7 +50,7 @@
     </div><!-- /.data-list-body -->
 </div><!-- /.data-list -->
 
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/toastify-js.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/toastify-js.js'); ?>"></script>
 <script src="<?= $this->assetUrl('js/reports.js'); ?>"></script>
 <script type="text/javascript">
     window.REPORTS_I18N = window.REPORTS_I18N || {

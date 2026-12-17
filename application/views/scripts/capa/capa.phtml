@@ -14,10 +14,10 @@ $dtFormat = $genderHelper->getDateFormat();
 		}
 	}
 </style>
-<link rel="stylesheet" href="<?php echo $this->baseUrl('css/daterangepicker.css'); ?>" type="text/css" media="all">
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/moment.min.js'); ?>"></script>
-<link rel="stylesheet" href="<?php echo $this->baseUrl("css/jquery.dataTables.css"); ?>" type="text/css" media="all">
-<link href="<?php echo $this->baseUrl('css/select2.css'); ?>" rel="stylesheet" />
+<link rel="stylesheet" href="<?= $this->assetUrl('css/daterangepicker.css'); ?>" type="text/css" media="all">
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/moment.min.js'); ?>"></script>
+<link rel="stylesheet" href="<?php echo $this->assetUrl("css/jquery.dataTables.css"); ?>" type="text/css" media="all">
+<link href="<?php echo $this->assetUrl('css/select2.css'); ?>" rel="stylesheet" />
 <div class="page-legend">
 	<h3>
 		<?= $this->translate->_("Corrective Actions and Preventive Action for"); ?><?= $this->escape($this->correctiveActions[0]['shipment_code'] ?? ''); ?>
@@ -114,7 +114,7 @@ $dtFormat = $genderHelper->getDateFormat();
 	</table>
 </form>
 <script type="text/javascript" src="<?php echo $this->assetUrl('js/daterangepicker.js'); ?>"></script>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/select2.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/select2.min.js'); ?>"></script>
 <script type="text/javascript">
 	function validateNow() {
 		flag = deforayValidator.init({

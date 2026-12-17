@@ -1,7 +1,7 @@
 <div class="page-legend">
 	<h3><?= $this->translate->_("TB Participants per Country"); ?></h3>
 </div>
-<script src="/assets/plugins/highcharts/highcharts.js"></script>
+<script src="<?php echo $this->assetUrl('assets/plugins/highcharts/highcharts.js'); ?>"></script>
 <?php
 $tbcDataUrl = $this->url(['module' => 'default', 'controller' => 'participant', 'action' => 'tb-participants-per-country-data'], 'default', true);
 $tbcShipmentsUrl = $this->url(['module' => 'default', 'controller' => 'participant', 'action' => 'tb-participants-per-country-shipments'], 'default', true);

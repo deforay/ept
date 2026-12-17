@@ -168,10 +168,10 @@ if ($alertStatus === 'success') {
 		</div>
 		<form>
 </main>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="<?= $this->assetUrl('js/jquery-3.6.0.min.js'); ?>" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/jquery.blockUI.js'); ?>"></script>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/deforayValidation.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/jquery.blockUI.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/deforayValidation.js'); ?>"></script>
 <?php require_once WEB_ROOT . '/js/main.js.php'; ?>
 <?php
 $attemptNs = new Zend_Session_Namespace('loginAttempts');

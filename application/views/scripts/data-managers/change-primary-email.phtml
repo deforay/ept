@@ -20,7 +20,7 @@ if ($displayName === '') {
 $institute = $user['institute'] ?? '';
 $currentEmail = $user['primary_email'] ?? '';
 ?>
-<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl('css/toastify.min.css'); ?>">
+<link rel="stylesheet" type="text/css" href="<?php echo $this->assetUrl('css/toastify.min.css'); ?>">
 <br>
 <h4 class="modal-title">
     <?= $this->translate->_("Change Primary Email"); ?>
@@ -99,7 +99,7 @@ $currentEmail = $user['primary_email'] ?? '';
     </div>
 </div>
 
-<script src="<?php echo $this->baseUrl('js/toastify-js.js'); ?>"></script>
+<script src="<?php echo $this->assetUrl('js/toastify-js.js'); ?>"></script>
 <script type="text/javascript">
     function askConfirmChangeEmail() {
         var newEmail = ($('#newEmail').val() || '').trim();

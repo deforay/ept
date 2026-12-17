@@ -322,7 +322,7 @@ $json = fn ($v) => json_encode($v, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS |
     <input type="hidden" name="layout" id="cdPreviewLayout" />
 </form>
 
-<script src="<?= $this->baseUrl('js/pdfjs/pdf.min.js'); ?>"></script>
+<script src="<?= $this->assetUrl('js/pdfjs/pdf.min.js'); ?>"></script>
 <script type="text/javascript">
 (function () {
     var page = <?= $json($this->pageSize); ?>;
@@ -661,7 +661,7 @@ $json = fn ($v) => json_encode($v, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS |
 
     // Draw the design's first page to fit the column, sharp on high-density
     // screens, and redraw when the window size changes.
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "<?= $this->baseUrl('js/pdfjs/pdf.worker.min.js'); ?>";
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "<?= $this->assetUrl('js/pdfjs/pdf.worker.min.js'); ?>";
     var pdfPage = null;
     function drawPage() {
         if (!pdfPage) {

@@ -53,7 +53,7 @@ if ((isset($this->directParticipantLogin) && !empty($this->directParticipantLogi
     }
 </style>
 
-<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl('css/bootstrap-select.min.css'); ?>" />
+<link rel="stylesheet" type="text/css" href="<?php echo $this->assetUrl('css/bootstrap-select.min.css'); ?>" />
 <div class="well">
     <form name="addParticipantForm" id="addParticipantForm" method="post" action="<?php echo $this->url(array("module" => "admin", "controller" => "participants", "action" => "add"), 'default', true) ?>" class="form-horizontal bs-example" role="form" onsubmit="<?php echo ($directParticipantLogin) ? "validPassword()" : "validateNow()"; ?>;return false;">
         <fieldset>
@@ -309,7 +309,7 @@ if ((isset($this->directParticipantLogin) && !empty($this->directParticipantLogi
         </fieldset>
     </form>
 </div>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/bootstrap-select.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/bootstrap-select.min.js'); ?>"></script>
 <script type="text/javascript">
     var duplicated = false;
 
