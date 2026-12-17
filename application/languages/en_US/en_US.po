@@ -28471,3 +28471,9 @@ msgstr ""
 
 msgid "Missed mandatory fields on the form"
 msgstr ""
+
+msgid "# of Participants Passed"
+msgstr ""
+
+msgid "# of Participants Failed"
+msgstr ""

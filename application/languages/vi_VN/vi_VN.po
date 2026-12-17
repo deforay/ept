@@ -31504,3 +31504,9 @@ msgstr "Vui lòng đổi mật khẩu để tiếp tục."
 
 msgid "Missed mandatory fields on the form"
 msgstr "Chưa điền các trường bắt buộc trong biểu mẫu"
+
+msgid "# of Participants Passed"
+msgstr "Số lượng đơn vị tham gia đạt"
+
+msgid "# of Participants Failed"
+msgstr "Số lượng đơn vị tham gia không đạt"

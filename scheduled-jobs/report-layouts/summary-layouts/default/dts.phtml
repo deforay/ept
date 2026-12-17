@@ -107,11 +107,10 @@ if ($resultArray['shipment'] != "") {
         // set font
         $pdf->SetFont('freesans', '', 12);
 
-        $psoringTxt = ($passPercentage == 100) ? ' = "100"' : '>= "' . $passPercentage . '"';
         $overview = '<table border="1" style="font-size:13px;"><tr>';
         $overview .= '<td style="background-color:#dbe4ee;text-align:center;">' . Pt_Commons_TranslateUtility::safeTranslate('# of Responses') . ' </td>';
-        $overview .= '<td style="background-color:#dbe4ee;text-align:center;">' . Pt_Commons_TranslateUtility::safeTranslate('# of Participants Scoring') . ' ' . $psoringTxt . '</td>';
-        $overview .= '<td style="background-color:#dbe4ee;text-align:center;">' . Pt_Commons_TranslateUtility::safeTranslate('# of Participants Scoring') . ' < "' . $passPercentage . '" </td>';
+        $overview .= '<td style="background-color:#dbe4ee;text-align:center;">' . Pt_Commons_TranslateUtility::safeTranslate('# of Participants Passed') . '</td>';
+        $overview .= '<td style="background-color:#dbe4ee;text-align:center;">' . Pt_Commons_TranslateUtility::safeTranslate('# of Participants Failed') . '</td>';
         $overview .= '</tr>';
 
 
