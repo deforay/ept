@@ -815,6 +815,16 @@ ensure_opcache
 # Ensure Composer is installed
 ensure_composer
 
+# An older Composer than the PHP it runs on prints deprecation notices in every
+# step and can fail newer package flows. Keep it current, but never let a
+# failed self-update stop the upgrade.
+print info "Updating Composer if a newer version is available..."
+if COMPOSER_ALLOW_SUPERUSER=1 composer self-update --stable --clean-backups; then
+    print success "Composer is up to date."
+else
+    print warning "Composer self-update failed. Continuing with the existing Composer version."
+fi
+
 php_version="${desired_php_version}"
 configure_php_ini "${php_version}"
 
