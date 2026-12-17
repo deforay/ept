@@ -408,26 +408,26 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                 <?php } ?>
                 <input type="hidden" id="hdLastDate" name="hdLastDate"
                     value="<?= $this->escape((string) ($this->shipment['response_deadline'])); ?>" />
-                <input type="hidden" id="shipmentId" name="shipmentId" value="<?php echo $this->shipId; ?>" />
+                <input type="hidden" id="shipmentId" name="shipmentId" value="<?= $this->escape((string) ($this->shipId)); ?>" />
                 <input type="hidden" id="participantId" name="participantId"
-                    value="<?php echo $this->participantId; ?>" />
-                <input type="hidden" id="evId" name="evId" value="<?php echo $this->eID; ?>" />
+                    value="<?= $this->escape((string) ($this->participantId)); ?>" />
+                <input type="hidden" id="evId" name="evId" value="<?= $this->escape((string) ($this->eID)); ?>" />
                 <input type="hidden" id="smid" name="smid" value="<?= $this->escape((string) ($this->shipment['map_id'])); ?>" />
-                <input type="hidden" id="comingFrom" name="comingFrom" value="<?php echo $this->comingFrom; ?>" />
+                <input type="hidden" id="comingFrom" name="comingFrom" value="<?= $this->escape((string) ($this->comingFrom)); ?>" />
 
                 <input type="hidden" id="test_kit_other_name_update_1" name="test_kit_other_name_update_1"
-                    value="<?php echo $this->allSamples[0]["test_kit_name_1"]; ?>" />
+                    value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_1"] ?? "")); ?>" />
                 <input type="hidden" id="test_kit_other_name_update_2" name="test_kit_other_name_update_2"
-                    value="<?php echo $this->allSamples[0]["test_kit_name_2"]; ?>" />
+                    value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_2"] ?? "")); ?>" />
                 <input type="hidden" id="test_kit_other_name_update_3" name="test_kit_other_name_update_3"
-                    value="<?php echo $this->allSamples[0]["test_kit_name_3"]; ?>" />
+                    value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_3"] ?? "")); ?>" />
                 <?php if ($allowRepeatTests) { ?>
                     <input type="hidden" id="retest_test_kit_other_name_update_1" name="retest_test_kit_other_name_update_1"
-                        value="<?php echo $this->allSamples[0]["test_kit_name_1"]; ?>" />
+                        value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_1"] ?? "")); ?>" />
                     <input type="hidden" id="retest_test_kit_other_name_update_2" name="retest_test_kit_other_name_update_2"
-                        value="<?php echo $this->allSamples[0]["test_kit_name_2"]; ?>" />
+                        value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_2"] ?? "")); ?>" />
                     <input type="hidden" id="retest_test_kit_other_name_update_3" name="retest_test_kit_other_name_update_3"
-                        value="<?php echo $this->allSamples[0]["test_kit_name_3"]; ?>" />
+                        value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_3"] ?? "")); ?>" />
                 <?php }
                 $deadlinePassed = Pt_Commons_DateUtility::deadlinePassed($this->shipment['response_deadline'] ?? null); ?>
                 <div>
@@ -889,7 +889,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                     </select>
                                     <input type="text" class="form-control result-section-input" maxlength="40"
                                         name="test_kit_other_name_1" id="test_kit_other_name_1"
-                                        value="<?php echo $this->allSamples[0]["test_kit_name_1"]; ?>"
+                                        value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_1"] ?? "")); ?>"
                                         style="display: none;" placeholder="<?= $this->htmlTranslate("Enter Kit Name"); ?>" />
                                 </td>
                                 <td style="width: <?php echo $width; ?>%;" class='testTwo testTwoSpan colwidth'>
@@ -914,7 +914,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                     </select>
                                     <input type="text" class="form-control result-section-input" maxlength="40"
                                         name="test_kit_other_name_2" id="test_kit_other_name_2"
-                                        value="<?php echo $this->allSamples[0]["test_kit_name_2"]; ?>"
+                                        value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_2"] ?? "")); ?>"
                                         style="display: none;" placeholder="<?= $this->htmlTranslate("Enter Kit Name"); ?>" />
                                 </td>
 
@@ -940,7 +940,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                     </select>
                                     <input type="text" class="form-control result-section-input" maxlength="40"
                                         name="test_kit_other_name_3" id="test_kit_other_name_3"
-                                        value="<?php echo $this->allSamples[0]["test_kit_name_3"]; ?>"
+                                        value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_3"] ?? "")); ?>"
                                         style="display: none;" placeholder="<?= $this->htmlTranslate("Enter Kit Name"); ?>" />
                                 </td>
                                 <?php if ($allowRepeatTests) { ?>
@@ -966,7 +966,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                         </select>
                                         <input type="text" class="form-control result-section-input" maxlength="40"
                                             name="repeat_test_kit_other_name_1" id="repeat_test_kit_other_name_1"
-                                            value="<?php echo $this->allSamples[0]["repeat_test_kit_name_1"]; ?>"
+                                            value="<?= $this->escape((string) ($this->allSamples[0]["repeat_test_kit_name_1"] ?? "")); ?>"
                                             style="display: none;" placeholder="<?= $this->htmlTranslate("Enter Kit Name"); ?>" />
                                     </td>
                                     <td style="width: <?php echo $width; ?>%;"
@@ -992,7 +992,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                         </select>
                                         <input type="text" class="form-control result-section-input" maxlength="40"
                                             name="repeat_test_kit_other_name_2" id="repeat_test_kit_other_name_2"
-                                            value="<?php echo $this->allSamples[0]["repeat_test_kit_name_2"]; ?>"
+                                            value="<?= $this->escape((string) ($this->allSamples[0]["repeat_test_kit_name_2"] ?? "")); ?>"
                                             style="display: none;" placeholder="<?= $this->htmlTranslate("Enter Kit Name"); ?>" />
                                     </td>
 
@@ -1019,7 +1019,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                         </select>
                                         <input type="text" class="form-control result-section-input" maxlength="40"
                                             name="repeat_test_kit_other_name_3" id="repeat_test_kit_other_name_3"
-                                            value="<?php echo $this->allSamples[0]["repeat_test_kit_name_3"]; ?>"
+                                            value="<?= $this->escape((string) ($this->allSamples[0]["repeat_test_kit_name_3"] ?? "")); ?>"
                                             style="display: none;" placeholder="<?= $this->htmlTranslate("Enter Kit Name"); ?>" />
                                     </td>
                                 <?php } ?>
@@ -1060,28 +1060,28 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                     <th scope="col" style="width: <?php echo $width; ?>%;" class="colwidth"></th>
                                 <?php } ?>
                                 <td class="testOneSpan"><input type="text" class="form-control result-section-input"
-                                        maxlength="40" name="lot_no_1" id="lot_no_1" value="<?php echo ($lotNo1); ?>"
+                                        maxlength="40" name="lot_no_1" id="lot_no_1" value="<?= $this->escape((string) ($lotNo1)); ?>"
                                         class="" title="<?= $this->htmlTranslate("Please enter Lot No. 1"); ?>" /></td>
                                 <td class='testTwo testTwoSpan'><input type="text"
                                         class="form-control result-section-input" maxlength="40" name="lot_no_2"
-                                        id="lot_no_2" value="<?php echo ($lotNo2); ?>" class=""
+                                        id="lot_no_2" value="<?= $this->escape((string) ($lotNo2)); ?>" class=""
                                         title="<?= $this->htmlTranslate("Please enter Lot No. 2"); ?>" /></td>
                                 <td class='testThree testThreeSpan'><input type="text"
                                         class="form-control result-section-input" maxlength="40" name="lot_no_3"
-                                        id="lot_no_3" value="<?php echo ($lotNo3); ?>" class=""
+                                        id="lot_no_3" value="<?= $this->escape((string) ($lotNo3)); ?>" class=""
                                         title="<?= $this->htmlTranslate("Please enter Lot No. 3"); ?>" /></td>
                                 <?php if ($allowRepeatTests) { ?>
                                     <td class="testOneRepeatSpan"><input type="text"
                                             class="repeat_1 form-control result-section-input" maxlength="40"
-                                            name="repeat_lot_no_1" id="repeat_lot_no_1" value="<?php echo ($rlotNo1); ?>"
+                                            name="repeat_lot_no_1" id="repeat_lot_no_1" value="<?= $this->escape((string) ($rlotNo1)); ?>"
                                             class="" title="<?= $this->htmlTranslate("Please enter Repeat Lot No. 1"); ?>" /></td>
                                     <td class='repeatTestTwo testTwoRepeatSpan testTwo'><input type="text"
                                             class="repeat_2 form-control result-section-input" maxlength="40"
-                                            name="repeat_lot_no_2" id="repeat_lot_no_2" value="<?php echo ($rlotNo2); ?>"
+                                            name="repeat_lot_no_2" id="repeat_lot_no_2" value="<?= $this->escape((string) ($rlotNo2)); ?>"
                                             class="" title="<?= $this->htmlTranslate("Please enter Repeat Lot No. 2"); ?>" /></td>
                                     <td class='repeatTestThree testThreeRepeatSpan testThree'><input type="text"
                                             class="repeat_3 form-control result-section-input" maxlength="40"
-                                            name="repeat_lot_no_3" id="repeat_lot_no_3" value="<?php echo ($rlotNo3); ?>"
+                                            name="repeat_lot_no_3" id="repeat_lot_no_3" value="<?= $this->escape((string) ($rlotNo3)); ?>"
                                             class="" title="<?= $this->htmlTranslate("Please enter Repeat Lot No. 3"); ?>" /></td>
                                 <?php } ?>
                                 <!-- <td class="2-span colwidth" style="width: <?php echo $width; ?>%;" colspan="2"></td> -->

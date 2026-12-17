@@ -152,10 +152,10 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 				<input type="hidden" id="hdLastDate" name="hdLastDate"
 					value="<?= $this->escape((string) ($this->shipment['response_deadline'])); ?>" />
 				<input type="hidden" id="smid" name="smid" value="<?= $this->escape((string) ($this->shipment['map_id'])); ?>" />
-				<input type="hidden" id="shipmentId" name="shipmentId" value="<?php echo $this->shipId; ?>" />
+				<input type="hidden" id="shipmentId" name="shipmentId" value="<?= $this->escape((string) ($this->shipId)); ?>" />
 				<input type="hidden" id="participantId" name="participantId"
-					value="<?php echo $this->participantId; ?>" />
-				<input type="hidden" id="evId" name="evId" value="<?php echo $this->eID; ?>" />
+					value="<?= $this->escape((string) ($this->participantId)); ?>" />
+				<input type="hidden" id="evId" name="evId" value="<?= $this->escape((string) ($this->eID)); ?>" />
 				<input type="hidden" id="isDraft" name="isDraft" value="no" />
 				<div id="view-content">
 					<?php
@@ -410,8 +410,8 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 								foreach ($this->instruments as $row) { ?>
 									<tr>
 										<td><input type="hidden" name="instrumentId[]"
-												value="<?php echo $row['instrument_id']; ?>" /><input type="text"
-												value="<?php echo $row['instrument_serial']; ?>" name="serialNo[]"
+												value="<?= $this->escape((string) ($row['instrument_id'])); ?>" /><input type="text"
+												value="<?= $this->escape((string) ($row['instrument_serial'] ?? '')); ?>" name="serialNo[]"
 												id="serialNo1" class="form-control" placeholder="<?= $this->htmlTranslate("Enter serial number"); ?>"
 												title="<?= $this->htmlTranslate("Please enter the serial number"); ?>"
 												/></td>
@@ -866,7 +866,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 		_reqF = '<?= isset($isLoggedInAsAdmin) && $isLoggedInAsAdmin == true ? 'admin' : 'participant'; ?>';
 		if (_short != "") {
 			$.blockUI();
-			$.get("/tb/assay-formats?assayId=" + _assayId + "&type=" + _short + "&sid=<?php echo $this->shipId; ?>&pid=<?php echo $this->participantId; ?>&eid=<?php echo $this->eID; ?>&assayType=" + _type + "&assayDrug=" + _drug + "&requestFrom=" + _reqF, {
+			$.get("/tb/assay-formats?assayId=" + _assayId + "&type=" + _short + "&sid=<?= rawurlencode((string) $this->shipId); ?>&pid=<?= rawurlencode((string) $this->participantId); ?>&eid=<?= rawurlencode((string) $this->eID); ?>&assayType=" + _type + "&assayDrug=" + _drug + "&requestFrom=" + _reqF, {
 					format: "html"
 				},
 				function(data) {

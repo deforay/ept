@@ -132,13 +132,13 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 				<?php } ?>
 				<input type="hidden" id="hdLastDate" name="hdLastDate"
 					value="<?= $this->escape((string) ($this->shipment['response_deadline'])); ?>" />
-				<input type="hidden" id="shipmentId" name="shipmentId" value="<?php echo $this->shipId; ?>" />
+				<input type="hidden" id="shipmentId" name="shipmentId" value="<?= $this->escape((string) ($this->shipId)); ?>" />
 
 
 				<input type="hidden" id="participantId" name="participantId"
-					value="<?php echo $this->participantId; ?>" />
+					value="<?= $this->escape((string) ($this->participantId)); ?>" />
 				<input type="hidden" id="smid" name="smid" value="<?= $this->escape((string) ($this->shipment['map_id'])); ?>" />
-				<input type="hidden" id="evId" name="evId" value="<?php echo $this->eID; ?>" />
+				<input type="hidden" id="evId" name="evId" value="<?= $this->escape((string) ($this->eID)); ?>" />
 				<input type="hidden" id="schemeCode" name="schemeCode"
 					value="<?= $this->escape((string) ($this->shipment['shipment_code'])); ?>" />
 				<input type="hidden" id="participantName" name="participantName"
@@ -365,11 +365,11 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 						<tr>
 							<td><label for="extractionAssayLotNo"><?= $this->translate->_("Extraction Assay Lot No."); ?> <span class='mandatory ptTestPerformed'>*</span></label></td>
 							<td>
-								<input type="text" id="extractionAssayLotNo" name="extractionAssayLotNo" style="" maxlength="11" value="<?php echo (isset($this->shipment['attributes']['extraction_assay_lot_no']) && $this->shipment['attributes']['extraction_assay_lot_no'] != "") ? $this->shipment['attributes']['extraction_assay_lot_no'] : ''; ?>" class="isRequired form-control" />
+								<input type="text" id="extractionAssayLotNo" name="extractionAssayLotNo" style="" maxlength="11" value="<?= $this->escape((string) ($this->shipment['attributes']['extraction_assay_lot_no'] ?? '')); ?>" class="isRequired form-control" />
 							</td>
 							<td><label for="detectionAssayLotNo"><?= $this->translate->_("Detection Assay Lot No."); ?> <span class='mandatory ptTestPerformed'>*</span></label></td>
 							<td>
-								<input type="text" id="detectionAssayLotNo" name="detectionAssayLotNo" style="" maxlength="11" value="<?php echo (isset($this->shipment['attributes']['detection_assay_lot_no']) && $this->shipment['attributes']['detection_assay_lot_no'] != "") ? $this->shipment['attributes']['detection_assay_lot_no'] : ''; ?>" class="isRequired form-control" />
+								<input type="text" id="detectionAssayLotNo" name="detectionAssayLotNo" style="" maxlength="11" value="<?= $this->escape((string) ($this->shipment['attributes']['detection_assay_lot_no'] ?? '')); ?>" class="isRequired form-control" />
 							</td>
 						</tr>
 						<tr>

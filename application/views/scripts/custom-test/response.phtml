@@ -203,11 +203,11 @@ if ($inConfirmStep) {
 				<input type="hidden" id="hdLastDate" name="hdLastDate"
 					value="<?= $this->escape((string) ($this->shipment['response_deadline'])); ?>" />
 				<input type="hidden" id="smid" name="smid" value="<?= $this->escape((string) ($this->shipment['map_id'])); ?>" />
-				<input type="hidden" id="shipmentId" name="shipmentId" value="<?php echo $this->shipId; ?>" />
+				<input type="hidden" id="shipmentId" name="shipmentId" value="<?= $this->escape((string) ($this->shipId)); ?>" />
 				<input type="hidden" id="participantId" name="participantId"
-					value="<?php echo $this->participantId; ?>" />
-				<input type="hidden" id="evId" name="evId" value="<?php echo $this->eID; ?>" />
-				<input type="hidden" id="comingFrom" name="comingFrom" value="<?php echo $this->comingFrom; ?>" />
+					value="<?= $this->escape((string) ($this->participantId)); ?>" />
+				<input type="hidden" id="evId" name="evId" value="<?= $this->escape((string) ($this->eID)); ?>" />
+				<input type="hidden" id="comingFrom" name="comingFrom" value="<?= $this->escape((string) ($this->comingFrom)); ?>" />
 				<input type="hidden" id="customTestName" name="customTestName"
 					value="<?= $this->escape((string) ($this->shipment['scheme_type'])); ?>" />
 				<?php $deadlinePassed = Pt_Commons_DateUtility::deadlinePassed($this->shipment['response_deadline'] ?? null); ?>
@@ -500,7 +500,7 @@ if ($inConfirmStep) {
 												<?php echo $disabledAInvalid; ?> min="0.00" max="7.00" step="0.01" maxlength="4"
 												name="reportedResult[]" id="reportedResult<?php echo $count; ?>"
 												class="<?php echo ($sample['mandatory'] == 1 && empty($disabledAInvalid) && $disabledAInvalid == '') ? "isRequired" : ""; ?>  form-control checkVlVal"
-												value="<?php echo $sample['reported_result']; ?>"
+												value="<?= $this->escape((string) ($sample['reported_result'] ?? '')); ?>"
 												placeholder="<?= $this->htmlTranslate("Enter the result"); ?>"
 												title="<?= $this->translate->_("Please enter the result for"); ?> <?php echo $this->escape($sample['sample_label']); ?>" />
 										</td>
@@ -518,8 +518,8 @@ if ($inConfirmStep) {
 										<td>
 											<input type="text" name="errorCode[]" id="errorCode<?php echo $count; ?>"
 												class="form-control" placeholder="<?= $this->htmlTranslate("Error code"); ?>"
-												title="<?= $this->translate->_("Please enter the error code"); ?>"
-												value="<?= $sample['error_code'] ?? ''; ?>">
+												title="<?= $this->htmlTranslate("Please enter the error code"); ?>"
+												value="<?= $this->escape((string) ($sample['error_code'] ?? '')); ?>">
 										</td>
 										<td>
 											<input type="text" class="form-control"
