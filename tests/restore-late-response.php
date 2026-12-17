@@ -217,8 +217,9 @@ foreach (glob(__DIR__ . '/../scheduled-jobs/report-layouts/participant-layouts/*
 }
 
 // The response status filter on the shipment listings. Each selected status adds
-// the rows it labels. A late submission that waits for a decision shows under
-// pending approval only, and Not Tested combines with the other choices.
+// the rows it labels. A late submission no admin allowed, rejected by an older
+// version or not, shows under Late Submission only. 'late_rejected' is an older
+// name for that choice. Not Tested combines with the other choices.
 $pdo->exec('CREATE TABLE lf (map_id INTEGER, response_status TEXT, late_submit_status INTEGER, is_pt_test_not_performed TEXT)');
 $filterRows = [1 => ['responded', 0, 'no'], 2 => ['responded', 1, 'no'], 3 => ['late', 1, 'no'], 4 => ['late', 0, 'no'],
     5 => ['late_submitted', 1, 'no'], 6 => ['late_rejected', 1, 'no'], 7 => ['nottested', 0, 'yes'], 8 => ['responded', 2, 'no']];
@@ -228,14 +229,33 @@ foreach ($filterRows as $mapId => [$status, $flag, $notTested]) {
 $applyFilters = new ReflectionMethod('Application_Service_Evaluation', 'applyShipmentListFilters');
 $evaluation = (new ReflectionClass('Application_Service_Evaluation'))->newInstanceWithoutConstructor();
 $filterCases = [
-    'responded' => [1, 8], 'late' => [4], 'late_submitted' => [2, 3, 5], 'late_rejected' => [6], 'nottested' => [7],
-    'nottested,late_submitted' => [2, 3, 5, 7], 'nottested,late_rejected,responded' => [1, 6, 7, 8], '' => [1, 2, 3, 4, 5, 6, 7, 8],
+    'responded' => [1, 8], 'late' => [4], 'late_submitted' => [2, 3, 5, 6], 'late_rejected' => [2, 3, 5, 6], 'nottested' => [7],
+    'nottested,late_submitted' => [2, 3, 5, 6, 7], 'nottested,late_rejected,responded' => [1, 2, 3, 5, 6, 7, 8], '' => [1, 2, 3, 4, 5, 6, 7, 8],
 ];
 foreach ($filterCases as $filter => $expected) {
     $select = $db->select()->from(['sp' => 'lf'], ['map_id'])->order('map_id');
     $applyFilters->invoke($evaluation, $select, ['filterResponseStatus' => $filter]);
     $found = array_map('intval', $db->fetchCol($select));
     check($found === $expected, "the status filter '$filter' lists " . implode(', ', $expected) . ' (got ' . implode(', ', $found) . ')');
+}
+
+// The Final Result filter and the row agree: a late submission no admin allowed
+// keeps an earlier Pass or Fail, and both show it as not evaluated.
+$pdo->exec('ALTER TABLE lf ADD COLUMN final_result INTEGER');
+foreach ([1 => 1, 2 => 1, 3 => 2, 4 => 2, 5 => 3, 6 => 2, 7 => null, 8 => 1] as $mapId => $result) {
+    $db->update('lf', ['final_result' => $result], ['map_id = ?' => $mapId]);
+}
+$resultCases = ['1' => [1, 8], '2' => [4], '3' => [5], 'notevaluated' => [2, 3, 6, 7], '1,notevaluated' => [1, 2, 3, 6, 7, 8]];
+foreach ($resultCases as $filter => $expected) {
+    $select = $db->select()->from(['sp' => 'lf'], ['map_id'])->order('map_id');
+    $applyFilters->invoke($evaluation, $select, ['filterResult' => $filter]);
+    $found = array_map('intval', $db->fetchCol($select));
+    check($found === $expected, "the result filter '$filter' lists " . implode(', ', $expected) . ' (got ' . implode(', ', $found) . ')');
+}
+foreach ($db->fetchAll('SELECT * FROM lf ORDER BY map_id') as $row) {
+    $masked = Application_Service_Evaluation::withoutUnapprovedLateResult($row + ['result_name' => 'Pass']);
+    $shown = $masked['final_result'] === null ? 'notevaluated' : (string) $masked['final_result'];
+    check(in_array((int) $row['map_id'], $resultCases[$shown] ?? [], true), "row {$row['map_id']} shows the result its filter lists it under");
 }
 
 // Evaluation saves a late status only while the row still holds what it read. An

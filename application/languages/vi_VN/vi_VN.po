@@ -31190,3 +31190,24 @@ msgstr "Vòng ngoại kiểm này đã bị hủy nên không thể quyết đ�
 
 msgid "Not Yet Scored"
 msgstr "Chưa chấm điểm"
+
+msgid "Late Submission"
+msgstr "Nộp trễ hạn"
+
+msgid "Allow Late Submission"
+msgstr "Chấp nhận nộp trễ hạn"
+
+msgid "late, allowed"
+msgstr "trễ hạn, đã chấp nhận"
+
+msgid "Allow this late submission? It will be scored with the on-time responses."
+msgstr "Chấp nhận bài nộp trễ hạn này? Bài nộp sẽ được chấm điểm cùng các kết quả nộp đúng hạn."
+
+msgid "This late submission is allowed. Re-evaluate this shipment now to update participant scores?"
+msgstr "Bài nộp trễ hạn này đã được chấp nhận. Đánh giá lại đợt gửi mẫu này ngay để cập nhật điểm của người tham gia?"
+
+msgid "Late submission allowed. It is scored at the next evaluation."
+msgstr "Đã chấp nhận bài nộp trễ hạn. Bài nộp được chấm điểm ở lần đánh giá tiếp theo."
+
+msgid "Minutes after a shipment deadline during which a participant who opened the response form before the deadline may still submit. The submission is saved as late, and it is not scored unless an admin allows it. 0 disables it."
+msgstr "Số phút sau hạn chót của đợt gửi mẫu mà người tham gia đã mở biểu mẫu trả lời trước hạn chót vẫn có thể nộp. Bài nộp được lưu là nộp trễ hạn và chỉ được chấm điểm khi quản trị viên chấp nhận. 0 để tắt."

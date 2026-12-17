@@ -1751,8 +1751,8 @@ class Application_Service_Participants
         $statuses = [
             'responded'      => $e(self::translate('Responded')),
             'late'           => $e(self::translate('Responded late')),
-            'late_submitted' => $e(self::translate('Submitted late, awaiting approval')),
-            'late_rejected'  => $e(self::translate('Late, not accepted')),
+            'late_submitted' => $e(self::translate('Submitted late')),
+            'late_rejected'  => $e(self::translate('Submitted late')),
             'nottested'      => $e(self::translate('Could not test')),
             'draft'          => $e(self::translate('Draft, not submitted')),
         ];

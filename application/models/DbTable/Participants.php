@@ -2811,7 +2811,8 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
             's.shipment_date',
             'RESPONSE',
             'sp.shipment_test_report_date',
-            'sp.final_result',
+            // Sorted as shown: a late submission no admin allowed has no outcome.
+            new Zend_Db_Expr('CASE WHEN sp.final_result IN (1, 2) AND ' . Application_Service_Evaluation::sqlUnapprovedLateSubmission('sp') . ' THEN NULL ELSE sp.final_result END'),
         ];
         $searchColumns = [$name, 'p.unique_identifier', 'p.institute_name', 'c.iso_name', 'p.state', 'p.district', 's.shipment_code'];
 
@@ -2827,7 +2828,8 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
             ])
             ->join(['sp' => 'shipment_participant_map'], 'p.participant_id=sp.participant_id', [
                 'shipment_test_report_date',
-                'final_result',
+                // A late submission no admin allowed has no outcome of its own.
+                'final_result' => new Zend_Db_Expr('CASE WHEN sp.final_result IN (1, 2) AND ' . Application_Service_Evaluation::sqlUnapprovedLateSubmission('sp') . ' THEN NULL ELSE sp.final_result END'),
                 'is_excluded',
                 'RESPONSE' => new Zend_Db_Expr($responseExpr),
             ])
