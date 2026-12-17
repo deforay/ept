@@ -393,7 +393,7 @@ if ($inConfirmStep) {
 									onchange="testKitChanged(this.value);">
 									<option value=""> ---<?= $this->translate->_("Select Kit"); ?>---</option>
 									<?php foreach ($this->allTestKits as $key => $testkit) { ?>
-										<option value="<?php echo $testkit['TESTKITNAMEID'] ?>" <?php echo ($savedKit !== '' && strtolower($savedKit) == strtolower($testkit['TESTKITNAMEID'])) ? 'selected="selected"' : ""; ?>><?php echo $testkit['TESTKITNAME'] ?></option>
+										<option value="<?= $this->escape((string) $testkit['TESTKITNAMEID']); ?>" <?php echo ($savedKit !== '' && strtolower($savedKit) == strtolower($testkit['TESTKITNAMEID'])) ? 'selected="selected"' : ""; ?>><?= $this->escape((string) $testkit['TESTKITNAME']); ?></option>
 									<?php }
 									if ($otherKitAllowed) { ?>
 										<option value="other" <?= $savedOtherKitName !== '' ? 'selected="selected"' : ''; ?>><?= $this->translate->_("Other"); ?></option>

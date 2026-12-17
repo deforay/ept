@@ -876,11 +876,11 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                         <?php
                                         foreach ($this->allTestKits as $key => $testkit) {
                                             if ($testkit['testkit_1'] == '1') { ?>
-                                                <option value="<?php echo $testkit['TESTKITNAMEID'] ?>"
+                                                <option value="<?= $this->escape((string) $testkit['TESTKITNAMEID']); ?>"
                                                     data-info="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info'] ?? 0; ?>"
                                                     data-info-label="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_label'] ?? 0; ?>"
                                                     data-info-mandatory="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_mandatory'] ?? 0; ?>"
-                                                    <?php echo (isset($this->allSamples[0]["test_kit_name_1"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["test_kit_name_1"]) ? 'selected' : ''; ?>><?php echo $testkit['TESTKITNAME'] ?></option>
+                                                    <?php echo (isset($this->allSamples[0]["test_kit_name_1"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["test_kit_name_1"]) ? 'selected' : ''; ?>><?= $this->escape((string) $testkit['TESTKITNAME']); ?></option>
                                             <?php }
                                         }
                                         if ((!isset($disableOtherTestkit) || empty($disableOtherTestkit)) || $disableOtherTestkit != 'yes') { ?>
@@ -901,11 +901,11 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                         <?php
                                         foreach ($this->allTestKits as $key => $testkit) {
                                             if ($testkit['testkit_2'] == '1') { ?>
-                                                <option value="<?php echo $testkit['TESTKITNAMEID'] ?>"
+                                                <option value="<?= $this->escape((string) $testkit['TESTKITNAMEID']); ?>"
                                                     data-info="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info'] ?? 0; ?>"
                                                     data-info-label="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_label'] ?? 0; ?>"
                                                     data-info-mandatory="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_mandatory'] ?? 0; ?>"
-                                                    <?php echo (isset($this->allSamples[0]["test_kit_name_2"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["test_kit_name_2"]) ? 'selected' : ''; ?>><?php echo $testkit['TESTKITNAME'] ?></option>
+                                                    <?php echo (isset($this->allSamples[0]["test_kit_name_2"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["test_kit_name_2"]) ? 'selected' : ''; ?>><?= $this->escape((string) $testkit['TESTKITNAME']); ?></option>
                                             <?php }
                                         }
                                         if ((!isset($disableOtherTestkit) || empty($disableOtherTestkit)) || $disableOtherTestkit != 'yes') { ?>
@@ -927,11 +927,11 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                         <?php
                                         foreach ($this->allTestKits as $key => $testkit) {
                                             if ($testkit['testkit_3'] == '1') { ?>
-                                                <option value="<?php echo $testkit['TESTKITNAMEID'] ?>"
+                                                <option value="<?= $this->escape((string) $testkit['TESTKITNAMEID']); ?>"
                                                     data-info="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info'] ?? 0; ?>"
                                                     data-info-label="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_label'] ?? 0; ?>"
                                                     data-info-mandatory="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_mandatory'] ?? 0; ?>"
-                                                    <?php echo (isset($this->allSamples[0]["test_kit_name_3"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["test_kit_name_3"]) ? 'selected' : ''; ?>><?php echo $testkit['TESTKITNAME'] ?></option>
+                                                    <?php echo (isset($this->allSamples[0]["test_kit_name_3"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["test_kit_name_3"]) ? 'selected' : ''; ?>><?= $this->escape((string) $testkit['TESTKITNAME']); ?></option>
                                             <?php }
                                         }
                                         if ((!isset($disableOtherTestkit) || empty($disableOtherTestkit)) || $disableOtherTestkit != 'yes') { ?>
@@ -953,11 +953,11 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                             <?php
                                             foreach ($this->allTestKits as $key => $testkit) {
                                                 if ($testkit['testkit_1'] == '1') { ?>
-                                                    <option value="<?php echo $testkit['TESTKITNAMEID'] ?>"
+                                                    <option value="<?= $this->escape((string) $testkit['TESTKITNAMEID']); ?>"
                                                         data-info="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info'] ?? 0; ?>"
                                                         data-info-label="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_label'] ?? 0; ?>"
                                                         data-info-mandatory="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_mandatory'] ?? 0; ?>"
-                                                        <?php echo (isset($this->allSamples[0]["repeat_test_kit_name_1"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["repeat_test_kit_name_1"]) ? 'selected' : ''; ?>><?php echo $testkit['TESTKITNAME'] ?></option>
+                                                        <?php echo (isset($this->allSamples[0]["repeat_test_kit_name_1"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["repeat_test_kit_name_1"]) ? 'selected' : ''; ?>><?= $this->escape((string) $testkit['TESTKITNAME']); ?></option>
                                                 <?php }
                                             }
                                             if ((!isset($disableOtherTestkit) || empty($disableOtherTestkit)) || $disableOtherTestkit != 'yes') { ?>
@@ -979,11 +979,11 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                             <?php
                                             foreach ($this->allTestKits as $key => $testkit) {
                                                 if ($testkit['testkit_2'] == '1') { ?>
-                                                    <option value="<?php echo $testkit['TESTKITNAMEID'] ?>"
+                                                    <option value="<?= $this->escape((string) $testkit['TESTKITNAMEID']); ?>"
                                                         data-info="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info'] ?? 0; ?>"
                                                         data-info-label="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_label'] ?? 0; ?>"
                                                         data-info-mandatory="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_mandatory'] ?? 0; ?>"
-                                                        <?php echo (isset($this->allSamples[0]["repeat_test_kit_name_2"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["repeat_test_kit_name_2"]) ? 'selected' : ''; ?>><?php echo $testkit['TESTKITNAME'] ?></option>
+                                                        <?php echo (isset($this->allSamples[0]["repeat_test_kit_name_2"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["repeat_test_kit_name_2"]) ? 'selected' : ''; ?>><?= $this->escape((string) $testkit['TESTKITNAME']); ?></option>
                                                 <?php }
                                             }
                                             if ((!isset($disableOtherTestkit) || empty($disableOtherTestkit)) || $disableOtherTestkit != 'yes') { ?>
@@ -1006,11 +1006,11 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                             <?php
                                             foreach ($this->allTestKits as $key => $testkit) {
                                                 if ($testkit['testkit_3'] == '1') { ?>
-                                                    <option value="<?php echo $testkit['TESTKITNAMEID'] ?>"
+                                                    <option value="<?= $this->escape((string) $testkit['TESTKITNAMEID']); ?>"
                                                         data-info="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info'] ?? 0; ?>"
                                                         data-info-label="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_label'] ?? 0; ?>"
                                                         data-info-mandatory="<?php echo $kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_mandatory'] ?? 0; ?>"
-                                                        <?php echo (isset($this->allSamples[0]["repeat_test_kit_name_3"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["repeat_test_kit_name_3"]) ? 'selected' : ''; ?>><?php echo $testkit['TESTKITNAME'] ?></option>
+                                                        <?php echo (isset($this->allSamples[0]["repeat_test_kit_name_3"]) && $testkit['TESTKITNAMEID'] == $this->allSamples[0]["repeat_test_kit_name_3"]) ? 'selected' : ''; ?>><?= $this->escape((string) $testkit['TESTKITNAME']); ?></option>
                                                 <?php }
                                             }
                                             if ((!isset($disableOtherTestkit) || empty($disableOtherTestkit)) || $disableOtherTestkit != 'yes') { ?>
@@ -1782,7 +1782,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                     <select id="avilableTestKit" name="avilableTestKit[]" class="form-control"
                                         title="<?= $this->htmlTranslate("Please select available test kits"); ?>" multiple>
                                         <?php foreach ($this->allTestKits as $key => $testkit) { ?>
-                                            <option value="<?php echo $testkit['TESTKITNAMEID']; ?>" <?php echo (isset($this->testkitList) && !empty($this->testkitList) && in_array($testkit['TESTKITNAMEID'], $this->testkitList)) ? "selected='selected'" : ""; ?>><?php echo $testkit['TESTKITNAME']; ?></option>
+                                            <option value="<?= $this->escape((string) $testkit['TESTKITNAMEID']); ?>" <?php echo (isset($this->testkitList) && !empty($this->testkitList) && in_array($testkit['TESTKITNAMEID'], $this->testkitList)) ? "selected='selected'" : ""; ?>><?= $this->escape((string) $testkit['TESTKITNAME']); ?></option>
                                         <?php } ?>
                                     </select>
                                 </td>
