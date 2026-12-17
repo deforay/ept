@@ -1030,17 +1030,70 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
             ];
         }
 
-        $result = $this->fetchRow(
+        // The same sign-in lock as the web sign-in, on the same attempt rows, so the
+        // API is no way around it.
+        // One login ID, checked and used as a string. Any other JSON value is refused.
+        if (!is_string($params['userId'] ?? null) || !is_string($params['key'] ?? null)) {
+            return [
+                'status' => 'fail',
+                'message' => 'Please enter valid login credentials',
+            ];
+        }
+        $loginId = trim($params['userId']);
+        $throttle = new Application_Service_LoginThrottle();
+        if (!$throttle->hold($loginId)) {
+            return [
+                'status' => 'fail',
+                'message' => 'Something went wrong please try again later',
+            ];
+        }
+        $account = $this->fetchDataManagerByEmail($loginId);
+        $lock = $throttle->lockState($loginId);
+        if (
+            ($account && ($account['login_ban'] ?? '') === 'yes')
+            || $lock['state'] === 'temporary'
+            || ($lock['state'] === 'permanent' && !$account)
+        ) {
+            $throttle->release();
+            return [
+                'status' => 'fail',
+                'message' => 'Your account is locked. Please try again later or contact the PT Administrator for support.',
+            ];
+        }
+        $attemptId = $throttle->recordAttempt($loginId);
+        if ($attemptId === null && $throttle->enabled()) {
+            $throttle->release();
+            return [
+                'status' => 'fail',
+                'message' => 'Something went wrong please try again later',
+            ];
+        }
+
+        // A pending email change counts only when no account has this address as
+        // its primary email: the primary account comes first.
+        $result = $account ? null : $this->fetchRow(
             $this->select()
                 ->where('new_email != primary_email')
-                ->where('new_email = ?', $params['userId'])
+                ->where('new_email = ?', $loginId)
         );
 
+        // A banned account is refused before its password is checked, so the answer
+        // does not tell whether the password was right.
+        if ($result && ($result['login_ban'] ?? '') === 'yes') {
+            $throttle->release();
+            return [
+                'status' => 'fail',
+                'message' => 'Your account is locked. Please try again later or contact the PT Administrator for support.',
+            ];
+        }
         $passwordVerify = true;
         if (isset($result) && !empty($result)) {
             $passwordVerify = password_verify((string) $params['key'], (string) $result['password']);
         }
         if ($result && $passwordVerify) {
+            // The password matched, but the sign-in waits for the email change.
+            $throttle->markAttempt($attemptId, 'unverified', $result['dm_id']);
+            $throttle->release();
             $resultData['resendMail'] = '/api/participant/resend?id=' . base64_encode($result['new_email'] . '##' . $result['primary_email']);
             $payload = [
                 'status' => 'fail',
@@ -1051,12 +1104,16 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
             return $payload;
         }
         /* Check the login credential */
-        $result = $this->fetchDataManagerByEmail($params['userId']);
+        $result = $this->fetchDataManagerByEmail($loginId);
         $passwordVerify = true;
         if (isset($result) && !empty($result)) {
             $passwordVerify = password_verify((string) $params['key'], (string) $result['password']);
         }
         if (!$result || !$passwordVerify) {
+            if ($throttle->enabled() && $throttle->lockState($loginId)['state'] === 'permanent' && $account) {
+                $this->setLoginAtempBan($account['primary_email']);
+            }
+            $throttle->release();
             $payload = [
                 'status' => 'fail',
                 'message' => 'Please enter valid login credentials',
@@ -1066,6 +1123,8 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
         }
         /* Check the status for data manager */
         if (isset($result['status']) && $result['status'] != 'active') {
+            $throttle->markAttempt($attemptId, 'inactive', $result['dm_id']);
+            $throttle->release();
             $payload = [
                 'status' => 'fail',
                 'message' => 'Please enter valid login credentials',
@@ -1073,6 +1132,9 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
             $apiService->addApiTracking($transactionId, $result['dm_id'], 1, 'login', 'common', $_SERVER['REQUEST_URI'], $params, $payload, 'json');
             return $payload;
         }
+        $throttle->markAttempt($attemptId, 'success', $result['dm_id']);
+        $throttle->release();
+
         /* Update the new auth token */
         $params['authToken'] = Common::generateRandomString(32);
         $params['download_link'] = Common::generateRandomString(32);

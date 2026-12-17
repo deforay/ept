@@ -52,6 +52,76 @@ class Application_Model_DbTable_UserLoginHistory extends Zend_Db_Table_Abstract
     }
 
     /**
+     * The sign-in lock of a participant login ID, read from its failed attempts in
+     * this table. Kept in the database, not the session, so a client that drops its
+     * cookie is still locked. Failures count from the last successful sign-in and
+     * at most a day (plus one lock) back: older failures are forgotten, as the
+     * session counter forgot them when the session ended.
+     *
+     * @return array{state: string, until: ?int, count: int}
+     */
+    public function participantLockState(string $loginId, int $maxTemp, int $maxPerm, int $banMinutes): array
+    {
+        $loginId = trim($loginId);
+        $now = time();
+        $since = date('Y-m-d H:i:s', $now - 86400 - max(0, $banMinutes) * 60);
+        $db = $this->getAdapter();
+        // Row IDs order the attempts, so a failure in the same second as a success
+        // still counts.
+        $lastSuccess = (int) $db->fetchOne(
+            $db->select()->from($this->_name, [new Zend_Db_Expr('MAX(history_id)')])
+                ->where('login_id = ?', $loginId)
+                ->where('login_context = ?', 'participant')
+                ->where('login_status = ?', 'success')
+        );
+        $failures = $db->fetchCol(
+            $db->select()->from($this->_name, ['login_attempted_datetime'])
+                ->where('login_id = ?', $loginId)
+                ->where('login_context = ?', 'participant')
+                ->where('login_status = ?', 'failed')
+                ->where('history_id > ?', $lastSuccess)
+                ->where('login_attempted_datetime >= ?', $since)
+                ->order('history_id')
+        );
+        $times = array_values(array_filter(array_map(fn ($t) => strtotime((string) $t), $failures)));
+
+        return self::lockStateFromFailures($times, $maxTemp, $maxPerm, $banMinutes, $now);
+    }
+
+    /**
+     * The lock rule, as the session counter applied it. Failures count up in a
+     * cycle. Reaching $maxTemp locks the login for $banMinutes from that failure,
+     * and the next failure after the lock ends starts a new cycle. Reaching
+     * $maxPerm within a cycle is a permanent lock. A limit of 0 never locks.
+     *
+     * @param int[] $failureTimes Unix times, oldest first
+     * @return array{state: string, until: ?int, count: int}
+     */
+    public static function lockStateFromFailures(array $failureTimes, int $maxTemp, int $maxPerm, int $banMinutes, int $now): array
+    {
+        $count = 0;
+        $until = null;
+        foreach ($failureTimes as $time) {
+            if ($until !== null && $time >= $until) {
+                $count = 0;
+                $until = null;
+            }
+            $count++;
+            if ($maxPerm > 0 && $count >= $maxPerm) {
+                return ['state' => 'permanent', 'until' => null, 'count' => $count];
+            }
+            if ($maxTemp > 0 && $count >= $maxTemp) {
+                $until = $time + max(0, $banMinutes) * 60;
+            }
+        }
+        if ($until !== null && $now < $until) {
+            return ['state' => 'temporary', 'until' => $until, 'count' => $count];
+        }
+
+        return ['state' => 'open', 'until' => null, 'count' => $until === null ? $count : 0];
+    }
+
+    /**
      * Recent successful DM logins for a given primary email.
      * Used by the admin Reset-Password modal/email to show user-side activity
      * (e.g. "the user logged in 10 min ago, maybe they don't need a reset").
@@ -97,6 +167,16 @@ class Application_Model_DbTable_UserLoginHistory extends Zend_Db_Table_Abstract
      * Detect whether the 7.4.7 session_hash column has been applied — keeps
      * the writer safe on pre-migration installs.
      */
+    /** Sets a recorded attempt's outcome, with the current session's hash */
+    public function markOutcome(int $historyId, string $status, $userId): void
+    {
+        $data = ['login_status' => $status, 'user_id' => $userId];
+        if ($this->hasSessionHashColumn()) {
+            $data['session_hash'] = Pt_Commons_General::sessionHash();
+        }
+        $this->update($data, ['history_id = ?' => $historyId]);
+    }
+
     private function hasSessionHashColumn(): bool
     {
         static $cached = null;

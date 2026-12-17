@@ -89,7 +89,8 @@
             "@php tests/participation-counts.php",
             "@php tests/report-rate-guards.php",
             "@php tests/alert-translations.php",
-            "@php tests/response-switch-deadline.php"
+            "@php tests/response-switch-deadline.php",
+            "@php tests/login-throttle.php"
         ],
         "qc": [
             "@cs-check",
