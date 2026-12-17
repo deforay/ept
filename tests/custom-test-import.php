@@ -25,7 +25,7 @@ mkdir($dir, 0700, true);
 function file_with(string $content): string
 {
     global $dir;
-    $file = $dir . DIRECTORY_SEPARATOR . md5($content) . '.json';
+    $file = $dir . DIRECTORY_SEPARATOR . hash('sha256', $content) . '.json';
     file_put_contents($file, $content);
     return $file;
 }
