@@ -438,11 +438,17 @@ FROM
             response_result_tb_3.calculated_score AS `3-Score`,
             response_result_tb_4.calculated_score AS `4-Score`,
             response_result_tb_5.calculated_score AS `5-Score`,
-            CONCAT(TRIM(SUM(IFNULL(shipment_participant_map.documentation_score, 0) + IFNULL(shipment_participant_map.shipment_score, 0)))+0, '%')AS `Final score`,
+            -- A late submission no admin allowed has no score or outcome of its own:
+            -- they are from an evaluation before it was submitted.
+            CASE
+                WHEN shipment_participant_map.final_result IN (1, 2) AND {UNAPPROVED_LATE} THEN '-'
+                ELSE CONCAT(TRIM(SUM(IFNULL(shipment_participant_map.documentation_score, 0) + IFNULL(shipment_participant_map.shipment_score, 0)))+0, '%')
+            END AS `Final score`,
             CASE
                 WHEN IFNULL(shipment_participant_map.response_status, '') NOT IN ('responded', 'late', 'late_submitted', 'late_rejected', 'nottested') THEN 'Not Submitted'
                 WHEN shipment_participant_map.response_status = 'nottested' OR IFNULL(shipment_participant_map.is_pt_test_not_performed, 'no') = 'yes' THEN 'Not Tested'
                 WHEN IFNULL(shipment_participant_map.is_excluded, 'no') = 'yes' OR shipment_participant_map.final_result = 3 THEN 'Excluded'
+                WHEN {UNAPPROVED_LATE} THEN 'Not Evaluated'
                 WHEN shipment_participant_map.final_result = 1 THEN 'Satisfactory'
                 WHEN shipment_participant_map.final_result = 2 THEN 'Unsatisfactory'
                 ELSE 'Not Evaluated'

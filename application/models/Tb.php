@@ -2278,6 +2278,7 @@ class Application_Model_Tb
 
         $userCondition = '';
         $queryString = str_replace('{USER_CONDITION}', $userCondition, $queryString);
+        $queryString = str_replace('{UNAPPROVED_LATE}', Application_Service_Evaluation::sqlUnapprovedLateSubmission('shipment_participant_map'), $queryString);
         $query = $db->query($queryString, [$shipmentId]);
 
         $results = $query->fetchAll();
