@@ -497,7 +497,7 @@ class Application_Model_DbTable_Testkitnames extends Zend_Db_Table_Abstract
             $this->update(['pt_provider_validated' => 1], $db->quoteInto('TestKitName_ID IN (?)', $allIds));
         }
 
-        $alertMsg->message = 'Test kits updated successfully.';
+        $alertMsg->message = Zend_Registry::get('translate')->_('Test kits updated successfully.');
 
         return true;
     }

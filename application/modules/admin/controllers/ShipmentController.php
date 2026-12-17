@@ -90,7 +90,7 @@ class Admin_ShipmentController extends Zend_Controller_Action
                 && in_array('config-ept', explode(',', (new Zend_Session_Namespace('administrators'))->privileges))
             ) {
                 $alertMsg = new Zend_Session_Namespace('alertSpace');
-                $alertMsg->message = 'Shipment saved. It collects participant feedback, so please build its feedback form now — the shipment cannot be finalized until you do.';
+                $alertMsg->message = Zend_Registry::get('translate')->_('Shipment saved. It collects participant feedback, so please build its feedback form now — the shipment cannot be finalized until you do.');
                 $this->redirect('/admin/feedback-responses/feedback-form/id/' . base64_encode($newShipmentId));
             }
 

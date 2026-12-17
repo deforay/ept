@@ -104,6 +104,7 @@ class Application_Service_DataManagers
         $language = trim((string) ($params['language'] ?? ''));
         if ($language !== '') {
             $authNameSpace->language = $language;
+            Pt_Commons_TranslateUtility::useLocale($language);
         }
         if (($authNameSpace->force_profile_check_primary ?? '') == 'yes') {
             $own = $this->datamanagersDb->fetchRow(['dm_id = ?' => $dmId]);
@@ -130,7 +131,7 @@ class Application_Service_DataManagers
             $fromMail = Application_Service_Common::getConfig('admin_email');
             $fromName = Application_Service_Common::getConfig('admin-name');
             $common->insertTempMail($params['pemail'], null, null, $mail['subject'], $mail['html'], $fromMail, $fromName);
-            $sessionAlert->message = 'Please check your email “' . $params['pemail'] . '”. Once you verify, you can use “' . $params['pemail'] . '” to login to ePT.';
+            $sessionAlert->message = sprintf(Zend_Registry::get('translate')->_('Please check your email “%1$s”. Once you verify, you can use “%1$s” to login to ePT.'), $params['pemail']);
             $sessionAlert->status = 'success';
             // $this->datamanagersDb->setStatusByEmail('inactive',$params['oldpemail']);
         } else {
@@ -170,7 +171,7 @@ class Application_Service_DataManagers
             $fromMail = Application_Service_Common::getConfig('admin_email');
             $fromName = Application_Service_Common::getConfig('admin-name');
             $common->insertTempMail($params['registeredEmail'], null, null, $mail['subject'], $mail['html'], $fromMail, $fromName);
-            $sessionAlert->message = 'Please check your email “' . $params['registeredEmail'] . '”. Once you verify, you can use “' . $params['registeredEmail'] . '” to login to ePT.';
+            $sessionAlert->message = sprintf(Zend_Registry::get('translate')->_('Please check your email “%1$s”. Once you verify, you can use “%1$s” to login to ePT.'), $params['registeredEmail']);
             $sessionAlert->status = 'success';
             // $this->datamanagersDb->setStatusByEmail('inactive',$params['oldEmail']);
         }
@@ -178,10 +179,10 @@ class Application_Service_DataManagers
         if ($showAlert) {
             $sessionAlert = new Zend_Session_Namespace('alertSpace');
             if ($status) {
-                $sessionAlert->message = 'You mail address has been changed. Please check your registered email id for the instructions.';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('Your email address has been changed. Check your registered email for the instructions.');
                 $sessionAlert->status = 'success';
             } else {
-                $sessionAlert->message = 'Yor are already used this address. Please try different mail!';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('You already use this address. Please try a different email.');
                 $sessionAlert->status = 'failure';
             }
         }
@@ -571,7 +572,7 @@ class Application_Service_DataManagers
         );
 
         $alert = new Zend_Session_Namespace('alertSpace');
-        $alert->message = 'Password reset and login email queued for ' . $to[0];
+        $alert->message = sprintf(Zend_Registry::get('translate')->_('Password reset and login email queued for %s'), $to[0]);
     }
 
     /**
@@ -957,9 +958,9 @@ class Application_Service_DataManagers
 
         $alert = new Zend_Session_Namespace('alertSpace');
         if ($sendEmail) {
-            $alert->message = sprintf('Reset %d password(s); queued %d credentials email(s).', $summary['updated'], $summary['emailed']);
+            $alert->message = sprintf(Zend_Registry::get('translate')->_('Reset %1$d password(s); queued %2$d credentials email(s).'), $summary['updated'], $summary['emailed']);
         } else {
-            $alert->message = sprintf('Reset %d password(s).', $summary['updated']);
+            $alert->message = sprintf(Zend_Registry::get('translate')->_('Reset %d password(s).'), $summary['updated']);
         }
         return $summary;
     }
@@ -1069,12 +1070,12 @@ class Application_Service_DataManagers
         $newPassword = $this->datamanagersDb->updatePassword($oldPassword, $newPassword);
         $sessionAlert = new Zend_Session_Namespace('alertSpace');
         if ($newPassword != false) {
-            $sessionAlert->message = 'Your password has been updated.';
+            $sessionAlert->message = Zend_Registry::get('translate')->_('Your password has been updated.');
             $sessionAlert->status = 'success';
             return true;
         } else {
             if ($_SESSION['profile_confirmed']) {
-                $sessionAlert->message = 'Sorry, we could not update your password(check you enter correct old password). Please try again';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('Sorry, we could not update your password(check you enter correct old password). Please try again');
                 $sessionAlert->status = 'failure';
             }
             return false;
@@ -1110,11 +1111,11 @@ class Application_Service_DataManagers
         $newPassword = $this->datamanagersDb->saveNewPassword($params);
         $sessionAlert = new Zend_Session_Namespace('alertSpace');
         if ($newPassword != false) {
-            $sessionAlert->message = 'Your password has been updated.';
+            $sessionAlert->message = Zend_Registry::get('translate')->_('Your password has been updated.');
             $sessionAlert->status = 'success';
             return '/auth/login';
         } else {
-            $sessionAlert->message = 'Sorry, we could not update your password. Please try again';
+            $sessionAlert->message = Zend_Registry::get('translate')->_('Sorry, we could not update your password. Please try again');
             $sessionAlert->status = 'failure';
             return '/auth/new-password';
         }
@@ -1205,7 +1206,7 @@ class Application_Service_DataManagers
         $pending = Pt_Commons_ImportReview::claim('ptcc', $token);
         if ($pending === null) {
             $alertMsg = new Zend_Session_Namespace('alertSpace');
-            $alertMsg->message = 'This review has expired or was already imported. Please upload the file again.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('This review has expired or was already imported. Please upload the file again.');
             return false;
         }
         try {
@@ -1228,7 +1229,7 @@ class Application_Service_DataManagers
                 'trace' => $exc->getTraceAsString(),
             ]);
             $alertMsg = new Zend_Session_Namespace('alertSpace');
-            $alertMsg->message = 'File not uploaded. Something went wrong please try again later!';
+            $alertMsg->message = Zend_Registry::get('translate')->_('File not uploaded. Something went wrong please try again later!');
             return false;
         }
     }

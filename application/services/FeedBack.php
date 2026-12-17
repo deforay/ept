@@ -47,7 +47,7 @@ class Application_Service_FeedBack
         $db = new Application_Model_DbTable_FeedBackTable();
         if ($db->saveFeedbackQuestionsDetails($params)) {
             $alertMsg = new Zend_Session_Namespace('alertSpace');
-            $alertMsg->message = 'Question saved successfully';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Question saved successfully');
         }
     }
     public function saveShipmentQuestionMap($params)
@@ -57,8 +57,8 @@ class Application_Service_FeedBack
         if (!empty($result['saved'])) {
             $alertMsg = new Zend_Session_Namespace('alertSpace');
             $alertMsg->message = !empty($result['feedbackTurnedOn'])
-                ? 'Feedback form saved. Collect Feedback has been switched on for this shipment.'
-                : 'Feedback form saved.';
+                ? Zend_Registry::get('translate')->_('Feedback form saved. Collect Feedback has been switched on for this shipment.')
+                : Zend_Registry::get('translate')->_('Feedback form saved.');
         }
     }
 
@@ -335,7 +335,7 @@ class Application_Service_FeedBack
             );
         }
         $alertMsg = new Zend_Session_Namespace('alertSpace');
-        $alertMsg->message = 'Your feedback response successfully submitted.';
+        $alertMsg->message = Zend_Registry::get('translate')->_('Your feedback response successfully submitted.');
     }
 
     public function exportFeedbackResponseReport($shipmentId)

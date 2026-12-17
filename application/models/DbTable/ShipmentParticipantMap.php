@@ -189,7 +189,7 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
             if (!is_array($decoded)) {
                 $db->rollBack();
                 $alertMsg = new Zend_Session_Namespace('alertSpace');
-                $alertMsg->message = 'Invalid shipment payload. Please reload the page and try again.';
+                $alertMsg->message = Zend_Registry::get('translate')->_('Invalid shipment payload. Please reload the page and try again.');
                 return false;
             }
             $params['selectedForEnrollment'] = array_values(array_unique(array_filter(array_map('intval', $decoded))));
@@ -322,7 +322,7 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
                 'trace' => $e->getTraceAsString(),
             ]);
             $alertMsg = new Zend_Session_Namespace('alertSpace');
-            $alertMsg->message = 'Shipping failed. Please try again.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Shipping failed. Please try again.');
             return false;
         }
     }
@@ -500,7 +500,7 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
             );
             $this->getAdapter()->commit();
             $alertMsg = new Zend_Session_Namespace('alertSpace');
-            $alertMsg->message = 'Participants added successfully';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Participants added successfully');
         } catch (Throwable $e) {
             $this->getAdapter()->rollBack();
             Pt_Commons_LoggerUtility::logError($e->getMessage(), [

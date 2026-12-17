@@ -83,7 +83,7 @@ class AuthController extends Zend_Controller_Action
             }
 
             if (!Application_Service_Common::consumeCaptcha()) {
-                $sessionAlert->message = 'Please enter the correct text from the image.';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('Please enter the correct text from the image.');
                 $sessionAlert->status = 'failure';
                 $this->redirect($this->loginUri);
                 return;
@@ -94,7 +94,7 @@ class AuthController extends Zend_Controller_Action
             $password = trim($params['password'] ?? '');
 
             if (empty($username) || empty($password)) {
-                $sessionAlert->message = 'Please enter both username and password.';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('Please enter both username and password.');
                 $sessionAlert->status = 'failure';
                 $this->redirect($this->loginUri);
                 return;
@@ -117,7 +117,7 @@ class AuthController extends Zend_Controller_Action
                 isset($userDetails) && !empty($userDetails) &&
                 isset($userDetails['login_ban']) && $userDetails['login_ban'] === 'yes'
             ) {
-                $sessionAlert->message = 'Your account has been permanently locked. Please contact the PT Administrator for support.';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('Your account has been permanently locked. Please contact the PT Administrator for support.');
                 $sessionAlert->status = 'failure';
                 $this->redirect($this->loginUri);
                 return;
@@ -142,7 +142,7 @@ class AuthController extends Zend_Controller_Action
                     $remainingMinutes = ceil(($banEndTime - time()) / 60);
                     $attemptNs->counts = $counts;
                     $attemptNs->timers = $timers;
-                    $sessionAlert->message = "Your account is temporarily locked. Please try again in {$remainingMinutes} minutes.";
+                    $sessionAlert->message = sprintf(Zend_Registry::get('translate')->_('Your account is temporarily locked. Please try again in %s minutes.'), $remainingMinutes);
                     $sessionAlert->status = 'failure';
                     $this->redirect($this->loginUri);
                     return;
@@ -169,7 +169,7 @@ class AuthController extends Zend_Controller_Action
                     'login_status' => 'failed',
                     'login_id' => $username,
                 ]);
-                $sessionAlert->message = 'Your account is inactive. Please contact the PT Administrator for support.';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('Your account is inactive. Please contact the PT Administrator for support.');
                 $sessionAlert->status = 'failure';
                 $this->redirect($this->loginUri);
                 return;
@@ -208,6 +208,9 @@ class AuthController extends Zend_Controller_Action
                 $authNameSpace->forcePasswordReset = $result['force_password_reset'];
                 $authNameSpace->force_profile_check = $result['force_profile_check'];
                 $authNameSpace->language = $result['language'];
+                // The translator was set up before sign-in. Alerts from here on are in
+                // the data manager's own language.
+                Pt_Commons_TranslateUtility::useLocale((string) $result['language']);
                 $authNameSpace->data_manager_type = $result['data_manager_type'];
 
                 // Check for profile updates
@@ -243,7 +246,7 @@ class AuthController extends Zend_Controller_Action
 
                 if ($authNameSpace->force_profile_check === 'yes' || ($sixMonthsAgo > $lastLoginDate)) {
                     $authNameSpace->force_profile_check_primary = 'yes';
-                    $sessionAlert->message = 'Please review your profile and primary email.';
+                    $sessionAlert->message = Zend_Registry::get('translate')->_('Please review your profile and primary email.');
                     $sessionAlert->status = 'failure';
                     $this->redirect('participant/user-info');
                     return;
@@ -254,7 +257,7 @@ class AuthController extends Zend_Controller_Action
                 // Check for old email verification
                 $oldMail = $dataManager->checkOldMail($result['dm_id']);
                 if (isset($oldMail) && !empty($oldMail) && !empty($oldMail['new_email'])) {
-                    $sessionAlert->message = 'Please verify your new email: ' . $oldMail['new_email'];
+                    $sessionAlert->message = sprintf(Zend_Registry::get('translate')->_('Please verify your new email: %s'), $oldMail['new_email']);
                     $sessionAlert->status = 'failure';
                     $this->redirect('participant/user-info');
                     return;
@@ -303,7 +306,7 @@ class AuthController extends Zend_Controller_Action
                         $timers[$username] = date('M d, Y H:i:s', strtotime("+{$loginBanTime} minutes"));
                         $attemptNs->counts = $counts;
                         $attemptNs->timers = $timers;
-                        $sessionAlert->message = "Your account has been temporarily locked. Please try again in {$loginBanTime} minutes.";
+                        $sessionAlert->message = sprintf(Zend_Registry::get('translate')->_('Your account has been temporarily locked. Please try again in %s minutes.'), $loginBanTime);
                         $sessionAlert->status = 'failure';
                         $this->redirect($this->loginUri);
                         return;
@@ -319,7 +322,7 @@ class AuthController extends Zend_Controller_Action
                         }
                         $attemptNs->counts = $counts;
                         $attemptNs->timers = $timers;
-                        $sessionAlert->message = 'Your account has been permanently locked. Please contact the PT Administrator for support.';
+                        $sessionAlert->message = Zend_Registry::get('translate')->_('Your account has been permanently locked. Please contact the PT Administrator for support.');
                         $sessionAlert->status = 'failure';
                         $this->redirect($this->loginUri);
                         return;
@@ -344,7 +347,7 @@ class AuthController extends Zend_Controller_Action
                 $loginHistoryModel->addLoginHistory($loginData);
 
                 // Generic login failure message
-                $sessionAlert->message = 'Invalid username or password. Please try again.';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('Invalid username or password. Please try again.');
                 $sessionAlert->status = 'failure';
                 $this->redirect($this->loginUri);
             }
@@ -356,7 +359,7 @@ class AuthController extends Zend_Controller_Action
                 'trace' => $e->getTraceAsString(),
             ]);
 
-            $sessionAlert->message = 'An unexpected error occurred. Please try again.';
+            $sessionAlert->message = Zend_Registry::get('translate')->_('An unexpected error occurred. Please try again.');
             $sessionAlert->status = 'failure';
             $this->redirect($this->loginUri);
         }
@@ -400,7 +403,7 @@ class AuthController extends Zend_Controller_Action
             }
             if (!Application_Service_Common::consumeCaptcha()) {
                 $sessionAlert = new Zend_Session_Namespace('alertSpace');
-                $sessionAlert->message = 'Please enter the correct text from the image.';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('Please enter the correct text from the image.');
                 $sessionAlert->status = 'failure';
                 $this->redirect('/auth/reset-password');
                 return;
@@ -431,7 +434,7 @@ class AuthController extends Zend_Controller_Action
         $token = $this->hasParam('token') ? (string) $this->_getParam('token') : '';
         $resolved = $token !== '' ? $userService->resolveResetToken($token) : null;
         if (empty($resolved) || empty($resolved['primary_email']) || empty($resolved['dm_id'])) {
-            $sessionAlert->message = 'This password reset link is invalid or has expired.';
+            $sessionAlert->message = Zend_Registry::get('translate')->_('This password reset link is invalid or has expired.');
             $sessionAlert->status = 'failure';
             $this->redirect($this->loginUri);
             return;
@@ -448,7 +451,7 @@ class AuthController extends Zend_Controller_Action
                 return;
             }
             if (!Application_Service_Common::consumeCaptcha()) {
-                $sessionAlert->message = 'Please enter the correct text from the image.';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('Please enter the correct text from the image.');
                 $sessionAlert->status = 'failure';
                 $this->redirect($request->getRequestUri());
                 return;

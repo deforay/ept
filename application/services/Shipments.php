@@ -1199,13 +1199,13 @@ class Application_Service_Shipments
     {
         $alertMsg = new Zend_Session_Namespace('alertSpace');
         if (!$this->mapMatchesShipment($params)) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
         if (!$this->isShipmentEditable($params['shipmentId'], $params['participantId'])
             && !self::isAdminEdit($params)
             && !$this->isWithinLateSubmissionGrace($params['shipmentId'], $params['participantId'])) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
 
@@ -1233,7 +1233,7 @@ class Application_Service_Shipments
                 // $operatingSystem = $commonService->getOperatingSystem($userAgent);
                 // $browser = $commonService->getBrowser($userAgent);
                 //throw new Exception('Missed mandatory fields - ' . implode(",", $mandatoryCheckErrors));
-                throw new Exception('Missed mandatory fields on the form');
+                throw new Exception(Zend_Registry::get('translate')->_('Missed mandatory fields on the form'));
             }
 
             $shipmentParticipantDb = new Application_Model_DbTable_ShipmentParticipantMap();
@@ -1388,12 +1388,12 @@ class Application_Service_Shipments
             $db->commit();
             $this->logResponseSave('EID', $params);
             if (self::isAdminEdit($params)) {
-                $alertMsg->message = 'Updated Successfully';
+                $alertMsg->message = Zend_Registry::get('translate')->_('Updated Successfully');
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.');
                 } else {
-                    $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date');
                 }
             } else {
                 $alertMsg->message = '';
@@ -1404,7 +1404,7 @@ class Application_Service_Shipments
             // changes made in the transaction, even those that succeeded.
             // Thus all changes are committed together, or none are.
             $db->rollBack();
-            $alertMsg->message = 'Sorry we could not record your result. Please try again or contact the PT adminstrator';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Sorry we could not record your result. Please try again or contact the PT administrator');
             Pt_Commons_LoggerUtility::logError($e->getMessage(), [
                 'file'  => $e->getFile(),
                 'line'  => $e->getLine(),
@@ -1417,13 +1417,13 @@ class Application_Service_Shipments
     {
         $alertMsg = new Zend_Session_Namespace('alertSpace');
         if (!$this->mapMatchesShipment($params)) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
         if (!$this->isShipmentEditable($params['shipmentId'], $params['participantId'])
             && !self::isAdminEdit($params)
             && !$this->isWithinLateSubmissionGrace($params['shipmentId'], $params['participantId'])) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
 
@@ -1447,7 +1447,7 @@ class Application_Service_Shipments
             if (!empty($mandatoryCheckErrors)) {
                 // //throw new Exception('Missed mandatory fields - ' . implode(",", $mandatoryCheckErrors));
 
-                throw new Exception('Missed mandatory fields on the form');
+                throw new Exception(Zend_Registry::get('translate')->_('Missed mandatory fields on the form'));
             }
 
             $shipmentParticipantDb = new Application_Model_DbTable_ShipmentParticipantMap();
@@ -1541,12 +1541,12 @@ class Application_Service_Shipments
             $db->commit();
             $this->logResponseSave('Recency', $params);
             if (self::isAdminEdit($params)) {
-                $alertMsg->message = 'Updated Successfully';
+                $alertMsg->message = Zend_Registry::get('translate')->_('Updated Successfully');
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.');
                 } else {
-                    $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date');
                 }
             } else {
                 $alertMsg->message = '';
@@ -1557,7 +1557,7 @@ class Application_Service_Shipments
             // changes made in the transaction, even those that succeeded.
             // Thus all changes are committed together, or none are.
             $db->rollBack();
-            $alertMsg->message = 'Sorry we could not record your result. Please try again or contact the PT adminstrator';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Sorry we could not record your result. Please try again or contact the PT administrator');
             Pt_Commons_LoggerUtility::logError($e->getMessage(), [
                 'file'  => $e->getFile(),
                 'line'  => $e->getLine(),
@@ -1570,13 +1570,13 @@ class Application_Service_Shipments
     {
         $alertMsg = new Zend_Session_Namespace('alertSpace');
         if (!$this->mapMatchesShipment($params)) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
         if (!$this->isShipmentEditable($params['shipmentId'], $params['participantId'])
             && !self::isAdminEdit($params)
             && !$this->isWithinLateSubmissionGrace($params['shipmentId'], $params['participantId'])) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
 
@@ -1599,7 +1599,7 @@ class Application_Service_Shipments
 
             $mandatoryCheckErrors = $this->mandatoryFieldsCheck($params, $mandatoryFields);
             if (!empty($mandatoryCheckErrors)) {
-                throw new Exception('Missed mandatory fields on the form');
+                throw new Exception(Zend_Registry::get('translate')->_('Missed mandatory fields on the form'));
             }
 
             $shipmentParticipantDb = new Application_Model_DbTable_ShipmentParticipantMap();
@@ -1716,12 +1716,12 @@ class Application_Service_Shipments
             $db->commit();
             $this->logResponseSave('DTS', $params);
             if (self::isAdminEdit($params)) {
-                $alertMsg->message = 'Updated Successfully';
+                $alertMsg->message = Zend_Registry::get('translate')->_('Updated Successfully');
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.');
                 } else {
-                    $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date');
                 }
             } else {
                 $alertMsg->message = '';
@@ -1732,7 +1732,7 @@ class Application_Service_Shipments
             // changes made in the transaction, even those that succeeded.
             // Thus all changes are committed together, or none are.
             $db->rollBack();
-            $alertMsg->message = 'Sorry we could not record your result. Please try again or contact the PT adminstrator. \\n\\nReason: ' . $e->getMessage();
+            $alertMsg->message = sprintf(Zend_Registry::get('translate')->_('Sorry we could not record your result. Please try again or contact the PT administrator. Reason: %s'), $e->getMessage());
             Pt_Commons_LoggerUtility::logError($e->getMessage(), [
                 'file'  => $e->getFile(),
                 'line'  => $e->getLine(),
@@ -1745,13 +1745,13 @@ class Application_Service_Shipments
     {
         $alertMsg = new Zend_Session_Namespace('alertSpace');
         if (!$this->mapMatchesShipment($params)) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
         if (!$this->isShipmentEditable($params['shipmentId'], $params['participantId'])
             && !self::isAdminEdit($params)
             && !$this->isWithinLateSubmissionGrace($params['shipmentId'], $params['participantId'])) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
 
@@ -1851,12 +1851,12 @@ class Application_Service_Shipments
             $db->commit();
             $this->logResponseSave('COVID-19', $params);
             if (self::isAdminEdit($params)) {
-                $alertMsg->message = 'Updated Successfully';
+                $alertMsg->message = Zend_Registry::get('translate')->_('Updated Successfully');
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.');
                 } else {
-                    $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date');
                 }
             } else {
                 $alertMsg->message = '';
@@ -1867,7 +1867,7 @@ class Application_Service_Shipments
             // changes made in the transaction, even those that succeeded.
             // Thus all changes are committed together, or none are.
             $db->rollBack();
-            $alertMsg->message = 'Sorry we could not record your result. Please try again or contact the PT adminstrator';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Sorry we could not record your result. Please try again or contact the PT administrator');
             Pt_Commons_LoggerUtility::logError($e->getMessage(), [
                 'file'  => $e->getFile(),
                 'line'  => $e->getLine(),
@@ -2299,13 +2299,13 @@ class Application_Service_Shipments
     {
         $alertMsg = new Zend_Session_Namespace('alertSpace');
         if (!$this->mapMatchesShipment($params)) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
         if (!$this->isShipmentEditable($params['shipmentId'], $params['participantId'])
             && !self::isAdminEdit($params)
             && !$this->isWithinLateSubmissionGrace($params['shipmentId'], $params['participantId'])) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
 
@@ -2437,13 +2437,13 @@ class Application_Service_Shipments
             $this->logResponseSave('TB', $params);
             $alertMessage = '';
             if ($responseStatus === 'draft') {
-                $alertMessage = 'Draft saved successfully. Please ensure to complete and submit your response before due date.\\n\\n\\nOnly fully submitted responses will be considered for evaluation';
+                $alertMessage = Zend_Registry::get('translate')->_('Draft saved successfully. Please complete and submit your response before the due date. Only fully submitted responses are evaluated.');
             } elseif (self::isAdminEdit($params)) {
-                $alertMessage = 'Updated Successfully';
+                $alertMessage = Zend_Registry::get('translate')->_('Updated Successfully');
             } elseif ($responseStatus === 'late_submitted') {
-                $alertMessage = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
+                $alertMessage = Zend_Registry::get('translate')->_('Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.');
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
-                $alertMessage = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
+                $alertMessage = Zend_Registry::get('translate')->_('Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date');
             } else {
                 $alertMessage = '';
             }
@@ -2466,13 +2466,13 @@ class Application_Service_Shipments
     {
         $alertMsg = new Zend_Session_Namespace('alertSpace');
         if (!$this->mapMatchesShipment($params)) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
         if (!$this->isShipmentEditable($params['shipmentId'], $params['participantId'])
             && !self::isAdminEdit($params)
             && !$this->isWithinLateSubmissionGrace($params['shipmentId'], $params['participantId'])) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
 
@@ -2572,12 +2572,12 @@ class Application_Service_Shipments
             $db->commit();
             $this->logResponseSave('Generic Test', $params);
             if (self::isAdminEdit($params)) {
-                $alertMsg->message = 'Updated Successfully';
+                $alertMsg->message = Zend_Registry::get('translate')->_('Updated Successfully');
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.');
                 } else {
-                    $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date');
                 }
             } else {
                 $alertMsg->message = '';
@@ -2600,13 +2600,13 @@ class Application_Service_Shipments
     {
         $alertMsg = new Zend_Session_Namespace('alertSpace');
         if (!$this->mapMatchesShipment($params)) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
         if (!$this->isShipmentEditable($params['shipmentId'], $params['participantId'])
             && !self::isAdminEdit($params)
             && !$this->isWithinLateSubmissionGrace($params['shipmentId'], $params['participantId'])) {
-            $alertMsg->message = 'You are not allowed to update the response for this participant.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('You are not allowed to update the response for this participant.');
             return false;
         }
 
@@ -2643,7 +2643,7 @@ class Application_Service_Shipments
 
                 // //throw new Exception('Missed mandatory fields - ' . implode(",", $mandatoryCheckErrors));
 
-                throw new Exception('Missed mandatory fields on the form');
+                throw new Exception(Zend_Registry::get('translate')->_('Missed mandatory fields on the form'));
             }
             $shipmentParticipantDb = new Application_Model_DbTable_ShipmentParticipantMap();
             if (isset($params['sampleRehydrationDate']) && trim($params['sampleRehydrationDate']) != '') {
@@ -2777,12 +2777,12 @@ class Application_Service_Shipments
             $this->logResponseSave('VL', $params);
 
             if (self::isAdminEdit($params)) {
-                $alertMsg->message = 'Updated Successfully';
+                $alertMsg->message = Zend_Registry::get('translate')->_('Updated Successfully');
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.');
                 } else {
-                    $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date');
                 }
             } else {
                 $alertMsg->message = '';
@@ -2793,7 +2793,7 @@ class Application_Service_Shipments
             // changes made in the transaction, even those that succeeded.
             // Thus all changes are committed together, or none are.
             $db->rollBack();
-            $alertMsg->message = 'Sorry we could not record your result. Please try again or contact the PT adminstrator';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Sorry we could not record your result. Please try again or contact the PT administrator');
             Pt_Commons_LoggerUtility::logError($e->getMessage(), [
                 'file'  => $e->getFile(),
                 'line'  => $e->getLine(),
@@ -5341,7 +5341,7 @@ class Application_Service_Shipments
                 $folder = realpath($this->tempUploadDirectory) . DIRECTORY_SEPARATOR . 'replace-report';
                 $stored = Pt_Commons_Upload::store($file, $folder, Pt_Commons_Upload::PDF, $params['shipmentCode'] . '-summary', $error);
                 if ($stored === null) {
-                    $alertMsg->message = 'File not uploaded. ' . $error;
+                    $alertMsg->message = sprintf(Zend_Registry::get('translate')->_('File not uploaded. %s'), $error);
                     return Pt_Commons_Upload::check($file, Pt_Commons_Upload::PDF) !== null ? 'format-wrong' : false;
                 }
                 return true;

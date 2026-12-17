@@ -59,10 +59,10 @@ class Application_Service_Announcement
                 }
                 if ($lastId > 0 && $tempId > 0) {
                     $db->commit();
-                    $alertMsg->message = 'New announcement created successfully';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('New announcement created successfully');
                 } else {
                     $db->rollBack();
-                    $alertMsg->message = 'Something went wrong. Please try again later.';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Something went wrong. Please try again later.');
                 }
             }
             return $lastId;
@@ -77,7 +77,7 @@ class Application_Service_Announcement
                 'line'  => $e->getLine(),
                 'trace' => $e->getTraceAsString(),
             ]);
-            $alertMsg->message = 'Something went wrong. Please try again later.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Something went wrong. Please try again later.');
             return null;
         }
     }

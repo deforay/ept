@@ -59,14 +59,14 @@ class Admin_ImpersonateController extends Zend_Controller_Action
         $result = $dmDb->getUserDetailsBySystemId($dmId);
         if (!$result || empty($result['dm_id'])) {
             $sessionAlert = new Zend_Session_Namespace('alertSpace');
-            $sessionAlert->message = 'Data manager not found.';
+            $sessionAlert->message = Zend_Registry::get('translate')->_('Data manager not found.');
             $sessionAlert->status = 'failure';
             $this->redirect('/admin');
             return;
         }
         if (strtolower((string) ($result['status'] ?? '')) !== 'active') {
             $sessionAlert = new Zend_Session_Namespace('alertSpace');
-            $sessionAlert->message = 'Inactive data managers cannot be viewed as participants.';
+            $sessionAlert->message = Zend_Registry::get('translate')->_('Inactive data managers cannot be viewed as participants.');
             $sessionAlert->status = 'failure';
             $this->redirect('/admin');
             return;

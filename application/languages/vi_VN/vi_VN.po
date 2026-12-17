@@ -31204,10 +31204,303 @@ msgid "Allow this late submission? It will be scored with the on-time responses.
 msgstr "Chấp nhận bài nộp trễ hạn này? Bài nộp sẽ được chấm điểm cùng các kết quả nộp đúng hạn."
 
 msgid "This late submission is allowed. Re-evaluate this shipment now to update participant scores?"
-msgstr "Bài nộp trễ hạn này đã được chấp nhận. Đánh giá lại đợt gửi mẫu này ngay để cập nhật điểm của người tham gia?"
+msgstr "Bài nộp trễ hạn này đã được chấp nhận. Đánh giá lại vòng ngoại kiểm này ngay để cập nhật điểm của người tham gia?"
 
 msgid "Late submission allowed. It is scored at the next evaluation."
 msgstr "Đã chấp nhận bài nộp trễ hạn. Bài nộp được chấm điểm ở lần đánh giá tiếp theo."
 
 msgid "Minutes after a shipment deadline during which a participant who opened the response form before the deadline may still submit. The submission is saved as late, and it is not scored unless an admin allows it. 0 disables it."
 msgstr "Số phút sau hạn chót của đợt gửi mẫu mà người tham gia đã mở biểu mẫu trả lời trước hạn chót vẫn có thể nộp. Bài nộp được lưu là nộp trễ hạn và chỉ được chấm điểm khi quản trị viên chấp nhận. 0 để tắt."
+
+msgid "An unexpected error occurred. Please try again."
+msgstr "Đã xảy ra lỗi không mong muốn. Vui lòng thử lại."
+
+msgid "Data Manager was created, but participant mapping was not saved. Open the Data Manager and map participants from there."
+msgstr "Đã tạo người quản lý dữ liệu, nhưng chưa lưu được việc gán người tham gia. Hãy mở người quản lý dữ liệu và gán người tham gia tại đó."
+
+msgid "Data manager not found."
+msgstr "Không tìm thấy người quản lý dữ liệu."
+
+msgid "Enrollment import failed. Please try again."
+msgstr "Nhập danh sách đăng ký không thành công. Vui lòng thử lại."
+
+msgid "Enrollment list saved"
+msgstr "Đã lưu danh sách đăng ký"
+
+msgid "Enrolment failed. Please try again."
+msgstr "Đăng ký không thành công. Vui lòng thử lại."
+
+msgid "Feedback form expired!"
+msgstr "Biểu mẫu phản hồi đã hết hạn."
+
+#, php-format
+msgid "File not uploaded. %s"
+msgstr "Tệp chưa được tải lên. %s"
+
+msgid "File not uploaded. Something went wrong please try again later!"
+msgstr "Tệp chưa được tải lên. Đã xảy ra lỗi, vui lòng thử lại sau."
+
+msgid "Inactive data managers cannot be viewed as participants."
+msgstr "Không thể xem người quản lý dữ liệu không hoạt động dưới vai trò người tham gia."
+
+msgid "Invalid enrolment payload. Please reload the page and try again."
+msgstr "Dữ liệu đăng ký không hợp lệ. Vui lòng tải lại trang và thử lại."
+
+msgid "Invalid selection payload. Please try again."
+msgstr "Dữ liệu lựa chọn không hợp lệ. Vui lòng thử lại."
+
+msgid "Invalid shipment payload. Please reload the page and try again."
+msgstr "Dữ liệu vòng ngoại kiểm không hợp lệ. Vui lòng tải lại trang và thử lại."
+
+msgid "Invalid username or password. Please try again."
+msgstr "Tên đăng nhập hoặc mật khẩu không đúng. Vui lòng thử lại."
+
+msgid "List archived. Its participants are still enrolled."
+msgstr "Đã lưu trữ danh sách. Những người tham gia trong danh sách vẫn được đăng ký."
+
+msgid "List cloned. You can now add or remove participants."
+msgstr "Đã sao chép danh sách. Bây giờ bạn có thể thêm hoặc bớt người tham gia."
+
+msgid "List deleted."
+msgstr "Đã xóa danh sách."
+
+msgid "List reactivated."
+msgstr "Đã kích hoạt lại danh sách."
+
+msgid "List renamed."
+msgstr "Đã đổi tên danh sách."
+
+msgid "Lists merged."
+msgstr "Đã gộp các danh sách."
+
+msgid "Mapped Successfully"
+msgstr "Gán thành công"
+
+msgid "Mapping completed successfully"
+msgstr "Đã gán thành công"
+
+msgid "New announcement created successfully"
+msgstr "Đã tạo thông báo mới thành công"
+
+msgid "No participants selected for enrolment."
+msgstr "Chưa chọn người tham gia nào để đăng ký."
+
+msgid "PDF Config Updated"
+msgstr "Đã cập nhật cấu hình PDF"
+
+msgid "Participant was excluded from the shipment"
+msgstr "Người tham gia đã bị loại khỏi vòng ngoại kiểm"
+
+msgid "Participants added successfully"
+msgstr "Đã thêm người tham gia thành công"
+
+msgid "Participants mapped successfully"
+msgstr "Đã gán người tham gia thành công"
+
+#, php-format
+msgid "Password reset and login email queued for %s"
+msgstr "Đã đưa email đặt lại mật khẩu và đăng nhập vào hàng đợi cho %s"
+
+#, php-format
+msgid "Please check your email “%1$s”. Once you verify, you can use “%1$s” to login to ePT."
+msgstr "Vui lòng kiểm tra email “%1$s”. Sau khi xác minh, bạn có thể dùng “%1$s” để đăng nhập ePT."
+
+msgid "Please choose a scheme."
+msgstr "Vui lòng chọn một chương trình."
+
+msgid "Please enter both username and password."
+msgstr "Vui lòng nhập cả tên đăng nhập và mật khẩu."
+
+msgid "Please enter the correct text from the image."
+msgstr "Vui lòng nhập đúng chữ trong hình."
+
+msgid "Please review your profile and primary email."
+msgstr "Vui lòng kiểm tra hồ sơ và email chính của bạn."
+
+#, php-format
+msgid "Please verify your new email: %s"
+msgstr "Vui lòng xác minh email mới của bạn: %s"
+
+msgid "Question not available for now. Please try again later."
+msgstr "Câu hỏi hiện không khả dụng. Vui lòng thử lại sau."
+
+msgid "Question saved successfully"
+msgstr "Đã lưu câu hỏi thành công"
+
+msgid "Saved Successfully"
+msgstr "Đã lưu thành công"
+
+msgid "Shipment Results NOT UPDATED for this participant"
+msgstr "Kết quả vòng ngoại kiểm CHƯA được cập nhật cho người tham gia này"
+
+msgid "Shipment Results for this participant updated successfully"
+msgstr "Đã cập nhật kết quả vòng ngoại kiểm cho người tham gia này thành công"
+
+msgid "Shipment saved. It collects participant feedback, so please build its feedback form now — the shipment cannot be finalized until you do."
+msgstr "Đã lưu vòng ngoại kiểm. Vòng này thu thập phản hồi của người tham gia, vì vậy hãy tạo biểu mẫu phản hồi ngay. Không thể hoàn tất vòng ngoại kiểm cho đến khi bạn tạo biểu mẫu."
+
+msgid "Shipping failed. Please try again."
+msgstr "Gửi không thành công. Vui lòng thử lại."
+
+msgid "Sorry we could not record your result. Please try again or contact the PT administrator"
+msgstr "Rất tiếc, chúng tôi không thể ghi nhận kết quả của bạn. Vui lòng thử lại hoặc liên hệ quản trị viên PT"
+
+#, php-format
+msgid "Sorry we could not record your result. Please try again or contact the PT administrator. Reason: %s"
+msgstr "Rất tiếc, chúng tôi không thể ghi nhận kết quả của bạn. Vui lòng thử lại hoặc liên hệ quản trị viên PT. Lý do: %s"
+
+msgid "Sorry, we could not update your password(check you enter correct old password). Please try again"
+msgstr "Rất tiếc, chúng tôi không thể cập nhật mật khẩu của bạn (hãy kiểm tra mật khẩu cũ đã nhập đúng chưa). Vui lòng thử lại"
+
+msgid "Sorry, we could not update your password. Please try again"
+msgstr "Rất tiếc, chúng tôi không thể cập nhật mật khẩu của bạn. Vui lòng thử lại"
+
+msgid "Sorry. Unable to log you in. Please check the text from image"
+msgstr "Rất tiếc, không thể đăng nhập. Vui lòng kiểm tra chữ trong hình"
+
+msgid "Sorry. Unable to log you in. Please check your login credentials"
+msgstr "Rất tiếc, không thể đăng nhập. Vui lòng kiểm tra thông tin đăng nhập"
+
+msgid "Test kits updated successfully."
+msgstr "Đã cập nhật bộ sinh phẩm xét nghiệm thành công."
+
+msgid "Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date"
+msgstr "Cảm ơn bạn đã gửi kết quả. Chúng tôi đã nhận được và kết quả PT sẽ được công bố vào hoặc sau hạn chót"
+
+msgid "The Default list cannot be renamed, merged, archived or deleted."
+msgstr "Không thể đổi tên, gộp, lưu trữ hoặc xóa danh sách mặc định."
+
+msgid "The list now belongs to the scheme and can be edited."
+msgstr "Danh sách giờ thuộc chương trình và có thể chỉnh sửa."
+
+msgid "The name did not match, so the list was not deleted."
+msgstr "Tên không khớp nên danh sách không bị xóa."
+
+msgid "This password reset link is invalid or has expired."
+msgstr "Liên kết đặt lại mật khẩu này không hợp lệ hoặc đã hết hạn."
+
+msgid "This review has expired or was already imported. Please upload the file again."
+msgstr "Bản xem trước này đã hết hạn hoặc đã được nhập. Vui lòng tải tệp lên lại."
+
+msgid "This scheme already has a list with that name. Use Merge to combine the two lists."
+msgstr "Chương trình này đã có danh sách cùng tên. Dùng Gộp để kết hợp hai danh sách."
+
+#, php-format
+msgid "Unable to upload file. %s"
+msgstr "Không thể tải tệp lên. %s"
+
+msgid "Updated Successfully"
+msgstr "Đã cập nhật thành công"
+
+msgid "You already use this address. Please try a different email."
+msgstr "Bạn đang dùng địa chỉ này. Vui lòng thử email khác."
+
+msgid "Your account has been permanently locked. Please contact the PT Administrator for support."
+msgstr "Tài khoản của bạn đã bị khóa vĩnh viễn. Vui lòng liên hệ quản trị viên PT để được hỗ trợ."
+
+msgid "Your account is inactive. Please contact the PT Administrator for support."
+msgstr "Tài khoản của bạn không hoạt động. Vui lòng liên hệ quản trị viên PT để được hỗ trợ."
+
+msgid "Your email address has been changed. Check your registered email for the instructions."
+msgstr "Địa chỉ email của bạn đã được thay đổi. Hãy kiểm tra email đã đăng ký để xem hướng dẫn."
+
+msgid "Your feedback response successfully submitted."
+msgstr "Đã gửi phản hồi của bạn thành công."
+
+msgid "Your file was imported successfully"
+msgstr "Đã nhập tệp của bạn thành công"
+
+msgid "Your password has been updated."
+msgstr "Mật khẩu của bạn đã được cập nhật."
+
+msgid "Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it."
+msgstr "Kết quả của bạn được nhận sau hạn chót và đã được ghi nhận là nộp trễ hạn. Kết quả chỉ được đánh giá khi nhà cung cấp PT chấp nhận."
+
+#, php-format
+msgid "Your account is temporarily locked. Please try again in %s minutes."
+msgstr "Tài khoản của bạn đang bị khóa tạm thời. Vui lòng thử lại sau %s phút."
+
+#, php-format
+msgid "Your account has been temporarily locked. Please try again in %s minutes."
+msgstr "Tài khoản của bạn đã bị khóa tạm thời. Vui lòng thử lại sau %s phút."
+
+msgid "No participants selected. Nothing was changed."
+msgstr "Chưa chọn người tham gia nào. Không có gì thay đổi."
+
+msgid "Save failed. Please try again."
+msgstr "Lưu không thành công. Vui lòng thử lại."
+
+#, php-format
+msgid "\"%1$s\" (%2$d row(s)) is stored in ePT as \"%3$s\""
+msgstr "\"%1$s\" (%2$d dòng) được lưu trong ePT là \"%3$s\""
+
+#, php-format
+msgid "Note: forms and reports will show the ePT name, not the spelling in your file: %s. Update the country name in ePT if the file wording is the one you want printed."
+msgstr "Lưu ý: biểu mẫu và báo cáo sẽ hiển thị tên trong ePT, không phải cách viết trong tệp của bạn: %s. Hãy cập nhật tên quốc gia trong ePT nếu bạn muốn in theo cách viết trong tệp."
+
+msgid "Nothing was cloned. That scheme already has a list with this name."
+msgstr "Không có gì được sao chép. Chương trình đó đã có danh sách cùng tên."
+
+msgid "Nothing was cloned. This list has no active participants."
+msgstr "Không có gì được sao chép. Danh sách này không có người tham gia nào đang hoạt động."
+
+#, php-format
+msgid "Reset %1$d password(s); queued %2$d credentials email(s)."
+msgstr "Đã đặt lại %1$d mật khẩu; đã xếp hàng %2$d email thông tin đăng nhập."
+
+#, php-format
+msgid "Reset %d password(s)."
+msgstr "Đã đặt lại %d mật khẩu."
+
+msgid "Comment updated"
+msgstr "Đã cập nhật nhận xét"
+
+msgid "Unable to update shipment comment. Please try again later."
+msgstr "Không thể cập nhật nhận xét của vòng ngoại kiểm. Vui lòng thử lại sau."
+
+msgid "Feedback form saved. Collect Feedback has been switched on for this shipment."
+msgstr "Đã lưu biểu mẫu phản hồi. Đã bật thu thập phản hồi cho vòng ngoại kiểm này."
+
+msgid "Feedback form saved."
+msgstr "Đã lưu biểu mẫu phản hồi."
+
+msgid "File not uploaded. The spreadsheet could not be read. Please open it, save again as .xlsx or .csv, and retry."
+msgstr "Chưa tải tệp lên. Không đọc được bảng tính. Hãy mở tệp, lưu lại dưới dạng .xlsx hoặc .csv rồi thử lại."
+
+msgid "File not uploaded. The data could not be saved. Check for duplicate IDs or invalid values and try again."
+msgstr "Chưa tải tệp lên. Không lưu được dữ liệu. Hãy kiểm tra mã trùng hoặc giá trị không hợp lệ rồi thử lại."
+
+msgid "File not uploaded. The file is too large to process. Please split it into smaller batches and try again."
+msgstr "Chưa tải tệp lên. Tệp quá lớn để xử lý. Hãy chia thành các đợt nhỏ hơn rồi thử lại."
+
+msgid "File not uploaded. An unexpected error occurred while processing the file. Please try again, or contact the administrator if the issue persists."
+msgstr "Chưa tải tệp lên. Đã xảy ra lỗi không mong muốn khi xử lý tệp. Hãy thử lại hoặc liên hệ quản trị viên nếu sự cố vẫn tiếp diễn."
+
+msgid "The uploaded files could not be found. Please upload them again."
+msgstr "Không tìm thấy các tệp đã tải lên. Vui lòng tải lên lại."
+
+msgid "No files were uploaded. Please upload files before submitting."
+msgstr "Chưa có tệp nào được tải lên. Vui lòng tải tệp lên trước khi gửi."
+
+msgid "No participants were selected."
+msgstr "Chưa chọn người tham gia nào."
+
+#, php-format
+msgid "%1$d file(s) distributed to %2$d participant(s) successfully"
+msgstr "Đã phân phối thành công %1$d tệp cho %2$d người tham gia"
+
+#, php-format
+msgid "Distributed %1$d file cop(ies); %2$d failed. Please review and try again."
+msgstr "Đã phân phối %1$d bản sao tệp; %2$d không thành công. Vui lòng kiểm tra và thử lại."
+
+msgid "Draft saved successfully. Please complete and submit your response before the due date. Only fully submitted responses are evaluated."
+msgstr "Đã lưu bản nháp thành công. Vui lòng hoàn thành và gửi kết quả trước hạn chót. Chỉ những kết quả đã gửi đầy đủ mới được đánh giá."
+
+msgid "Impersonation session expired due to inactivity."
+msgstr "Phiên đăng nhập thay đã hết hạn do không hoạt động."
+
+msgid "Please change your password to proceed."
+msgstr "Vui lòng đổi mật khẩu để tiếp tục."
+
+msgid "Missed mandatory fields on the form"
+msgstr "Chưa điền các trường bắt buộc trong biểu mẫu"

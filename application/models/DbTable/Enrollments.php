@@ -111,7 +111,7 @@ class Application_Model_DbTable_Enrollments extends Zend_Db_Table_Abstract
                 'message' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
-            $alertMsg->message = 'Enrolment failed. Please try again.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Enrolment failed. Please try again.');
             return ['ok' => false, 'count' => 0, 'error' => 'save_failed', 'trace_id' => $traceId];
         }
     }
@@ -123,12 +123,12 @@ class Application_Model_DbTable_Enrollments extends Zend_Db_Table_Abstract
     {
         $decoded = json_decode((string) ($params['selectedForEnrollment'] ?? ''), true);
         if (!is_array($decoded)) {
-            $alertMsg->message = 'Invalid enrolment payload. Please reload the page and try again.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Invalid enrolment payload. Please reload the page and try again.');
             return ['ok' => false, 'count' => 0, 'error' => 'invalid_payload'];
         }
         $ids = array_values(array_unique(array_filter(array_map('intval', $decoded))));
         if (empty($ids) && empty($params['allowEmptyList'])) {
-            $alertMsg->message = 'No participants selected for enrolment.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('No participants selected for enrolment.');
             return ['ok' => false, 'count' => 0, 'error' => 'empty_selection'];
         }
 
@@ -184,7 +184,7 @@ class Application_Model_DbTable_Enrollments extends Zend_Db_Table_Abstract
             $listName,
             $auditBefore
         );
-        $alertMsg->message = 'Enrollment list saved';
+        $alertMsg->message = Zend_Registry::get('translate')->_('Enrollment list saved');
         return ['ok' => true, 'count' => count($ids), 'added' => $added, 'removed' => $removed];
     }
 

@@ -219,7 +219,8 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
             // listing page instead of a silent "DM created, no mappings" state.
             if (!$isPtcc && is_array($mapResult) && isset($mapResult['ok']) && $mapResult['ok'] === false) {
                 $alert = new Zend_Session_Namespace('alertSpace');
-                $alert->alertMsg = 'Data Manager was created, but participant mapping was not saved. Open the Data Manager and map participants from there.';
+                // The layouts show ->message. This was set as ->alertMsg before, and never shown.
+                $alert->message = Zend_Registry::get('translate')->_('Data Manager was created, but participant mapping was not saved. Open the Data Manager and map participants from there.');
                 Pt_Commons_LoggerUtility::logError('addUser: participant mapping skipped', [
                     'dm_id' => $dmId,
                     'allparticipant_raw' => isset($params['allparticipant']) ? (is_string($params['allparticipant']) ? mb_substr($params['allparticipant'], 0, 200) : gettype($params['allparticipant'])) : 'missing',
@@ -1983,7 +1984,7 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
         $managerLabel = ($type === 'ptcc') ? 'PTCCs' : 'data managers';
         $this->auditBulkImport("Bulk imported {$importedCount} {$managerLabel}", $response);
 
-        $alertMsg->message = 'Your file was imported successfully';
+        $alertMsg->message = Zend_Registry::get('translate')->_('Your file was imported successfully');
         return $response;
     }
 

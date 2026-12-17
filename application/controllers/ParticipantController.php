@@ -1079,7 +1079,7 @@ class ParticipantController extends Zend_Controller_Action
             return;
         }
         if (!$feedbackService->checkExpiry($sid)) {
-            $alertMsg->message = 'Feedback form expired!';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Feedback form expired!');
             $this->redirect('/participant/report');
             return;
         }
@@ -1097,7 +1097,7 @@ class ParticipantController extends Zend_Controller_Action
             $this->view->mID = $mid;
             $this->view->questions = $result = $feedbackService->getFeedBackQuestions($sid, $mid);
             if (count($result['result']) == 0) {
-                $alertMsg->message = 'Question not available for now. Please try again later.';
+                $alertMsg->message = Zend_Registry::get('translate')->_('Question not available for now. Please try again later.');
                 $this->redirect('/participant/report');
             }
             $this->view->ans = $feedbackService->getFeedBackAnswers($sid, $pid, $mid);

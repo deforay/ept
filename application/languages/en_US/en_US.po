@@ -28178,3 +28178,296 @@ msgstr ""
 
 msgid "Minutes after a shipment deadline during which a participant who opened the response form before the deadline may still submit. The submission is saved as late, and it is not scored unless an admin allows it. 0 disables it."
 msgstr ""
+
+msgid "An unexpected error occurred. Please try again."
+msgstr ""
+
+msgid "Data Manager was created, but participant mapping was not saved. Open the Data Manager and map participants from there."
+msgstr ""
+
+msgid "Data manager not found."
+msgstr ""
+
+msgid "Enrollment import failed. Please try again."
+msgstr ""
+
+msgid "Enrollment list saved"
+msgstr ""
+
+msgid "Enrolment failed. Please try again."
+msgstr ""
+
+msgid "Feedback form expired!"
+msgstr ""
+
+#, php-format
+msgid "File not uploaded. %s"
+msgstr ""
+
+msgid "File not uploaded. Something went wrong please try again later!"
+msgstr ""
+
+msgid "Inactive data managers cannot be viewed as participants."
+msgstr ""
+
+msgid "Invalid enrolment payload. Please reload the page and try again."
+msgstr ""
+
+msgid "Invalid selection payload. Please try again."
+msgstr ""
+
+msgid "Invalid shipment payload. Please reload the page and try again."
+msgstr ""
+
+msgid "Invalid username or password. Please try again."
+msgstr ""
+
+msgid "List archived. Its participants are still enrolled."
+msgstr ""
+
+msgid "List cloned. You can now add or remove participants."
+msgstr ""
+
+msgid "List deleted."
+msgstr ""
+
+msgid "List reactivated."
+msgstr ""
+
+msgid "List renamed."
+msgstr ""
+
+msgid "Lists merged."
+msgstr ""
+
+msgid "Mapped Successfully"
+msgstr ""
+
+msgid "Mapping completed successfully"
+msgstr ""
+
+msgid "New announcement created successfully"
+msgstr ""
+
+msgid "No participants selected for enrolment."
+msgstr ""
+
+msgid "PDF Config Updated"
+msgstr ""
+
+msgid "Participant was excluded from the shipment"
+msgstr ""
+
+msgid "Participants added successfully"
+msgstr ""
+
+msgid "Participants mapped successfully"
+msgstr ""
+
+#, php-format
+msgid "Password reset and login email queued for %s"
+msgstr ""
+
+#, php-format
+msgid "Please check your email “%1$s”. Once you verify, you can use “%1$s” to login to ePT."
+msgstr ""
+
+msgid "Please choose a scheme."
+msgstr ""
+
+msgid "Please enter both username and password."
+msgstr ""
+
+msgid "Please enter the correct text from the image."
+msgstr ""
+
+msgid "Please review your profile and primary email."
+msgstr ""
+
+#, php-format
+msgid "Please verify your new email: %s"
+msgstr ""
+
+msgid "Question not available for now. Please try again later."
+msgstr ""
+
+msgid "Question saved successfully"
+msgstr ""
+
+msgid "Saved Successfully"
+msgstr ""
+
+msgid "Shipment Results NOT UPDATED for this participant"
+msgstr ""
+
+msgid "Shipment Results for this participant updated successfully"
+msgstr ""
+
+msgid "Shipment saved. It collects participant feedback, so please build its feedback form now — the shipment cannot be finalized until you do."
+msgstr ""
+
+msgid "Shipping failed. Please try again."
+msgstr ""
+
+msgid "Sorry we could not record your result. Please try again or contact the PT administrator"
+msgstr ""
+
+#, php-format
+msgid "Sorry we could not record your result. Please try again or contact the PT administrator. Reason: %s"
+msgstr ""
+
+msgid "Sorry, we could not update your password(check you enter correct old password). Please try again"
+msgstr ""
+
+msgid "Sorry, we could not update your password. Please try again"
+msgstr ""
+
+msgid "Sorry. Unable to log you in. Please check the text from image"
+msgstr ""
+
+msgid "Sorry. Unable to log you in. Please check your login credentials"
+msgstr ""
+
+msgid "Test kits updated successfully."
+msgstr ""
+
+msgid "Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date"
+msgstr ""
+
+msgid "The Default list cannot be renamed, merged, archived or deleted."
+msgstr ""
+
+msgid "The list now belongs to the scheme and can be edited."
+msgstr ""
+
+msgid "The name did not match, so the list was not deleted."
+msgstr ""
+
+msgid "This password reset link is invalid or has expired."
+msgstr ""
+
+msgid "This review has expired or was already imported. Please upload the file again."
+msgstr ""
+
+msgid "This scheme already has a list with that name. Use Merge to combine the two lists."
+msgstr ""
+
+#, php-format
+msgid "Unable to upload file. %s"
+msgstr ""
+
+msgid "Updated Successfully"
+msgstr ""
+
+msgid "You already use this address. Please try a different email."
+msgstr ""
+
+msgid "Your account has been permanently locked. Please contact the PT Administrator for support."
+msgstr ""
+
+msgid "Your account is inactive. Please contact the PT Administrator for support."
+msgstr ""
+
+msgid "Your email address has been changed. Check your registered email for the instructions."
+msgstr ""
+
+msgid "Your feedback response successfully submitted."
+msgstr ""
+
+msgid "Your file was imported successfully"
+msgstr ""
+
+msgid "Your password has been updated."
+msgstr ""
+
+msgid "Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it."
+msgstr ""
+
+#, php-format
+msgid "Your account is temporarily locked. Please try again in %s minutes."
+msgstr ""
+
+#, php-format
+msgid "Your account has been temporarily locked. Please try again in %s minutes."
+msgstr ""
+
+msgid "No participants selected. Nothing was changed."
+msgstr ""
+
+msgid "Save failed. Please try again."
+msgstr ""
+
+#, php-format
+msgid "\"%1$s\" (%2$d row(s)) is stored in ePT as \"%3$s\""
+msgstr ""
+
+#, php-format
+msgid "Note: forms and reports will show the ePT name, not the spelling in your file: %s. Update the country name in ePT if the file wording is the one you want printed."
+msgstr ""
+
+msgid "Nothing was cloned. That scheme already has a list with this name."
+msgstr ""
+
+msgid "Nothing was cloned. This list has no active participants."
+msgstr ""
+
+#, php-format
+msgid "Reset %1$d password(s); queued %2$d credentials email(s)."
+msgstr ""
+
+#, php-format
+msgid "Reset %d password(s)."
+msgstr ""
+
+msgid "Comment updated"
+msgstr ""
+
+msgid "Unable to update shipment comment. Please try again later."
+msgstr ""
+
+msgid "Feedback form saved. Collect Feedback has been switched on for this shipment."
+msgstr ""
+
+msgid "Feedback form saved."
+msgstr ""
+
+msgid "File not uploaded. The spreadsheet could not be read. Please open it, save again as .xlsx or .csv, and retry."
+msgstr ""
+
+msgid "File not uploaded. The data could not be saved. Check for duplicate IDs or invalid values and try again."
+msgstr ""
+
+msgid "File not uploaded. The file is too large to process. Please split it into smaller batches and try again."
+msgstr ""
+
+msgid "File not uploaded. An unexpected error occurred while processing the file. Please try again, or contact the administrator if the issue persists."
+msgstr ""
+
+msgid "The uploaded files could not be found. Please upload them again."
+msgstr ""
+
+msgid "No files were uploaded. Please upload files before submitting."
+msgstr ""
+
+msgid "No participants were selected."
+msgstr ""
+
+#, php-format
+msgid "%1$d file(s) distributed to %2$d participant(s) successfully"
+msgstr ""
+
+#, php-format
+msgid "Distributed %1$d file cop(ies); %2$d failed. Please review and try again."
+msgstr ""
+
+msgid "Draft saved successfully. Please complete and submit your response before the due date. Only fully submitted responses are evaluated."
+msgstr ""
+
+msgid "Impersonation session expired due to inactivity."
+msgstr ""
+
+msgid "Please change your password to proceed."
+msgstr ""
+
+msgid "Missed mandatory fields on the form"
+msgstr ""
