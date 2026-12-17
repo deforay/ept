@@ -1599,6 +1599,38 @@ final class Application_Model_Dts
     public function getEffectiveTestKitList($shipmentId, bool $countryAdapted = false, array $keepSelectable = []): array
     {
         $kits = $this->getAllDtsTestKitList($countryAdapted);
+
+        // A kit this response saved can be missing from the catalog above: one from
+        // another scheme (typed under "Other"), or one not PT-provider validated on the
+        // API path. Fetch those rows on their own, with no positions set; the loop
+        // below turns on only the positions where this response saved them. This
+        // keeps the kit selectable for this lab without adding it to anyone else's list.
+        $listed = array_flip(array_map(fn ($k) => (string) $k['TESTKITNAMEID'], $kits));
+        $missing = [];
+        foreach ($keepSelectable as $ids) {
+            foreach ($ids as $id) {
+                $id = (string) $id;
+                if ($id !== '' && !isset($listed[$id])) {
+                    $missing[$id] = true;
+                }
+            }
+        }
+        if ($missing !== []) {
+            $extra = $this->db->fetchAll(
+                $this->db->select()
+                    ->from(['t' => 'r_testkitnames'], [
+                        'TESTKITNAMEID' => 'TestKitName_ID',
+                        'TESTKITNAME' => 'TestKit_Name',
+                        'attributes',
+                        'APPROVED' => 'Approval',
+                    ])
+                    ->where('t.TestKitName_ID IN (?)', array_keys($missing))
+            );
+            foreach ($extra as $row) {
+                $kits[] = $row + ['scheme_type' => 'dts', 'testkit_1' => '0', 'testkit_2' => '0', 'testkit_3' => '0'];
+            }
+        }
+
         $shipmentKitPos = $this->getShipmentTestkitPositions($shipmentId);
         $approvedOnly = Application_Service_Common::participantTestkitsApprovedOnly();
         foreach ($kits as &$kit) {

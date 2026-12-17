@@ -341,14 +341,8 @@ class Application_Model_DbTable_Testkitnames extends Zend_Db_Table_Abstract
 
         $existing = $this->fetchRow($this->select()->where('TestKit_Name = ?', $testkitName));
         if ($existing !== null) {
-            if (!empty($scheme)) {
-                // A kit from another scheme joins this one with every position off, so
-                // other labs' dropdowns are unchanged and this response can still show it.
-                $this->getAdapter()->query(
-                    'INSERT IGNORE INTO scheme_testkit_map (scheme_type, testkit_id) VALUES (?, ?)',
-                    [$scheme, $existing['TestKitName_ID']]
-                );
-            }
+            // Reuse it as is. The response form keeps a saved kit selectable on that
+            // response (Dts::getEffectiveTestKitList), so no catalog change is needed.
             return (string) $existing['TestKitName_ID'];
         }
 
