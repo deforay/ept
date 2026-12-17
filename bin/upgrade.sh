@@ -1067,7 +1067,10 @@ upgrade_instance() {
     # If this run has no commit, the VERSION.txt left from an earlier run names
     # code the instance no longer runs. Remove it so the next upgrade does not
     # report a change from that older commit.
-    [ -z "$new_sha" ] && rm -f "${ept_path}/VERSION.txt"
+    # A symlinked VERSION.txt is the operator's, so it is left alone.
+    if [ -z "$new_sha" ] && [ ! -L "${ept_path}/VERSION.txt" ]; then
+        rm -f "${ept_path}/VERSION.txt"
+    fi
 
     print success "Files copied to ${ept_path}."
     log_action "Files copied to ${ept_path}."
@@ -1236,8 +1239,8 @@ upgrade_instance() {
     local change=""
     if [ -n "$old_sha" ] && [ -n "$new_sha" ]; then
         if [ "$old_sha" = "$new_sha" ]; then
-            change="at ${new_sha:0:12} (no code change)"
-            print info "Already at commit ${new_sha:0:12} (no code change)."
+            change="at ${new_sha:0:12} (same commit as before)"
+            print info "Same commit as before: ${new_sha:0:12}"
         else
             change="${old_sha:0:12} -> ${new_sha:0:12}"
             print success "Updated commit ${old_sha:0:12} -> ${new_sha:0:12}"
