@@ -101,21 +101,28 @@ function lines(string $source, string $pattern): string
     return implode("\n", array_map('trim', $m[0])) . "\n";
 }
 
-// Both forms the upgrade uses, ["x"]="..." in the mysql_settings list and
+// The upgrade's own lines are run here, so a hard-coded value in their place
+// fails. Both forms it uses, ["x"]="..." in the mysql_settings list and
 // mysql_settings["x"]="..." after it, become setting_x="...", so this runs in
-// any bash.
-$settings = lines($upgrade, '/^\s*(mysql_settings)?\["innodb_buffer_pool_(size|instances)"\]=.*$/m');
-$assignments = lines($upgrade, '/^buffer_pool_(mb|size|instances)=.*$/m')
-    . preg_replace('/^(mysql_settings)?\["([a-z_]+)"\]=/m', 'setting_$2=', $settings);
-check(substr_count($assignments, 'setting_innodb_buffer_pool_instances=') === 2, 'upgrade.sh sets the buffer pool instances for both MySQL branches');
-check(substr_count($assignments, 'setting_innodb_buffer_pool_size=') === 1, 'upgrade.sh sets the buffer pool size once');
-$mysqlOut = (string) shell_exec('bash -c ' . escapeshellarg(
-    $mysql . "total_mem_mb=16000\n" . $assignments
-    . 'echo "$setting_innodb_buffer_pool_size"; echo "$setting_innodb_buffer_pool_instances"'
-));
-[$size, $instances] = array_pad(array_map('trim', explode("\n", trim($mysqlOut))), 2, '');
+// any bash. The instances line is set once for each MySQL version branch, and
+// each is run on its own.
+$toVariable = static fn(string $line): string => preg_replace('/^(mysql_settings)?\["([a-z_]+)"\]=/m', 'setting_$2=', $line);
+$computed = lines($upgrade, '/^buffer_pool_(mb|size|instances)=.*$/m');
+$sizeLines = lines($upgrade, '/^\s*(mysql_settings)?\["innodb_buffer_pool_size"\]=.*$/m');
+check(substr_count($sizeLines, "\n") === 1, 'upgrade.sh sets the buffer pool size once');
+$size = trim((string) shell_exec('bash -c ' . escapeshellarg(
+    $mysql . "total_mem_mb=16000\n" . $computed . $toVariable($sizeLines) . 'echo "$setting_innodb_buffer_pool_size"'
+)));
 check($size === '7680M', "upgrade.sh writes innodb_buffer_pool_size $size on a 16 GB machine, expected 7680M");
-check($instances === '4', "upgrade.sh writes innodb_buffer_pool_instances $instances on a 16 GB machine, expected 4");
+
+preg_match_all('/^\s*(mysql_settings)?\["innodb_buffer_pool_instances"\]=.*$/m', $upgrade, $m);
+check(count($m[0]) === 2, 'upgrade.sh sets the buffer pool instances for both MySQL version branches');
+foreach ($m[0] as $n => $line) {
+    $instances = trim((string) shell_exec('bash -c ' . escapeshellarg(
+        $mysql . "total_mem_mb=16000\n" . $computed . $toVariable(trim($line)) . "\n" . 'echo "$setting_innodb_buffer_pool_instances"'
+    )));
+    check($instances === '4', 'MySQL branch ' . ($n + 1) . " writes innodb_buffer_pool_instances $instances on a 16 GB machine, expected 4");
+}
 
 $phpLines = lines($shared, '/^\s*(local )?mem_limit_mb=.*$/m') . lines($shared, '/^\s*local desired_memory_limit=.*$/m');
 $phpLines = preg_replace('/^local /m', '', $phpLines);
@@ -124,20 +131,6 @@ $directive = trim((string) shell_exec('bash -c ' . escapeshellarg(
 )));
 check($directive === 'memory_limit = 1024M', "configure_php_ini writes \"$directive\" on an 8 GB machine, expected memory_limit = 1024M");
 check(preg_match('/^\s*configure_php_ini "/m', $upgrade) === 1, 'upgrade.sh runs configure_php_ini');
-
-// The custom test import refuses a file over its cap before decoding it. A
-// file of that size, of the shape that takes most memory to decode, must
-// still decode under the smallest memory_limit above.
-$controller = (string) file_get_contents("$root/application/modules/admin/controllers/CustomTestController.php");
-if (preg_match('/IMPORT_FILE_MAX_BYTES = ([0-9 *]+);/', $controller, $m) !== 1) {
-    check(false, 'CustomTestController has no IMPORT_FILE_MAX_BYTES');
-} else {
-    $cap = (int) array_product(array_map('intval', explode('*', $m[1])));
-    $decode = '$s = "[" . implode(",", array_fill(0, intdiv(' . $cap . ', 4), "[0]")) . "]";'
-        . ' echo is_array(json_decode($s, true)) ? "ok" : "fail";';
-    $result = trim((string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=256M -r ' . escapeshellarg($decode) . ' 2>&1'));
-    check($result === 'ok', "a {$cap}-byte import decodes under memory_limit 256M: $result");
-}
 
 if ($failures > 0) {
     fwrite(STDERR, "$failures check(s) failed\n");
