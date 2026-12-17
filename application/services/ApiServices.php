@@ -200,13 +200,18 @@ class Application_Service_ApiServices
                 's.shipment_id=spm.shipment_id',
                 [
                     'enrolled_participants' => new Zend_Db_Expr('count(spm.participant_id)'),
-                    'responded_participants' => new Zend_Db_Expr("SUM(spm.response_status is not null AND spm.response_status like 'responded')"),
-                    'passed_participants' => new Zend_Db_Expr('SUM(' . Application_Service_Evaluation::sqlScoredAs(1, 'spm') . ')'),
-                    'failed_participants' => new Zend_Db_Expr('SUM(spm.final_result != 1 AND NOT (spm.final_result = 2 AND ' . Application_Service_Evaluation::sqlUnapprovedLateSubmission('spm') . '))'),
-                    'excluded_participants' => new Zend_Db_Expr("SUM(spm.is_excluded = 'yes')"),
+                    // The shared rules: a response counts once submitted, late or not, and a
+                    // fail is a lab scored Fail. Labs that did not respond, were excluded or
+                    // are not evaluated are no fails.
+                    // A shipment with no participants counts 0, not NULL.
+                    'responded_participants' => new Zend_Db_Expr('COALESCE(SUM(' . Application_Service_Evaluation::sqlResponseSubmitted('spm') . '), 0)'),
+                    'passed_participants' => new Zend_Db_Expr('COALESCE(SUM(' . Application_Service_Evaluation::sqlScoredAs(1, 'spm') . '), 0)'),
+                    'failed_participants' => new Zend_Db_Expr('COALESCE(SUM(' . Application_Service_Evaluation::sqlScoredAs(2, 'spm') . '), 0)'),
+                    'excluded_participants' => new Zend_Db_Expr("COALESCE(SUM(spm.is_excluded = 'yes'), 0)"),
                 ],
             )->where('s.scheme_type = ?', $schemeId)
-            ->group('spm.shipment_id');
+            // Grouped by the shipment, so shipments with no participants stay apart.
+            ->group('s.shipment_id');
         return $this->db->fetchAll($sql);
     }
 

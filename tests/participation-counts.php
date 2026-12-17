@@ -168,6 +168,23 @@ $pdo->exec('ALTER TABLE shipment ADD COLUMN number_of_samples INTEGER');
 $pdo->exec('ALTER TABLE shipment ADD COLUMN status TEXT');
 $api = array_values(array_filter((new Application_Service_ApiServices())->fetchShipmentDetails('dts'), fn($r) => $r['enrolled_participants'] == count($stale)))[0] ?? [];
 check((int) ($api['passed_participants'] ?? -1) === 2 && (int) ($api['failed_participants'] ?? -1) === 1, 'the API counts no stale outcome as a pass or a fail');
+// A lab that did not respond is stored with result 0. It, an excluded lab and a
+// not evaluated lab are no fails. A late or not tested response is a response.
+$db->insert('shipment', ['shipment_id' => 9, 'shipment_date' => '2026-03-01', 'scheme_type' => 'eid']);
+$apiRows = [['noresponse', 0], ['draft', 0], ['responded', 1], ['responded', 2], ['late', 2], ['responded', 3], ['responded', 4], ['nottested', 0]];
+foreach ($apiRows as $i => [$status, $result]) {
+    $db->insert('shipment_participant_map', ['map_id' => 900 + $i, 'shipment_id' => 9, 'participant_id' => 900 + $i, 'response_status' => $status, 'final_result' => $result, 'is_excluded' => $result === 3 ? 'yes' : 'no']);
+}
+$api = (new Application_Service_ApiServices())->fetchShipmentDetails('eid')[0] ?? [];
+check((int) ($api['failed_participants'] ?? -1) === 2, 'the API counts only labs scored Fail as failed (got ' . ($api['failed_participants'] ?? 'none') . ')');
+check((int) ($api['responded_participants'] ?? -1) === 6, 'the API counts late and not tested responses, and no draft (got ' . ($api['responded_participants'] ?? 'none') . ')');
+check((int) ($api['passed_participants'] ?? -1) === 1 && (int) ($api['excluded_participants'] ?? -1) === 1, 'the API counts passes and exclusions as before');
+// Two shipments with no participants stay two rows, each counting 0.
+$db->insert('shipment', ['shipment_id' => 10, 'shipment_date' => '2026-04-01', 'scheme_type' => 'eid']);
+$db->insert('shipment', ['shipment_id' => 11, 'shipment_date' => '2026-05-01', 'scheme_type' => 'eid']);
+$apiAll = (new Application_Service_ApiServices())->fetchShipmentDetails('eid');
+$empty = array_values(array_filter($apiAll, fn($r) => (int) $r['enrolled_participants'] === 0));
+check(count($apiAll) === 3 && count($empty) === 2 && $empty[0]['failed_participants'] !== null && (int) $empty[0]['excluded_participants'] === 0, 'the API lists each shipment with no participants on its own, with counts of 0');
 
 // A participant sees the feedback questions for its own result, never for a stale one.
 $pdo->exec('CREATE TABLE r_feedback_questions (question_id INTEGER, question_show_to TEXT)');
