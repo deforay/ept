@@ -11,6 +11,6 @@ foreach ($this->testkitList as $testkitList) {
     } elseif (!empty($testkitList['scheme_type']) && $testkitList['scheme_type'] == $stage) {
         $selected = "selected='selected'";
     }
-    $result .= '<option value="' . $testkitList['TESTKITNAMEID'] . '"' . $selected . '>' . $testkitList['TESTKITNAME'] . '</option>';
+    $result .= '<option value="' . $this->escape((string) $testkitList['TESTKITNAMEID']) . '"' . $selected . '>' . $this->escape((string) $testkitList['TESTKITNAME']) . '</option>';
 }
 echo $result;
