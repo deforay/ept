@@ -1607,6 +1607,10 @@ final class Application_Model_Dts
                 $saved = in_array($kitId, $keepSelectable[$pos] ?? [], true);
                 if (isset($shipmentKitPos[$pos])) {
                     $kit[$pos] = (in_array($kitId, $shipmentKitPos[$pos], true) || $saved) ? '1' : '0';
+                } elseif ($saved) {
+                    // A kit typed under "Other" can be an existing kit from another
+                    // position's list. It stays where this response saved it.
+                    $kit[$pos] = '1';
                 }
                 // Participants pick only approved kits. An unapproved kit stays offered
                 // only where this response already saved it.
