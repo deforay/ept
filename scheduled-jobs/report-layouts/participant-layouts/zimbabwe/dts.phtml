@@ -515,6 +515,27 @@ if (!empty($resultArray['shipment'])) {
                         <td style="text-align:center;width:20%;">' . ($participantPerformance['valid_responses'] > 0 ? (round($participantPerformance['number_passed'] / $participantPerformance['valid_responses'], 2) * 100) . '%' : '-') . '</td>
                     </tr>
                 </table>';
+            // Keep the heading and the table on one page: a page break inside it left the
+            // heading row alone at the foot of the page. Measure it and start a new page
+            // only when it will not fit, as the EID layout does for its failure table.
+            $margins = $pdf->getMargins();
+            $tableWidth = $pdf->getPageWidth() - $margins['left'] - $margins['right'];
+            $labTxtHeight = 8; // the section heading
+            foreach ([
+                ['Total Number of Participants Enrolled', 'Total Number of Participants That Participated', 'Response Rate'],
+                ['0', '0', '0'],
+                ['Total Number of Participants submitted results', 'Total Number of participants with satisfactory performance', 'Pass Rate'],
+                ['0', '0', '0'],
+            ] as $cells) {
+                $labTxtHeight += 2 + max(
+                    $pdf->getStringHeight($tableWidth * 0.4, $cells[0]),
+                    $pdf->getStringHeight($tableWidth * 0.4, $cells[1]),
+                    $pdf->getStringHeight($tableWidth * 0.2, $cells[2])
+                );
+            }
+            if ($labTxtHeight > $pdf->getPageHeight() - $pdf->GetY() - $pdf->getBreakMargin()) {
+                $pdf->AddPage();
+            }
             $pdf->writeHTML($labTxt, true, false, true, false, '');
 
             // The left signature slot is captioned "Scheme Coordinator" and the right one
