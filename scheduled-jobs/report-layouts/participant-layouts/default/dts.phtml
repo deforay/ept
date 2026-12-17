@@ -160,6 +160,10 @@ if (!empty($resultArray['shipment'])) {
                 }
             }
         }
+        // A hidden test gets no reading column either.
+        $infoCols['test2'] = $infoCols['test2'] && $shipmentAttributesScreeningTestDisplay === '';
+        $infoCols['test3'] = $infoCols['test3'] && $testThreeOptionalDisplay === '';
+        $infoColCount = count(array_filter($infoCols));
         $testkit3Colspan = $testkit2Colspan = $testkit1Colspan = 1;
         if ($infoCols['test1']) {
             $noOfCol += 1;
@@ -433,7 +437,7 @@ if (!empty($resultArray['shipment'])) {
 
             if ($allowRepeatTests == 'yes') {
                 $labRes .= '<tr style="background-color:#dbe4ee;">
-                            <th colspan="' . ($noTest + 1) . '" style="width:' . ($width * ($noTest + 1)) . '%;"></th>
+                            <th colspan="' . ($noTest + 1 + $infoColCount) . '" style="width:' . ($width * ($noTest + 1 + $infoColCount)) . '%;"></th>
                             <th colspan="' . $noTest . '" style="text-align:center;font-weight:bold;width:' . ($width * $noTest) . '%;"><b>' . Pt_Commons_TranslateUtility::safeTranslate('Repeat Test') . '</b></th>
                             <th colspan="4" style="width:' . $width . '%;"></th>
                         </tr>';
