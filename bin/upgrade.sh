@@ -1014,10 +1014,10 @@ upgrade_instance() {
     # The commit this instance runs, read before the new files land. VERSION.txt
     # is stamped from the source mirror and copied into every instance.
     local old_sha="" new_sha="" version_link=0
-    [ -f "${ept_path}/VERSION.txt" ] && old_sha=$(head -n1 "${ept_path}/VERSION.txt")
-    [ -f "${src_dir}/VERSION.txt" ] && new_sha=$(head -n1 "${src_dir}/VERSION.txt")
-    old_sha="${old_sha%$'\r'}"
-    new_sha="${new_sha%$'\r'}"
+    # The first line is checked before Bash reads it, because Bash drops NUL
+    # bytes and could join two half hashes into one.
+    [ -f "${ept_path}/VERSION.txt" ] && old_sha=$(head -n1 "${ept_path}/VERSION.txt" | sed 's/\r$//' | LC_ALL=C grep -axE '[0-9a-f]{40}' || true)
+    [ -f "${src_dir}/VERSION.txt" ] && new_sha=$(head -n1 "${src_dir}/VERSION.txt" | sed 's/\r$//' | LC_ALL=C grep -axE '[0-9a-f]{40}' || true)
     # A symlinked VERSION.txt is the operator's. The copy skips it, so it does
     # not say which commit the instance runs.
     if [ -L "${ept_path}/VERSION.txt" ]; then
