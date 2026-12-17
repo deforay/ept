@@ -66,7 +66,6 @@ class AuthController extends Zend_Controller_Action
         $dbUsersProfile = new Application_Service_Participants();
         $dataManager = new Application_Service_DataManagers();
         $dmDb = new Application_Model_DbTable_DataManagers();
-        $globalConfigDb = new Application_Model_DbTable_GlobalConfig();
         $sessionAlert = new Zend_Session_Namespace('alertSpace');
 
         try {
@@ -100,56 +99,62 @@ class AuthController extends Zend_Controller_Action
                 return;
             }
 
-            // Get configuration values
-            $loginBan = $globalConfigDb->getValue('enable_login_attempt_ban');
-            $loginBanTime = (int) $globalConfigDb->getValue('temporary_login_ban_time');
-            $maxAttemptTempBan = (int) $globalConfigDb->getValue('max_attempts_for_temp_ban');
-            $maxAttemptPermBan = (int) $globalConfigDb->getValue('max_attempts_for_perm_ban');
-
-            // Get user details and check permanent ban
+            $throttle = new Application_Service_LoginThrottle();
+            // One attempt at a time per login ID, from the lock check to the record.
+            if (!$throttle->hold($username)) {
+                $sessionAlert->message = Zend_Registry::get('translate')->_('An unexpected error occurred. Please try again.');
+                $sessionAlert->status = 'failure';
+                $this->redirect($this->loginUri);
+                return;
+            }
+            // Read inside the lock, so a ban set by the attempt before is seen.
             $userDetails = $dmDb->getUserDetails($username);
+            // The lock is read from the database. The session copy only drives the
+            // countdown on the sign-in page.
             $attemptNs = new Zend_Session_Namespace('loginAttempts');
             $attemptNs->currentUser = $username;
-            $counts = is_array($attemptNs->counts ?? null) ? $attemptNs->counts : [];
-            $timers = is_array($attemptNs->timers ?? null) ? $attemptNs->timers : [];
+            $showLock = function (array $lock) use ($attemptNs, $username): void {
+                $attemptNs->counts = [$username => $lock['count']];
+                $attemptNs->timers = [$username => $lock['until'] !== null ? date('M d, Y H:i:s', $lock['until']) : null];
+            };
+            $refuse = function (string $message) use ($sessionAlert, $throttle): void {
+                $throttle->release();
+                $sessionAlert->message = $message;
+                $sessionAlert->status = 'failure';
+                $this->redirect($this->loginUri);
+            };
+            $permanentMessage = Zend_Registry::get('translate')->_('Your account has been permanently locked. Please contact the PT Administrator for support.');
 
             if (
                 isset($userDetails) && !empty($userDetails) &&
                 isset($userDetails['login_ban']) && $userDetails['login_ban'] === 'yes'
             ) {
-                $sessionAlert->message = Zend_Registry::get('translate')->_('Your account has been permanently locked. Please contact the PT Administrator for support.');
-                $sessionAlert->status = 'failure';
-                $this->redirect($this->loginUri);
+                $refuse($permanentMessage);
                 return;
             }
 
-            // Initialize login attempts for this user
-            if (
-                !isset($counts[$username]) ||
-                empty($loginBan) ||
-                $loginBan !== 'yes' ||
-                !$userDetails ||
-                empty($userDetails)
-            ) {
-                $counts[$username] = 0;
-                $timers[$username] = null;
+            // Check if the login is locked
+            $lock = $throttle->lockState($username);
+            $showLock($lock);
+            if ($lock['state'] === 'temporary') {
+                $remainingMinutes = ceil(($lock['until'] - time()) / 60);
+                $refuse(sprintf(Zend_Registry::get('translate')->_('Your account is temporarily locked. Please try again in %s minutes.'), $remainingMinutes));
+                return;
+            }
+            // A login ID with no account answers as one that has, so the lock does
+            // not tell which IDs exist. An account's own permanent lock is login_ban.
+            if ($lock['state'] === 'permanent' && empty($userDetails)) {
+                $refuse($permanentMessage);
+                return;
             }
 
-            // Check if user is temporarily banned
-            if (isset($timers[$username]) && $timers[$username] !== null) {
-                $banEndTime = strtotime($timers[$username]);
-                if (time() < $banEndTime) {
-                    $remainingMinutes = ceil(($banEndTime - time()) / 60);
-                    $attemptNs->counts = $counts;
-                    $attemptNs->timers = $timers;
-                    $sessionAlert->message = sprintf(Zend_Registry::get('translate')->_('Your account is temporarily locked. Please try again in %s minutes.'), $remainingMinutes);
-                    $sessionAlert->status = 'failure';
-                    $this->redirect($this->loginUri);
-                    return;
-                }
-                // Ban expired, reset attempts
-                $counts[$username] = 0;
-                $timers[$username] = null;
+            // The attempt is recorded as failed before the password is checked. With
+            // the lock on, an attempt that cannot be recorded is refused, because it
+            // would never be counted.
+            $attemptId = $throttle->recordAttempt($username);
+            if ($attemptId === null && $throttle->enabled()) {
+                $refuse(Zend_Registry::get('translate')->_('An unexpected error occurred. Please try again.'));
+                return;
             }
 
             // Authenticate user
@@ -159,33 +164,25 @@ class AuthController extends Zend_Controller_Action
             if (isset($result) && !empty($result) && isset($result['password'])) {
                 $passwordVerify = password_verify($password, $result['password']);
             }
-            $userId = null;
 
             // Checked only after the password matches, so account status can't be probed.
             if ($passwordVerify && strtolower((string) ($result['status'] ?? '')) !== 'active') {
-                (new Application_Model_DbTable_UserLoginHistory())->addLoginHistory([
-                    'user_id' => $result['dm_id'],
-                    'login_context' => 'participant',
-                    'login_status' => 'failed',
-                    'login_id' => $username,
-                ]);
-                $sessionAlert->message = Zend_Registry::get('translate')->_('Your account is inactive. Please contact the PT Administrator for support.');
-                $sessionAlert->status = 'failure';
-                $this->redirect($this->loginUri);
+                $throttle->markAttempt($attemptId, 'inactive', $result['dm_id']);
+                $refuse(Zend_Registry::get('translate')->_('Your account is inactive. Please contact the PT Administrator for support.'));
                 return;
             }
 
             if (isset($result) && !empty($result) && $passwordVerify) {
-                // Successful login - clear login attempts
-                unset($counts[$username], $timers[$username]);
-                $attemptNs->counts = $counts;
-                $attemptNs->timers = $timers;
-                unset($attemptNs->currentUser);
+                unset($attemptNs->counts, $attemptNs->timers, $attemptNs->currentUser);
 
                 // Regenerate session ID for security. Cookie is intentionally a
                 // session cookie (no rememberMe) — the 30-min idle in PreSetter
                 // is the real ceiling, and a closed browser should require login.
                 Zend_Session::regenerateId();
+                // Recorded now, before any redirect below, so it ends the failure
+                // count and carries the new session.
+                $throttle->markAttempt($attemptId, 'success', $result['dm_id']);
+                $throttle->release();
 
                 // Set up user sessions
                 $loggedUser = new Zend_Session_Namespace('loggedUser');
@@ -263,19 +260,6 @@ class AuthController extends Zend_Controller_Action
                     return;
                 }
 
-                // Insert login history
-                $userId = $result['dm_id']; // Set this to the logged-in user's ID
-
-                $loginHistoryModel = new Application_Model_DbTable_UserLoginHistory();
-                $loginData = [
-                    'user_id' => $userId,
-                    'login_context' => 'participant', // or 'failed' if login failed
-                    'login_status' => 'success', // Indicate failed login
-                    'login_id' => $username, // This can be set to a unique ID if needed
-                ];
-
-                $loginHistoryModel->addLoginHistory($loginData);
-
                 // To check the re-drection for participant after logged in
                 $dbUsersProfile = new Application_Service_Participants();
                 $shipmentService = new Application_Service_Shipments();
@@ -290,61 +274,23 @@ class AuthController extends Zend_Controller_Action
                     $this->redirect('/participant/dashboard');
                 }
             } else {
-                // Failed login - handle login attempts and banning
-                if (
-                    isset($loginBan) && $loginBan === 'yes' &&
-                    isset($counts[$username])
-                ) {
-
-                    $counts[$username]++;
-
-                    // Check for temporary ban
-                    if (
-                        $counts[$username] >= $maxAttemptTempBan &&
-                        $counts[$username] < $maxAttemptPermBan
-                    ) {
-                        $timers[$username] = date('M d, Y H:i:s', strtotime("+{$loginBanTime} minutes"));
-                        $attemptNs->counts = $counts;
-                        $attemptNs->timers = $timers;
-                        $sessionAlert->message = sprintf(Zend_Registry::get('translate')->_('Your account has been temporarily locked. Please try again in %s minutes.'), $loginBanTime);
-                        $sessionAlert->status = 'failure';
-                        $this->redirect($this->loginUri);
-                        return;
-                    }
-
-                    // Check for permanent ban
-                    if ($counts[$username] >= $maxAttemptPermBan) {
-                        if (
-                            isset($userDetails) && !empty($userDetails) &&
-                            isset($userDetails['primary_email'])
-                        ) {
+                // Failed login. The attempt is already recorded as failed.
+                if ($throttle->enabled()) {
+                    $lock = $throttle->lockState($username);
+                    $showLock($lock);
+                    if ($lock['state'] === 'permanent') {
+                        if (!empty($userDetails) && isset($userDetails['primary_email'])) {
                             $dmDb->setLoginAtempBan($userDetails['primary_email']);
                         }
-                        $attemptNs->counts = $counts;
-                        $attemptNs->timers = $timers;
-                        $sessionAlert->message = Zend_Registry::get('translate')->_('Your account has been permanently locked. Please contact the PT Administrator for support.');
-                        $sessionAlert->status = 'failure';
-                        $this->redirect($this->loginUri);
+                        $refuse($permanentMessage);
                         return;
                     }
-
-                    // Persist incremented counter even when not yet banned.
-                    $attemptNs->counts = $counts;
-                    $attemptNs->timers = $timers;
+                    if ($lock['state'] === 'temporary') {
+                        $refuse(sprintf(Zend_Registry::get('translate')->_('Your account has been temporarily locked. Please try again in %s minutes.'), $throttle->banMinutes()));
+                        return;
+                    }
                 }
-
-                // Insert login history
-                //$userId = $authenticatedUserId; // Set this to the logged-in user's ID
-
-                $loginHistoryModel = new Application_Model_DbTable_UserLoginHistory();
-                $loginData = [
-                    'user_id' => $userId,
-                    'login_context' => 'participant', // or 'failed' if login failed
-                    'login_status' => 'failed', // Indicate failed login
-                    'login_id' => $username, // This can be set to a unique ID if needed
-                ];
-
-                $loginHistoryModel->addLoginHistory($loginData);
+                $throttle->release();
 
                 // Generic login failure message
                 $sessionAlert->message = Zend_Registry::get('translate')->_('Invalid username or password. Please try again.');

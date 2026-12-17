@@ -925,6 +925,8 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
             . "WHEN 'failed' THEN 'Login failed' "
             . "WHEN 'banned' THEN 'Login blocked' "
             . "WHEN 'locked' THEN 'Account locked' "
+            . "WHEN 'inactive' THEN 'Login refused: account inactive' "
+            . "WHEN 'unverified' THEN 'Login refused: email change not verified' "
             . "ELSE CONCAT('Login attempt: ', COALESCE(l.login_status, 'unknown')) END";
 
         // Matched column order for both branches; aliases come from the first.
