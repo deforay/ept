@@ -18,7 +18,7 @@
 							class="isRequired form-control" title="<?= $this->htmlTranslate("Please enter the Testkit Name here") ?>"
 							placeholder="<?= $this->htmlTranslate("Please enter the Testkit Name here") ?>"
 							onblur="checkDuplicate('r_testkitnames', 'TestKit_Name', this, '<?php echo "TestKitName_ID##" . $this->result['TestKitName_ID']; ?>', '<?= $this->jsTranslate('This Testkit Name already exists for another Testkit. Please try something else.') ?>')"
-							value="<?php echo $this->result['TestKit_Name']; ?>" />
+							value="<?= $this->escape((string) ($this->result['TestKit_Name'] ?? '')); ?>" />
 					</div>
 				</div>
 				<div class="form-group col-lg-6">
