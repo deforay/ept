@@ -93,7 +93,8 @@
             "@php tests/login-throttle.php",
             "@php tests/enrollment-deadline.php",
             "@php tests/account-sign-out.php",
-            "@php tests/server-memory-sizing.php"
+            "@php tests/server-memory-sizing.php",
+            "@php tests/custom-test-import.php"
         ],
         "qc": [
             "@cs-check",

@@ -225,10 +225,6 @@ class Admin_CustomTestController extends Zend_Controller_Action
         $request = $this->getRequest();
         if ($request->isPost()) {
             $payload = $this->readImportFile();
-            if ($payload !== null && !is_array($payload['tests'][0]['scheme'] ?? null)) {
-                $this->view->error = Zend_Registry::get('translate')->_('The selected file is not a custom test export.');
-                $payload = null;
-            }
             if ($payload === null) {
                 // The details form cannot show an error, so show the upload page with it.
                 $this->_helper->viewRenderer->setRender('import');
@@ -240,10 +236,10 @@ class Admin_CustomTestController extends Zend_Controller_Action
                 'schemeResult' => [
                     'scheme_id'        => $test['scheme']['scheme_id'],
                     'scheme_name'      => $test['scheme']['scheme_name'],
-                    'status'           => $test['scheme']['status'],
-                    'user_test_config' => json_encode($test['scheme']['user_test_config']),
+                    'status'           => $test['scheme']['status'] ?? null,
+                    'user_test_config' => json_encode($test['scheme']['user_test_config'] ?? null),
                 ],
-                'possibleResult' => $test['possibleResults'],
+                'possibleResult' => $test['possibleResults'] ?? [],
             ];
         }
     }
@@ -440,17 +436,9 @@ class Admin_CustomTestController extends Zend_Controller_Action
         Application_Model_DbTable_AuditLog::record("Updated generic test - {$schemeCode}", 'config', $extra);
     }
 
-    /** @param array<string, list<string>> $summary */
     /**
-     * A custom test export holds test settings only, a few KB. A larger file is
-     * refused before it is read. Decoding JSON can take sixty times the file's
-     * size in memory, so 1 MB stays well inside the smallest memory_limit.
-     */
-    private const IMPORT_FILE_MAX_BYTES = 1024 * 1024;
-
-    /**
-     * Reads the uploaded custom test export. On a bad file it sets the view's
-     * error and returns null.
+     * Reads the uploaded custom test export, checked by Pt_Commons_CustomTestImport.
+     * On a bad file it sets the view's error and returns null.
      */
     private function readImportFile(): ?array
     {
@@ -460,21 +448,22 @@ class Admin_CustomTestController extends Zend_Controller_Action
             return null;
         }
 
-        $file = $_FILES['importFile']['tmp_name'];
-        $size = filesize($file);
-        if ($size === false || $size > self::IMPORT_FILE_MAX_BYTES) {
-            $this->view->error = $translate->_('The selected file is too large to be a custom test export.');
-            return null;
-        }
-
-        $payload = json_decode((string) file_get_contents($file), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($payload)) {
-            $this->view->error = $translate->_('The selected file is not valid JSON.');
+        $payload = Pt_Commons_CustomTestImport::read($_FILES['importFile']['tmp_name'], $error);
+        if ($payload === null) {
+            // The messages are listed here so the translation scan finds them.
+            $messages = [
+                Pt_Commons_CustomTestImport::ERROR_TOO_LARGE => $translate->_('The selected file is too large to be a custom test export.'),
+                Pt_Commons_CustomTestImport::ERROR_NOT_JSON => $translate->_('The selected file is not valid JSON.'),
+                Pt_Commons_CustomTestImport::ERROR_NOT_EXPORT => $translate->_('The selected file is not a custom test export.'),
+                Pt_Commons_CustomTestImport::ERROR_TOO_MANY => $translate->_('The selected file has more tests or results than a custom test export can have.'),
+            ];
+            $this->view->error = $messages[$error] ?? $translate->_('The selected file is not a custom test export.');
             return null;
         }
         return $payload;
     }
 
+    /** @param array<string, list<string>> $summary */
     private function recordCustomTestImport(array $summary, bool $overwrite): void
     {
         $rows = [];
