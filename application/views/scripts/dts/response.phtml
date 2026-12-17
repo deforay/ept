@@ -423,11 +423,11 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                     value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_3"] ?? "")); ?>" />
                 <?php if ($allowRepeatTests) { ?>
                     <input type="hidden" id="retest_test_kit_other_name_update_1" name="retest_test_kit_other_name_update_1"
-                        value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_1"] ?? "")); ?>" />
+                        value="<?= $this->escape((string) ($this->allSamples[0]["repeat_test_kit_name_1"] ?? "")); ?>" />
                     <input type="hidden" id="retest_test_kit_other_name_update_2" name="retest_test_kit_other_name_update_2"
-                        value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_2"] ?? "")); ?>" />
+                        value="<?= $this->escape((string) ($this->allSamples[0]["repeat_test_kit_name_2"] ?? "")); ?>" />
                     <input type="hidden" id="retest_test_kit_other_name_update_3" name="retest_test_kit_other_name_update_3"
-                        value="<?= $this->escape((string) ($this->allSamples[0]["test_kit_name_3"] ?? "")); ?>" />
+                        value="<?= $this->escape((string) ($this->allSamples[0]["repeat_test_kit_name_3"] ?? "")); ?>" />
                 <?php }
                 $deadlinePassed = Pt_Commons_DateUtility::deadlinePassed($this->shipment['response_deadline'] ?? null); ?>
                 <div>
