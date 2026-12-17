@@ -229,8 +229,7 @@ if ($shipmentAttributesRaw !== '') {
 				<option value="responded"><?= $this->htmlTranslate("Responded"); ?></option>
 				<option value="noresponse"><?= $this->htmlTranslate("Not Responded"); ?></option>
 				<option value="late"><?= $this->htmlTranslate("Late Response"); ?></option>
-				<option value="late_submitted"><?= $this->htmlTranslate("Late Submission (pending approval)"); ?></option>
-				<option value="late_rejected"><?= $this->htmlTranslate("Late Submission (rejected)"); ?></option>
+				<option value="late_submitted"><?= $this->htmlTranslate("Late Submission"); ?></option>
 				<option value="nottested"><?= $this->htmlTranslate("Not Tested"); ?></option>
 			</select>
 		</div>
@@ -783,9 +782,7 @@ if ($shipmentAttributesRaw !== '') {
 
 		function decideLateSubmission(mid, submitted, decision) {
 			var isApprove = decision === 'approve';
-			var confirmMsg = isApprove
-				? "<?= $this->jsTranslate('Approve this late submission? Its status becomes Responded, and it stays marked as late in history.'); ?>"
-				: "<?= $this->jsTranslate('Reject this late submission?'); ?>";
+			var confirmMsg = "<?= $this->jsTranslate('Allow this late submission? It will be scored with the on-time responses.'); ?>";
 			if (!window.confirm(confirmMsg)) {
 				return;
 			}
@@ -803,7 +800,7 @@ if ($shipmentAttributesRaw !== '') {
 						// Approving pulls this participant's scores back into contention, but the
 						// shipment's evaluated scores stay stale until it is re-run - offer the
 						// same re-evaluate queue the Re-Evaluate button above uses.
-						if (isApprove && window.confirm("<?= $this->jsTranslate('This response has been approved. Re-evaluate this shipment now to update participant scores?'); ?>")) {
+						if (isApprove && window.confirm("<?= $this->jsTranslate('This late submission is allowed. Re-evaluate this shipment now to update participant scores?'); ?>")) {
 							scheduleShipmentEvaluation(currentShipmentSid, goToEvaluateList);
 							return;
 						}

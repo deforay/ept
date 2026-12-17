@@ -275,7 +275,7 @@ class Application_Service_Shipments
     /**
      * The response_status an admin edit saves. An edit never decides a late
      * submission: one that waits for a decision or was rejected keeps its status, so
-     * only Approve Late Submission can make it count. Marking the response not tested
+     * only Allow Late Submission can make it count. Marking the response not tested
      * still saves 'nottested'.
      */
     private static function adminEditStatus($db, int $mapId, string $responseStatus): string
@@ -1391,7 +1391,7 @@ class Application_Service_Shipments
                 $alertMsg->message = 'Updated Successfully';
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. Your PT provider will review it before it is evaluated.';
+                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
                 } else {
                     $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
                 }
@@ -1544,7 +1544,7 @@ class Application_Service_Shipments
                 $alertMsg->message = 'Updated Successfully';
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. Your PT provider will review it before it is evaluated.';
+                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
                 } else {
                     $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
                 }
@@ -1719,7 +1719,7 @@ class Application_Service_Shipments
                 $alertMsg->message = 'Updated Successfully';
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. Your PT provider will review it before it is evaluated.';
+                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
                 } else {
                     $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
                 }
@@ -1854,7 +1854,7 @@ class Application_Service_Shipments
                 $alertMsg->message = 'Updated Successfully';
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. Your PT provider will review it before it is evaluated.';
+                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
                 } else {
                     $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
                 }
@@ -2441,7 +2441,7 @@ class Application_Service_Shipments
             } elseif (self::isAdminEdit($params)) {
                 $alertMessage = 'Updated Successfully';
             } elseif ($responseStatus === 'late_submitted') {
-                $alertMessage = 'Your result was received after the due date and time and has been recorded as a late submission. Your PT provider will review it before it is evaluated.';
+                $alertMessage = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 $alertMessage = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
             } else {
@@ -2575,7 +2575,7 @@ class Application_Service_Shipments
                 $alertMsg->message = 'Updated Successfully';
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. Your PT provider will review it before it is evaluated.';
+                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
                 } else {
                     $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
                 }
@@ -2780,7 +2780,7 @@ class Application_Service_Shipments
                 $alertMsg->message = 'Updated Successfully';
             } elseif (isset($params['confirmForm']) && trim($params['confirmForm']) == 'yes') {
                 if ($responseStatus === 'late_submitted') {
-                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. Your PT provider will review it before it is evaluated.';
+                    $alertMsg->message = 'Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it.';
                 } else {
                     $alertMsg->message = 'Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date';
                 }

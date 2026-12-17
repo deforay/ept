@@ -771,7 +771,7 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
 
         $sQuery = $this->getAdapter()->select()->from(['s' => 'shipment'], [new Zend_Db_Expr('SQL_CALC_FOUND_ROWS s.scheme_type'), 'SHIP_YEAR' => 'year(s.shipment_date)', 's.shipment_date', 's.shipment_code', 's.response_deadline', 's.shipment_id', 's.corrective_action_file', 'shipmentStatus' => 's.status', 'collect_feedback', 'feedback_expiry_date'])
             ->join(['sl' => 'scheme_list'], 's.scheme_type=sl.scheme_id', ['scheme_name'])
-            ->join(['spm' => 'shipment_participant_map'], 'spm.shipment_id=s.shipment_id', ['spm.map_id', 'final_result', 'spm.evaluation_status', 'spm.participant_id', 'shipment_score', 'documentation_score', 'is_excluded', 'is_pt_test_not_performed', 'RESPONSEDATE' => "DATE_FORMAT(spm.shipment_test_report_date,'%Y-%m-%d')", 'RESPONSE' => new Zend_Db_Expr('CASE WHEN ' . Application_Service_Evaluation::sqlResponseSubmitted('spm') . " THEN 'View' ELSE 'Enter Result' END"), 'response_status', 'REPORT' => new Zend_Db_Expr("CASE  WHEN spm.report_generated='yes' AND s.status='finalized' THEN 'Report' END")])
+            ->join(['spm' => 'shipment_participant_map'], 'spm.shipment_id=s.shipment_id', ['spm.map_id', 'final_result', 'spm.late_submit_status', 'spm.evaluation_status', 'spm.participant_id', 'shipment_score', 'documentation_score', 'is_excluded', 'is_pt_test_not_performed', 'RESPONSEDATE' => "DATE_FORMAT(spm.shipment_test_report_date,'%Y-%m-%d')", 'RESPONSE' => new Zend_Db_Expr('CASE WHEN ' . Application_Service_Evaluation::sqlResponseSubmitted('spm') . " THEN 'View' ELSE 'Enter Result' END"), 'response_status', 'REPORT' => new Zend_Db_Expr("CASE  WHEN spm.report_generated='yes' AND s.status='finalized' THEN 'Report' END")])
             ->join(['p' => 'participant'], 'p.participant_id=spm.participant_id', ['p.unique_identifier', 'p.first_name', 'p.last_name'])
             ->joinLeft(['rpff' => 'r_participant_feedback_form'], 'rpff.shipment_id=s.shipment_id', ['form_show_to'])
             ->joinLeft(
@@ -814,7 +814,8 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
                 // Excluded rows may carry final_result=3 or only the is_excluded flag
                 $sQuery = $sQuery->where("(spm.final_result = 3 OR spm.is_excluded = 'yes')");
             } else {
-                $sQuery = $sQuery->where('spm.final_result = ?', $parameters['finalResult']);
+                // A late submission no admin allowed has no outcome of its own.
+                $sQuery = $sQuery->where(Application_Service_Evaluation::sqlScoredAs((int) $parameters['finalResult'], 'spm'));
             }
         }
         if (!empty($parameters['responseStatus'])) {
@@ -859,6 +860,8 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
         $common = new Application_Service_Common();
         $feedbackOption = $common->getConfig('participant_feedback');
         foreach ($rResult as $aRow) {
+            // A late submission no admin allowed has no outcome of its own.
+            $aRow = Application_Service_Evaluation::withoutUnapprovedLateResult($aRow);
             $download = $this->translator->_('Not Available');
             $corrective = '';
             $feedback = '';

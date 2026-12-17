@@ -898,7 +898,7 @@ $faqResults = json_decode($this->faqs);
 						<input type="number" min="0" step="1" class="form-control"
 							id="late_submission_grace_minutes" name="late_submission_grace_minutes"
 							placeholder="<?= $this->htmlTranslate('e.g., 1440'); ?>"
-							title="<?= $this->translate->_('Minutes after a shipment deadline during which a participant who opened the response form before the deadline may still submit. The submission is saved and held for admin review as a late submission. 0 disables it.'); ?>"
+							title="<?= $this->translate->_('Minutes after a shipment deadline during which a participant who opened the response form before the deadline may still submit. The submission is saved as late, and it is not scored unless an admin allows it. 0 disables it.'); ?>"
 							value="<?php echo $this->late_submission_grace_minutes ?? 0; ?>">
 					</div>
 				</div>

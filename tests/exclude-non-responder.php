@@ -366,7 +366,7 @@ $pdo->exec('ALTER TABLE shipment_participant_map ADD COLUMN updated_by_admin');
 $pdo->exec('ALTER TABLE shipment_participant_map ADD COLUMN updated_on_admin TEXT');
 $pdo->exec('ALTER TABLE shipment_participant_map ADD COLUMN updated_on_user TEXT');
 $evaluation = new Application_Service_Evaluation();
-$decisions = ['approve' => ['responded', 2], 'reject' => ['late_rejected', 1]];
+$decisions = ['approve' => ['responded', 2]];
 foreach (['late_submitted', 'late', 'responded'] as $before) {
     foreach ($decisions as $decision => [$status, $flag]) {
         $db->update('shipment_participant_map', ['response_status' => $before, 'late_submit_status' => 1, 'final_result' => 1], ['map_id = ?' => 100]);
@@ -378,7 +378,11 @@ foreach (['late_submitted', 'late', 'responded'] as $before) {
 $db->update('shipment_participant_map', ['response_status' => 'late_rejected', 'late_submit_status' => 1], ['map_id = ?' => 100]);
 $evaluation->decideLateSubmission(100, 'approve', 1);
 check((int) $db->fetchOne('SELECT late_submit_status FROM shipment_participant_map WHERE map_id = 100') === 2, 'an admin can approve a rejected late submission');
-check($evaluation->decideLateSubmission(100, 'reject', 1)['ok'] === false, 'an approved late submission cannot be decided again');
+check($evaluation->decideLateSubmission(100, 'approve', 1)['ok'] === false, 'an allowed late submission cannot be allowed again');
+// A late submission is late until it is allowed, so there is nothing to reject.
+$db->update('shipment_participant_map', ['response_status' => 'late_submitted', 'late_submit_status' => 1], ['map_id = ?' => 100]);
+$result = $evaluation->decideLateSubmission(100, 'reject', 1);
+check($result['ok'] === false && $db->fetchOne('SELECT response_status FROM shipment_participant_map WHERE map_id = 100') === 'late_submitted', 'a late submission cannot be rejected');
 $db->update('shipment_participant_map', ['response_status' => 'late', 'late_submit_status' => 0], ['map_id = ?' => 100]);
 check($evaluation->decideLateSubmission(100, 'approve', 1)['ok'] === false, 'a plain late response cannot be approved as a late submission');
 // A decision is for the response the admin saw. A response saved again since,
@@ -422,7 +426,7 @@ check(Application_Service_Evaluation::lateDecisionRevision(100) !== $seen, 'a de
 $db->update('shipment_participant_map', ['response_status' => 'late_submitted', 'late_submit_status' => 1], ['map_id = ?' => 100]);
 $db->update('shipment', ['status' => 'finalized'], ['shipment_id = ?' => 1]);
 $seen = Application_Service_Evaluation::lateDecisionRevision(100);
-foreach (['approve', 'reject'] as $decision) {
+foreach (['approve'] as $decision) {
     $result = $evaluation->decideLateSubmission(100, $decision, 1, $seen);
     $row = $db->fetchRow('SELECT response_status, late_submit_status FROM shipment_participant_map WHERE map_id = 100');
     check($result['ok'] === false && $row['response_status'] === 'late_submitted' && (int) $row['late_submit_status'] === 1, "a late submission on a finalized shipment cannot be $decision" . 'd');
@@ -434,11 +438,16 @@ foreach (['finalized' => false, 'evaluated' => true] as $shipmentStatus => $offe
     check(str_contains($actions, 'decideLateSubmission(') === $offered, "the grid " . ($offered ? 'offers' : 'offers no') . " late decision on a $shipmentStatus shipment");
 }
 $db->update('shipment', ['status' => null], ['shipment_id = ?' => 1]);
+// The grid offers Allow only, and shows no earlier outcome for the late submission.
+$cells = $render->invoke($evaluation, ['shipment_status' => 'evaluated', 'final_result' => 1] + $gridRow, true);
+check(str_contains($cells[9], 'Allow Late Submission') && !str_contains($cells[9], '"reject"'), 'the grid offers Allow and no Reject for a late submission');
+check(!str_contains($cells[4], 'Pass') && str_contains($cells[4], 'Not Evaluated'), 'the grid shows a late submission as not evaluated');
+check(str_contains($cells[5], 'Late Submission') && !str_contains($cells[5], 'approval'), 'the grid labels a late submission without asking for approval');
 
 // A cancelled shipment is locked for good, the same way.
 $db->update('shipment', ['cancelled_at' => '2026-01-02 00:00:00'], ['shipment_id = ?' => 1]);
 $seen = Application_Service_Evaluation::lateDecisionRevision(100);
-foreach (['approve', 'reject'] as $decision) {
+foreach (['approve'] as $decision) {
     $result = $evaluation->decideLateSubmission(100, $decision, 1, $seen);
     $row = $db->fetchRow('SELECT response_status, late_submit_status FROM shipment_participant_map WHERE map_id = 100');
     check($result['ok'] === false && $row['response_status'] === 'late_submitted' && (int) $row['late_submit_status'] === 1, "a late submission on a cancelled shipment cannot be $decision" . 'd');

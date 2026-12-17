@@ -32229,3 +32229,24 @@ msgstr "Cette expédition est annulée, ses soumissions tardives ne peuvent donc
 
 msgid "Not Yet Scored"
 msgstr "Pas encore noté"
+
+msgid "Late Submission"
+msgstr "Soumission tardive"
+
+msgid "Allow Late Submission"
+msgstr "Accepter la soumission tardive"
+
+msgid "late, allowed"
+msgstr "en retard, accepté"
+
+msgid "Allow this late submission? It will be scored with the on-time responses."
+msgstr "Accepter cette soumission tardive ? Elle sera notée avec les réponses envoyées à temps."
+
+msgid "This late submission is allowed. Re-evaluate this shipment now to update participant scores?"
+msgstr "Cette soumission tardive est acceptée. Réévaluer cette expédition maintenant pour mettre à jour les scores des participants ?"
+
+msgid "Late submission allowed. It is scored at the next evaluation."
+msgstr "Soumission tardive acceptée. Elle est notée à la prochaine évaluation."
+
+msgid "Minutes after a shipment deadline during which a participant who opened the response form before the deadline may still submit. The submission is saved as late, and it is not scored unless an admin allows it. 0 disables it."
+msgstr "Minutes après l’échéance d’une expédition pendant lesquelles un participant qui a ouvert le formulaire de réponse avant l’échéance peut encore soumettre. La soumission est enregistrée comme tardive et n’est notée que si un administrateur l’accepte. 0 désactive cette option."

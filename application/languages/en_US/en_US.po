@@ -28157,3 +28157,24 @@ msgstr ""
 
 msgid "Not Yet Scored"
 msgstr ""
+
+msgid "Late Submission"
+msgstr ""
+
+msgid "Allow Late Submission"
+msgstr ""
+
+msgid "late, allowed"
+msgstr ""
+
+msgid "Allow this late submission? It will be scored with the on-time responses."
+msgstr ""
+
+msgid "This late submission is allowed. Re-evaluate this shipment now to update participant scores?"
+msgstr ""
+
+msgid "Late submission allowed. It is scored at the next evaluation."
+msgstr ""
+
+msgid "Minutes after a shipment deadline during which a participant who opened the response form before the deadline may still submit. The submission is saved as late, and it is not scored unless an admin allows it. 0 disables it."
+msgstr ""

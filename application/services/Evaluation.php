@@ -458,6 +458,26 @@ class Application_Service_Evaluation
         return "(IFNULL({$col}final_result, 0) = $finalResult AND NOT " . self::sqlUnapprovedLateSubmission($mapAlias) . ')';
     }
 
+    /**
+     * A grid row with no outcome or scores for a late submission that no admin
+     * allowed. They are from an evaluation before it was submitted, so not its own.
+     * The scores read '-'.
+     *
+     * @param array $shipment one shipment_participant_map row
+     */
+    public static function withoutUnapprovedLateResult(array $shipment): array
+    {
+        if (self::isUnapprovedLateSubmission($shipment) && in_array((int) ($shipment['final_result'] ?? 0), [1, 2], true)) {
+            $shipment['final_result'] = null;
+            $shipment['result_name'] = null;
+            $shipment['display_result'] = null;
+            $shipment['shipment_score'] = '-';
+            $shipment['documentation_score'] = '-';
+        }
+
+        return $shipment;
+    }
+
     /** SQL twin of isUnapprovedLateSubmission(): waiting for a decision, or rejected. */
     public static function sqlUnapprovedLateSubmission(string $mapAlias = 'sp'): string
     {
@@ -2003,15 +2023,18 @@ class Application_Service_Evaluation
         ));
         if (!empty($statusArr)) {
             // Each selected status adds the rows it labels. A late submission that
-            // waits for a decision shows under 'late_submitted' only, whatever its
-            // saved status, as its label does.
+            // no admin allowed shows under 'late_submitted' only, whatever its saved
+            // status, as its label does. 'late_rejected' is an older name for it.
             $adapter = $baseSelect->getAdapter();
-            $pending = self::sqlPendingLateSubmission('sp');
+            $pending = self::sqlUnapprovedLateSubmission('sp');
             $conditions = [];
             if (in_array('nottested', $statusArr, true)) {
                 $conditions[] = "(sp.response_status = 'nottested' OR sp.is_pt_test_not_performed = 'yes')";
             }
-            $plain = array_values(array_diff($statusArr, ['late_submitted', 'nottested']));
+            if (in_array('late_rejected', $statusArr, true)) {
+                $statusArr[] = 'late_submitted';
+            }
+            $plain = array_values(array_diff($statusArr, ['late_submitted', 'late_rejected', 'nottested']));
             if (!empty($plain)) {
                 $conditions[] = '(' . $adapter->quoteInto('sp.response_status IN (?)', $plain) . " AND NOT $pending)";
             }
@@ -2028,12 +2051,16 @@ class Application_Service_Evaluation
         );
         if (!empty($resultTokens)) {
             $resultConditions = [];
-            $resultIds = array_values(array_intersect($resultTokens, ['1', '2', '3']));
-            if (!empty($resultIds)) {
-                $resultConditions[] = $baseSelect->getAdapter()->quoteInto('sp.final_result IN (?)', $resultIds);
+            // A late submission no admin allowed shows as not evaluated, as its row does.
+            // See withoutUnapprovedLateResult().
+            foreach (array_intersect($resultTokens, ['1', '2']) as $resultId) {
+                $resultConditions[] = self::sqlScoredAs((int) $resultId, 'sp');
+            }
+            if (in_array('3', $resultTokens, true)) {
+                $resultConditions[] = 'sp.final_result = 3';
             }
             if (in_array('notevaluated', $resultTokens, true)) {
-                $resultConditions[] = '(sp.final_result IS NULL OR sp.final_result IN (0, 4))';
+                $resultConditions[] = '(sp.final_result IS NULL OR sp.final_result IN (0, 4) OR (sp.final_result IN (1, 2) AND ' . self::sqlUnapprovedLateSubmission('sp') . '))';
             }
             if (!empty($resultConditions)) {
                 $baseSelect = $baseSelect->where('(' . implode(' OR ', $resultConditions) . ')');
@@ -2132,7 +2159,8 @@ class Application_Service_Evaluation
             'c.iso_name',
             'sp.shipment_score',
             'sp.documentation_score',
-            'res.result_name',
+            // Searched and sorted as shown: see withoutUnapprovedLateResult().
+            new Zend_Db_Expr('(CASE WHEN sp.final_result IN (1, 2) AND ' . self::sqlUnapprovedLateSubmission('sp') . ' THEN NULL ELSE res.result_name END)'),
             'sp.response_status',
             'sp.shipment_test_report_date',
             null,
@@ -2287,6 +2315,7 @@ class Application_Service_Evaluation
 
     private function renderFinalizedShipmentRow($shipment)
     {
+        $shipment = self::withoutUnapprovedLateResult($shipment);
         $translator = Zend_Registry::get('translate');
         $btnClassName = 'btn-success';
         $warnings = Pt_Commons_JsonUtility::safeDecode($shipment['failure_reason']);
@@ -2310,13 +2339,13 @@ class Application_Service_Evaluation
         if (empty($shipment['response_status']) || $shipment['response_status'] === 'noresponse') {
             $responseStatus = $translator->_('Not Responded');
         } elseif (self::isPendingLateSubmission($shipment)) {
-            $responseStatus = $translator->_('Late Submission (pending approval)');
+            $responseStatus = $translator->_('Late Submission');
         } elseif ($shipment['response_status'] === 'responded') {
             $responseStatus = $translator->_('Responded');
         } elseif ($shipment['response_status'] === 'late') {
             $responseStatus = $translator->_('Late Response');
         } elseif ($shipment['response_status'] === 'late_rejected') {
-            $responseStatus = $translator->_('Late Submission (rejected)');
+            $responseStatus = $translator->_('Late Submission');
         } else {
             $responseStatus = $translator->_('Not Tested');
         }
@@ -2444,7 +2473,8 @@ class Application_Service_Evaluation
             'p.district',
             'sp.shipment_score',
             'sp.documentation_score',
-            'res.result_name',
+            // Searched and sorted as shown: see withoutUnapprovedLateResult().
+            new Zend_Db_Expr('(CASE WHEN sp.final_result IN (1, 2) AND ' . self::sqlUnapprovedLateSubmission('sp') . ' THEN NULL ELSE res.result_name END)'),
             'sp.response_status',
             'sp.shipment_test_report_date',
             null,
@@ -2517,6 +2547,7 @@ class Application_Service_Evaluation
     // Builds the row array for the distribution shipment participant DataTable.
     private function renderDistributionShipmentRow($shipment, $reportQueue)
     {
+        $shipment = self::withoutUnapprovedLateResult($shipment);
         $translator = Zend_Registry::get('translate');
         $btnClassName = 'btn-success';
         $warnings = Pt_Commons_JsonUtility::safeDecode($shipment['failure_reason']);
@@ -2558,7 +2589,7 @@ class Application_Service_Evaluation
         if (empty($shipment['response_status']) || $shipment['response_status'] === 'noresponse') {
             $responseStatus = $translator->_('Not Responded');
         } elseif (self::isPendingLateSubmission($shipment)) {
-            $responseStatus = $translator->_('Late Submission (pending approval)');
+            $responseStatus = $translator->_('Late Submission');
         } elseif ($shipment['response_status'] === 'responded') {
             if ($shipment['is_pt_test_not_performed'] === 'yes') {
                 $responseStatus = $translator->_('PT Not Tested');
@@ -2568,7 +2599,7 @@ class Application_Service_Evaluation
         } elseif ($shipment['response_status'] === 'late') {
             $responseStatus = $translator->_('Late Response');
         } elseif ($shipment['response_status'] === 'late_rejected') {
-            $responseStatus = $translator->_('Late Submission (rejected)');
+            $responseStatus = $translator->_('Late Submission');
         } else {
             $responseStatus = $translator->_('Not Tested');
         }
@@ -2634,7 +2665,8 @@ class Application_Service_Evaluation
             new Zend_Db_Expr('CONCAT(' . Application_Model_DbTable_Participants::participantNameExpr('p') . ", ' (', COALESCE(p.unique_identifier, ''), ')')"),
             'sp.shipment_score',
             'sp.documentation_score',
-            new Zend_Db_Expr("CASE sp.final_result WHEN 1 THEN 'Pass' WHEN 2 THEN 'Fail' WHEN 3 THEN 'Excluded' ELSE '' END"),
+            // Searched as shown: see withoutUnapprovedLateResult().
+            new Zend_Db_Expr('CASE WHEN sp.final_result IN (1, 2) AND ' . self::sqlUnapprovedLateSubmission('sp') . " THEN '' WHEN sp.final_result = 1 THEN 'Pass' WHEN sp.final_result = 2 THEN 'Fail' WHEN sp.final_result = 3 THEN 'Excluded' ELSE '' END"),
             'sp.response_status',
             'sp.shipment_test_report_date',
             new Zend_Db_Expr("TRIM(CONCAT(COALESCE(dmu.first_name,''), ' ', COALESCE(dmu.last_name,'')))"),
@@ -2736,6 +2768,7 @@ class Application_Service_Evaluation
 
     private function renderEvaluateShipmentRow($shipment, $canEdit)
     {
+        $shipment = self::withoutUnapprovedLateResult($shipment);
         $translator = Zend_Registry::get('translate');
 
         // Action-row scheme_type follows the same mapping the view used for editUrl:
@@ -2767,13 +2800,13 @@ class Application_Service_Evaluation
         if (empty($shipment['response_status']) || $shipment['response_status'] === 'noresponse') {
             $responseStatus = $translator->_('Not Responded');
         } elseif (self::isPendingLateSubmission($shipment)) {
-            $responseStatus = $translator->_('Late Submission (pending approval)');
+            $responseStatus = $translator->_('Late Submission');
         } elseif ($shipment['response_status'] === 'responded') {
             $responseStatus = $translator->_('Responded');
         } elseif ($shipment['response_status'] === 'late') {
             $responseStatus = $translator->_('Late Response');
         } elseif ($shipment['response_status'] === 'late_rejected') {
-            $responseStatus = $translator->_('Late Submission (rejected)');
+            $responseStatus = $translator->_('Late Submission');
         } else {
             $responseStatus = $translator->_('Not Tested');
         }
@@ -2789,12 +2822,10 @@ class Application_Service_Evaluation
         if (!empty($shipment['late_submit_status'])) {
             // late_submit_status stays set after a decision, so it doubles as the
             // "was late" history flag.
-            if (self::isPendingLateSubmission($shipment)) {
+            if (self::isUnapprovedLateSubmission($shipment)) {
                 $responseStatusCell = '<span class="label label-warning">' . htmlspecialchars($responseStatus) . '</span>';
-            } elseif ($shipment['response_status'] === 'late_rejected') {
-                $responseStatusCell = '<span class="label label-danger">' . htmlspecialchars($responseStatus) . '</span>';
             } elseif (self::isApprovedLateSubmission($shipment)) {
-                $responseStatusCell .= ' <span class="label label-info">' . $translator->_('late — approved') . '</span>';
+                $responseStatusCell .= ' <span class="label label-info">' . $translator->_('late, allowed') . '</span>';
             }
         }
         $respondedOn = !empty($shipment['shipment_test_report_date'])
@@ -2849,19 +2880,15 @@ class Application_Service_Evaluation
             $actionParts[] = '<br><a class="btn btn-info btn-xs" href="/uploads/corrective-action-files/' . htmlspecialchars($shipment['corrective_action_file']) . '" download=""><span><i class="icon-download"></i> ' . $translator->_('Download Corrective Action') . '</span></a>';
         }
 
-        // Late-submission review: started on/before the deadline, submitted after it.
-        // Approve -> 'responded' with late_submit_status = LATE_SUBMIT_APPROVED;
-        // Reject -> 'late_rejected'. A rejected one can still be approved later.
+        // A late submission stays late unless an admin allows it. Allow sets
+        // 'responded' with late_submit_status = LATE_SUBMIT_APPROVED, so it is scored.
         $shipmentLocked = ($shipment['shipment_status'] ?? '') === 'finalized' || !empty($shipment['shipment_cancelled_at']);
         if ($canEdit && !$shipmentLocked && !empty($shipment['late_submit_status']) && self::isUnapprovedLateSubmission($shipment)) {
             $midArg = json_encode(base64_encode((string) $shipment['map_id']), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)
                 // The decision is for the response on screen: the server refuses it if
                 // the response was saved again since.
                 . ', ' . json_encode(self::lateDecisionRevision((int) $shipment['map_id']), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
-            $actionParts[] = '<br><a class="btn btn-success btn-xs" href="javascript:void(0);" onclick=\'decideLateSubmission(' . $midArg . ', "approve")\'><span><i class="icon-ok"></i> ' . $translator->_('Approve Late Submission') . '</span></a>';
-            if (self::isPendingLateSubmission($shipment)) {
-                $actionParts[] = '<a class="btn btn-danger btn-xs" href="javascript:void(0);" onclick=\'decideLateSubmission(' . $midArg . ', "reject")\'><span><i class="icon-remove"></i> ' . $translator->_('Reject') . '</span></a>';
-            }
+            $actionParts[] = '<br><a class="btn btn-success btn-xs" href="javascript:void(0);" onclick=\'decideLateSubmission(' . $midArg . ', "approve")\'><span><i class="icon-ok"></i> ' . $translator->_('Allow Late Submission') . '</span></a>';
         }
 
         $actionCell = '<div style="white-space:nowrap;">' . implode(' ', $actionParts) . '</div>';
@@ -2930,7 +2957,9 @@ class Application_Service_Evaluation
         $translator = Zend_Registry::get('translate');
         $mapId = (int) $mapId;
         $decision = strtolower(trim($decision));
-        if ($mapId <= 0 || !in_array($decision, ['approve', 'reject'], true)) {
+        // A late submission is late until an admin allows it, so allowing is the only
+        // decision. Rows rejected by older versions keep 'late_rejected' and can be allowed.
+        if ($mapId <= 0 || $decision !== 'approve') {
             return ['ok' => false, 'message' => $translator->_('Invalid request.')];
         }
 
@@ -2971,15 +3000,11 @@ class Application_Service_Evaluation
                 return ['ok' => false, 'message' => $changedMessage];
             }
 
-            $newStatus = $decision === 'approve' ? 'responded' : 'late_rejected';
-            if ($decision === 'reject' && $row['response_status'] === $newStatus) {
-                $db->rollBack();
-                return ['ok' => true, 'message' => $translator->_('No change.'), 'status' => $newStatus];
-            }
+            $newStatus = 'responded';
 
             $db->update('shipment_participant_map', [
                 'response_status'  => $newStatus,
-                'late_submit_status' => $decision === 'approve' ? self::LATE_SUBMIT_APPROVED : self::LATE_SUBMIT_FLAGGED,
+                'late_submit_status' => self::LATE_SUBMIT_APPROVED,
                 'updated_by_admin' => $adminId,
                 'updated_on_admin' => new Zend_Db_Expr('now()'),
             ], ['map_id = ?' => $mapId]);
@@ -2987,7 +3012,8 @@ class Application_Service_Evaluation
             $shipmentCode = (string) $db->fetchOne($db->select()->from('shipment', 'shipment_code')->where('shipment_id = ?', $row['shipment_id']));
             $uid = (string) $db->fetchOne($db->select()->from('participant', 'unique_identifier')->where('participant_id = ?', $row['participant_id']));
             Application_Model_DbTable_AuditLog::record(
-                ($decision === 'approve' ? 'Approved' : 'Rejected') . " late submission - {$shipmentCode} / {$uid}",
+                // Migration 7.7.14 reads this title, so it keeps the word "Approved".
+                "Approved late submission - {$shipmentCode} / {$uid}",
                 'response',
                 [
                     'entity' => ['type' => 'shipment', 'id' => (int) $row['shipment_id'], 'label' => $shipmentCode],
@@ -3010,9 +3036,7 @@ class Application_Service_Evaluation
         return [
             'ok' => true,
             'status' => $newStatus,
-            'message' => $decision === 'approve'
-                ? $translator->_('Late submission approved. Its status is now Responded (kept marked as late in history).')
-                : $translator->_('Late submission rejected.'),
+            'message' => $translator->_('Late submission allowed. It is scored at the next evaluation.'),
         ];
     }
 
@@ -5673,7 +5697,8 @@ class Application_Service_Evaluation
             'p.district',
             'sp.shipment_score',
             'sp.documentation_score',
-            'res.result_name',
+            // Searched and sorted as shown: see withoutUnapprovedLateResult().
+            new Zend_Db_Expr('(CASE WHEN sp.final_result IN (1, 2) AND ' . self::sqlUnapprovedLateSubmission('sp') . ' THEN NULL ELSE res.result_name END)'),
             'sp.response_status',
             'sp.shipment_test_report_date',
         ];
@@ -5686,6 +5711,7 @@ class Application_Service_Evaluation
                 'sp.shipment_score',
                 'sp.documentation_score',
                 'sp.final_result',
+                'sp.late_submit_status',
                 'sp.response_status',
                 'sp.shipment_test_report_date',
                 'sp.evaluation_status',
@@ -5725,6 +5751,8 @@ class Application_Service_Evaluation
 
         foreach ($rResult as $aRow) {
             $row = [];
+            // A late submission no admin allowed has no outcome or scores of its own.
+            $aRow = self::withoutUnapprovedLateResult($aRow);
 
             // Determine button class based on result
             $btnClassName = 'btn-success';
@@ -5741,7 +5769,11 @@ class Application_Service_Evaluation
 
             // Determine response status text
             $responseStatus = 'Not Responded';
-            if ($aRow['response_status'] == 'responded') {
+            if (self::isUnapprovedLateSubmission($aRow)) {
+                $responseStatus = 'Late Submission';
+            } elseif ($aRow['response_status'] == 'late') {
+                $responseStatus = 'Late Response';
+            } elseif ($aRow['response_status'] == 'responded') {
                 $responseStatus = 'Responded';
             } elseif ($aRow['response_status'] == 'nottested') {
                 $responseStatus = 'Not Tested';
@@ -5762,8 +5794,8 @@ class Application_Service_Evaluation
             $row[] = htmlspecialchars($aRow['first_name'] . ' ' . $aRow['last_name'] . ' (' . $aRow['unique_identifier'] . ')');
             $row[] = htmlspecialchars($aRow['state'] ?? '');
             $row[] = htmlspecialchars($aRow['district'] ?? '');
-            $row[] = number_format((float) ($aRow['shipment_score'] ?? 0), 2);
-            $row[] = number_format((float) ($aRow['documentation_score'] ?? 0), 2);
+            $row[] = $aRow['shipment_score'] === '-' ? '-' : number_format((float) ($aRow['shipment_score'] ?? 0), 2);
+            $row[] = $aRow['documentation_score'] === '-' ? '-' : number_format((float) ($aRow['documentation_score'] ?? 0), 2);
             $row[] = self::escapeCell($resultText);
             $row[] = $responseStatus;
             $row[] = !empty($aRow['shipment_test_report_date']) && $aRow['shipment_test_report_date'] != '0000-00-00 00:00:00'

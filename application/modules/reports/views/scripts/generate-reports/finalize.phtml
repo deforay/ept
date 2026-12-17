@@ -471,6 +471,8 @@ if (!empty($this->shipment)) {
                 $viewList = [];
 
                 foreach ($this->shipment as $shipment) {
+                    // A late submission no admin allowed has no outcome of its own.
+                    $shipment = Application_Service_Evaluation::withoutUnapprovedLateResult($shipment);
                     $btnClassName = "btn-success";
                     $editUrl = "/" . $this->shipment[0]['scheme_type'] . "/response/sid/" . $shipment['shipment_id'] . "/pid/" . $shipment['participant_id'] . "/eid/" . $shipment['evaluation_status'] . "/from/admin";
                     $editList[] = "/" . $this->shipment[0]['scheme_type'] . "/response/sid/" . $shipment['shipment_id'] . "/pid/" . $shipment['participant_id'] . "/eid/" . $shipment['evaluation_status'] . "/from/admin";
