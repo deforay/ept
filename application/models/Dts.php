@@ -1549,21 +1549,51 @@ final class Application_Model_Dts
         }
         $stmt = $this->db->fetchAll($sql);
 
-        if ($stage == 'custom-tests') {
-            // The unscoped join returns a kit once per scheme it belongs to. The custom
-            // test pickers need each kit once.
-            $seen = [];
-            $stmt = array_values(array_filter($stmt, function ($row) use (&$seen) {
-                $id = (string) $row['TESTKITNAMEID'];
-                if (isset($seen[$id])) {
-                    return false;
-                }
-                $seen[$id] = true;
-                return true;
-            }));
-        }
-
         return $stmt;
+    }
+
+    /**
+     * Every kit once, for the custom test pickers. getAllDtsTestKitList(false, 'custom-tests')
+     * returns a kit once per scheme it belongs to, which the admin standard-kit page needs.
+     */
+    public function getCustomTestKitPickerList(): array
+    {
+        $seen = [];
+        return array_values(array_filter($this->getAllDtsTestKitList(false, 'custom-tests'), function ($row) use (&$seen) {
+            $id = (string) $row['TESTKITNAMEID'];
+            if (isset($seen[$id])) {
+                return false;
+            }
+            $seen[$id] = true;
+            return true;
+        }));
+    }
+
+    /**
+     * Decoded kit attributes for the given kit IDs, whatever scheme lists them.
+     * The participant report uses this for a saved kit that the DTS catalog lacks.
+     *
+     * @param array<string> $kitIds
+     * @return array<string, mixed>
+     */
+    public function getKitAttributesByIds(array $kitIds): array
+    {
+        $kitIds = array_values(array_unique(array_filter(array_map('strval', $kitIds))));
+        if ($kitIds === []) {
+            return [];
+        }
+        $out = [];
+        $rows = $this->db->fetchAll(
+            $this->db->select()
+                ->from('r_testkitnames', ['TestKitName_ID', 'attributes'])
+                ->where('TestKitName_ID IN (?)', $kitIds)
+        );
+        foreach ($rows as $row) {
+            if (!empty($row['attributes'])) {
+                $out[(string) $row['TestKitName_ID']] = Pt_Commons_JsonUtility::safeDecode($row['attributes']);
+            }
+        }
+        return $out;
     }
 
     /**
@@ -1641,7 +1671,7 @@ final class Application_Model_Dts
                     ->where('t.TestKitName_ID IN (?)', array_keys($missing))
             );
             foreach ($extra as $row) {
-                $kits[] = $row + ['scheme_type' => 'dts', 'testkit_1' => '0', 'testkit_2' => '0', 'testkit_3' => '0'];
+                $kits[] = $row + ['scheme_type' => 'dts', 'testkit_1' => '0', 'testkit_2' => '0', 'testkit_3' => '0', 'savedOnly' => true];
             }
         }
 
@@ -1651,7 +1681,10 @@ final class Application_Model_Dts
             $kitId = (string) $kit['TESTKITNAMEID'];
             foreach (['testkit_1', 'testkit_2', 'testkit_3'] as $pos) {
                 $saved = in_array($kitId, $keepSelectable[$pos] ?? [], true);
-                if (isset($shipmentKitPos[$pos])) {
+                if (!empty($kit['savedOnly'])) {
+                    // Fetched only because this response saved it: offer it nowhere else.
+                    $kit[$pos] = $saved ? '1' : '0';
+                } elseif (isset($shipmentKitPos[$pos])) {
                     $kit[$pos] = (in_array($kitId, $shipmentKitPos[$pos], true) || $saved) ? '1' : '0';
                 } elseif ($saved) {
                     // A kit typed under "Other" can be an existing kit from another
