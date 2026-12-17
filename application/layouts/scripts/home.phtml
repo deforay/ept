@@ -67,7 +67,7 @@ $eptLogo = implode('', $logos);
 
     <!-- Template Color CSS File -->
     <?php if (isset($configColor) && !empty($configColor)) { ?>
-        <link rel="stylesheet" href="/css/<?php echo $configColor; ?>-theme.css" />
+        <link rel="stylesheet" href="<?php echo $this->assetUrl("css/" . $configColor . "-theme.css"); ?>" />
     <?php } ?>
 
     <!-- <script src="<?= $this->assetUrl('assets/plugins/jQuery/jQuery-2.1.4.min.js'); ?>"></script> -->
