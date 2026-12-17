@@ -1567,7 +1567,8 @@ $(document).ready(function () { checkComments($('#ptNotTestedReason').val()); })
 		var tndText = headCells[2] ? headCells[2].textContent.replace(/\s+/g, ' ').trim() : '';
 		var commentText = headCells[3] ? headCells[3].textContent.replace(/\s+/g, ' ').trim() : '';
 		var valueLabel = '<?= $this->jsTranslate("Viral Load"); ?>';
-		var unitHtml = 'log<sub>10</sub> <?= $this->jsTranslate("copies/ml"); ?>';
+		var unitText = '<?= $this->jsTranslate("copies/ml"); ?>';
+		var updates = [];
 
 		table.querySelectorAll('input.vlResultValues').forEach(function (valueInput) {
 			var row = valueInput.closest('tr');
@@ -1582,10 +1583,16 @@ $(document).ready(function () { checkComments($('#ptNotTestedReason').val()); })
 			row.classList.add('vl-sample-card');
 
 			valueCell.classList.add('vl-value-cell');
+			valueCell.setAttribute('data-rc-label', valueLabel);
 			valueCell.setAttribute('data-label', valueLabel);
+			// "log10 copies/ml": the translation goes in as text, never as HTML.
 			var unit = document.createElement('span');
 			unit.className = 'vl-unit vl-m-only';
-			unit.innerHTML = unitHtml;
+			var sub = document.createElement('sub');
+			sub.textContent = '10';
+			unit.appendChild(document.createTextNode('log'));
+			unit.appendChild(sub);
+			unit.appendChild(document.createTextNode(' ' + unitText));
 			valueCell.appendChild(unit);
 
 			if (tndCell && tnd.id) {
@@ -1627,12 +1634,17 @@ $(document).ready(function () { checkComments($('#ptNotTestedReason').val()); })
 				status.textContent = text !== '' ? text : '—';
 				status.classList.toggle('is-empty', text === '');
 			};
-			// The page's own scripts also set these fields (TND fills in 0.00),
-			// without events, so check again after each change in the card.
-			['input', 'change', 'click'].forEach(function (type) {
-				row.addEventListener(type, function () { setTimeout(update, 0); });
-			});
+			updates.push(update);
 			update();
+		});
+
+		// The page's own scripts set these fields without events: TND fills
+		// in 0.00, "PT panel not tested" clears every result. So after any
+		// change anywhere in the form, check every heading again.
+		['input', 'change', 'click'].forEach(function (type) {
+			form.addEventListener(type, function () {
+				setTimeout(function () { updates.forEach(function (fn) { fn(); }); }, 0);
+			});
 		});
 	}
 	vlSampleCards();
