@@ -995,6 +995,8 @@ fi
 
 # Track which instances were updated for summary
 declare -a updated_instances=()
+# The commit each instance moved from and to, for the summary.
+declare -A instance_commit_change=()
 declare -a failed_instances=()
 
 # Function to upgrade a single instance
@@ -1006,6 +1008,12 @@ upgrade_instance() {
 
     print header "Upgrading instance ${instance_num}/${total_instances}: ${ept_path}"
     log_action "Starting upgrade for instance: ${ept_path}"
+
+    # The commit this instance runs, read before the new files land. VERSION.txt
+    # is stamped from the source mirror and copied into every instance.
+    local old_sha="" new_sha=""
+    [ -f "${ept_path}/VERSION.txt" ] && old_sha=$(head -n1 "${ept_path}/VERSION.txt" | tr -d '\r\n')
+    [ -f "${src_dir}/VERSION.txt" ] && new_sha=$(head -n1 "${src_dir}/VERSION.txt" | tr -d '\r\n')
 
     # Remove old run-once directory
     [ -d "${ept_path}/run-once" ] && rm -rf "${ept_path}/run-once"
@@ -1217,6 +1225,24 @@ upgrade_instance() {
     # Cron job setup
     setup_cron "${ept_path}"
 
+    local change=""
+    if [ -n "$old_sha" ] && [ -n "$new_sha" ]; then
+        if [ "$old_sha" = "$new_sha" ]; then
+            change="at ${new_sha:0:12} (no code change)"
+            print info "Already at commit ${new_sha:0:12} (no code change)."
+        else
+            change="${old_sha:0:12} -> ${new_sha:0:12}"
+            print success "Updated commit ${old_sha:0:12} -> ${new_sha:0:12}"
+            print info "  Compare: https://github.com/deforay/ept/compare/${old_sha}...${new_sha}"
+        fi
+    elif [ -n "$new_sha" ]; then
+        change="now at ${new_sha:0:12} (previous commit not recorded)"
+    else
+        change="commit unknown"
+    fi
+    instance_commit_change["${ept_path}"]="$change"
+    log_action "Instance ${ept_path} commit change: ${change}"
+
     print success "Instance ${ept_path} updated successfully."
     log_action "Instance ${ept_path} update complete."
 
@@ -1370,7 +1396,7 @@ print header "Upgrade Summary"
 if [ ${#updated_instances[@]} -gt 0 ]; then
     print success "Successfully updated ${#updated_instances[@]} instance(s):"
     for p in "${updated_instances[@]}"; do
-        print info "  ✓ $p"
+        print info "  ✓ $p  ${instance_commit_change[$p]:-}"
     done
 fi
 if [ ${#failed_instances[@]} -gt 0 ]; then
