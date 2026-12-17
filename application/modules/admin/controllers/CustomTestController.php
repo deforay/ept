@@ -129,7 +129,7 @@ class Admin_CustomTestController extends Zend_Controller_Action
             $schemeCode = $result['schemeResult']['scheme_id'];
             $dtsModel = new Application_Model_Dts();
             $db = new Application_Model_CustomTest();
-            $this->view->allTestKits = $dtsModel->getAllDtsTestKitList(false, 'custom-tests');
+            $this->view->allTestKits = $dtsModel->getCustomTestKitPickerList();
             $this->view->customTestsRecommendedTestkits = $db->getRecommededGenericTestkits($schemeCode);
         }
         $this->view->disableOtherTestkit = Pt_Commons_SchemeConfig::get($schemeCode . '.disableOtherTestkit');
@@ -150,7 +150,7 @@ class Admin_CustomTestController extends Zend_Controller_Action
         $schemeCode = $result['schemeResult']['scheme_id'];
         $dtsModel = new Application_Model_Dts();
         $db = new Application_Model_CustomTest();
-        $this->view->allTestKits = $dtsModel->getAllDtsTestKitList(false, 'custom-tests');
+        $this->view->allTestKits = $dtsModel->getCustomTestKitPickerList();
         $this->view->customTestsRecommendedTestkits = $db->getRecommededGenericTestkits($schemeCode);
         $this->view->disableOtherTestkit = Pt_Commons_SchemeConfig::get($schemeCode . '.disableOtherTestkit');
         $this->view->passingScore = Pt_Commons_SchemeConfig::get($schemeCode . '.passingScore');

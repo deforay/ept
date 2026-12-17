@@ -183,6 +183,15 @@ if (!empty($resultArray['shipment'])) {
                 $kitAttributes[$kit['TESTKITNAMEID']] = Pt_Commons_JsonUtility::safeDecode($kit['attributes']);
             }
         }
+        // A kit typed under "Other" can be one the DTS catalog does not list.
+        $savedKitIds = [];
+        foreach (['test_kit_name_1', 'test_kit_name_2', 'test_kit_name_3'] as $kitField) {
+            $savedKitId = (string) ($result['responseResult'][0][$kitField] ?? '');
+            if ($savedKitId !== '' && !isset($kitAttributes[$savedKitId])) {
+                $savedKitIds[] = $savedKitId;
+            }
+        }
+        $kitAttributes += $dtsModel->getKitAttributesByIds($savedKitIds);
 
         $shipmentAttributesSampleTypeDisplay = "";
         if (isset($shipmentAttributes["sampleType"]) && ($shipmentAttributes["sampleType"] == 'serum' || $shipmentAttributes["sampleType"] == 'plasma')) {
