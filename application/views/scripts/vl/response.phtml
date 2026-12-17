@@ -98,7 +98,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 </section>
 <section class="content">
 	<div class="box">
-		<form name="vlResponseForm" id="vlResponseForm" method="post" enctype="multipart/form-data"
+		<form name="vlResponseForm" id="vlResponseForm" method="post" enctype="multipart/form-data" class="response-cards"
 			action="<?php echo $this->url(array("controller" => "vl", "action" => "response"), null, true) ?>">
 			<div class="box-body">
 				<?php if ($viewOnly) { echo $this->render('common/response-view-only.phtml'); } ?>
@@ -575,7 +575,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 						<?php } ?>
 					</table>
 					<hr>
-					<div style="width:100%;padding-left:10%;"><input type="checkbox" name="isPtTestNotPerformed"
+					<div class="pt-not-tested-toggle" style="width:100%;padding-left:10%;"><input type="checkbox" name="isPtTestNotPerformed"
 							id="isPtTestNotPerformed" value="yes" <?php echo (isset($this->shipment['is_pt_test_not_performed']) && $this->shipment['is_pt_test_not_performed'] == 'yes') ? 'checked="checked"' : ''; ?> />&nbsp;&nbsp;<label
 							style="font-size:16px;"><?= $this->translate->_("PT panel not tested"); ?><label></div>
 
@@ -697,7 +697,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 									<input type="hidden" class="sampleIdsCounts" value="<?php echo $count; ?>" />
 								</td>
 								<td style="text-align:center;">
-									<input type="number" data-sample-label="<?php echo $this->escape($sample['sample_label']); ?>" <?php echo $disabledAInvalid; ?> min="0.00" max="7.00" step="0.01" maxlength="4"
+									<input type="number" inputmode="decimal" data-sample-label="<?php echo $this->escape($sample['sample_label']); ?>" <?php echo $disabledAInvalid; ?> min="0.00" max="7.00" step="0.01" maxlength="4"
 										name="vlResult[<?php echo $keyc; ?>]" id="vlResult<?php echo $count; ?>"
 										class="<?php echo ($sample['mandatory'] == 1 && empty($disabledAInvalid) && $disabledAInvalid == '') ? "isRequired" : ""; ?>  form-control checkVlVal vlResultValues"
 										value="<?php echo $vlResult; ?>"
@@ -1385,4 +1385,255 @@ function checkComments(val) {
     }
 }
 $(document).ready(function () { checkComments($('#ptNotTestedReason').val()); });
+</script>
+<?php include APPLICATION_PATH . '/views/partials/response-form-cards.phtml'; ?>
+<script>labelResponseTables(document.getElementById('vlResponseForm'));</script>
+<style>
+	/* Phone extras for the VL sample cards, added by vlSampleCards() below.
+	   Outside the media query they are hidden, so desktop is unchanged. */
+	.vl-m-only {
+		display: none;
+	}
+
+	@media (max-width: 767px) {
+		/* Result and TND share the first line. Everything else spans the card. */
+		form.response-cards .rc-cards tr.vl-sample-card {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: end;
+		}
+
+		form.response-cards .rc-cards tr.vl-sample-card > td {
+			grid-column: 1 / -1;
+		}
+
+		form.response-cards .rc-cards tr.vl-sample-card > td.vl-value-cell {
+			grid-column: 1;
+			position: relative;
+		}
+
+		form.response-cards .rc-cards tr.vl-sample-card > td.vl-tnd-cell {
+			grid-column: 2;
+		}
+
+		/* The heading: sample name on the left, what was entered on the right. */
+		form.response-cards .rc-cards tr.vl-sample-card > td.rc-card-title {
+			display: flex;
+			align-items: baseline;
+			gap: 8px;
+		}
+
+		form.response-cards .vl-card-status {
+			display: inline;
+			margin-left: auto;
+			font-size: 15px;
+			font-weight: 600;
+			color: #1f2933;
+			white-space: nowrap;
+		}
+
+		form.response-cards .vl-card-status.is-empty {
+			font-weight: 400;
+			color: #9aa5b1;
+		}
+
+		/* The result: large, with its unit inside the field. */
+		form.response-cards .rc-cards td.vl-value-cell .form-control {
+			height: 52px;
+			padding-right: 110px;
+			font-size: 20px;
+		}
+
+		form.response-cards .vl-unit {
+			display: block;
+			position: absolute;
+			right: 12px;
+			bottom: 16px;
+			font-size: 13px;
+			color: #6b7785;
+			pointer-events: none;
+		}
+
+		/* TND as a toggle button. The checkbox stays in the page for the
+		   form and the page's own scripts, out of sight. */
+		form.response-cards td.vl-tnd-cell::before {
+			display: none !important;
+		}
+
+		form.response-cards td.vl-tnd-cell input.tnd {
+			position: absolute;
+			opacity: 0;
+			width: 1px !important;
+			height: 1px !important;
+		}
+
+		/* Looks like a button with a tick box, so it reads as something to
+		   tap. Checked: solid blue with a tick. */
+		form.response-cards .vl-tnd-pill {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			width: 132px;
+			min-height: 52px;
+			margin: 0;
+			padding: 6px 10px;
+			border: 2px solid #3c8dbc;
+			border-radius: 8px;
+			background-color: #eef6fb;
+			box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+			font-size: 13px;
+			font-weight: 600;
+			line-height: 1.25;
+			text-align: left;
+			color: #1f5f8b;
+			cursor: pointer;
+		}
+
+		form.response-cards .vl-tnd-pill::before {
+			content: "";
+			flex: 0 0 20px;
+			height: 20px;
+			border: 2px solid #3c8dbc;
+			border-radius: 4px;
+			background-color: #fff;
+		}
+
+		form.response-cards td.vl-tnd-cell:has(input.tnd:checked) .vl-tnd-pill {
+			background-color: #3c8dbc;
+			color: #fff;
+		}
+
+		/* The tick is an SVG stroke, not a font glyph, so it looks the same
+		   (and as plain) on every phone. */
+		form.response-cards td.vl-tnd-cell:has(input.tnd:checked) .vl-tnd-pill::before {
+			border-color: #fff;
+			background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%233c8dbc' stroke-width='2.5' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+		}
+
+		form.response-cards td.vl-tnd-cell:has(input.tnd.readonly) .vl-tnd-pill {
+			opacity: 0.5;
+		}
+
+		form.response-cards td.vl-tnd-cell:has(input.tnd:focus-visible) .vl-tnd-pill {
+			outline: 2px solid #3c8dbc;
+			outline-offset: 2px;
+		}
+
+		/* Comment: a link until the lab wants it, or open when it has text. */
+		form.response-cards td.vl-comment-cell.is-collapsed::before,
+		form.response-cards td.vl-comment-cell.is-collapsed > .form-control {
+			display: none;
+		}
+
+		/* A full-width dashed button: clearly there to tap, quieter than the
+		   result fields. */
+		form.response-cards td.vl-comment-cell.is-collapsed .vl-add-comment {
+			display: block;
+			min-height: 44px;
+			padding: 11px 12px;
+			border: 1px dashed #9aa5b1;
+			border-radius: 6px;
+			background-color: #f7f9fb;
+			font-size: 15px;
+			font-weight: 600;
+			text-align: center;
+			text-decoration: none;
+			color: #3d4852;
+		}
+
+		form.response-cards td.vl-comment-cell.is-collapsed .vl-add-comment:active {
+			background-color: #eef1f5;
+		}
+
+		/* A locked form (view only, past the deadline) has nothing to add. */
+		form.response-cards td.vl-comment-cell.is-collapsed:has(> .form-control:disabled) {
+			display: none;
+		}
+	}
+</style>
+<script>
+	// Phone extras for the VL sample cards. Each sample row gets a status in
+	// its heading, a unit in the result field, a TND toggle that drives the
+	// existing checkbox, and a "+ Comment" link while the comment is empty.
+	// They only add elements and classes: the form posts what it always did.
+	function vlSampleCards() {
+		var form = document.getElementById('vlResponseForm');
+		var firstValue = form ? form.querySelector('input.vlResultValues') : null;
+		if (!firstValue) {
+			return;
+		}
+		var table = firstValue.closest('table');
+		var head = table.querySelector('tr.rc-head-row');
+		var headCells = head ? head.cells : [];
+		var tndText = headCells[2] ? headCells[2].textContent.replace(/\s+/g, ' ').trim() : '';
+		var commentText = headCells[3] ? headCells[3].textContent.replace(/\s+/g, ' ').trim() : '';
+		var valueLabel = '<?= $this->jsTranslate("Viral Load"); ?>';
+		var unitHtml = 'log<sub>10</sub> <?= $this->jsTranslate("copies/ml"); ?>';
+
+		table.querySelectorAll('input.vlResultValues').forEach(function (valueInput) {
+			var row = valueInput.closest('tr');
+			var cells = row.cells;
+			var title = cells[0];
+			var valueCell = valueInput.closest('td');
+			var tnd = row.querySelector('input.tnd');
+			var tndCell = tnd ? tnd.closest('td') : null;
+			var comment = row.querySelector('input[name^="comment["]');
+			var commentCell = comment ? comment.closest('td') : null;
+			var invalid = row.querySelector('select.assayInvalidFields');
+			row.classList.add('vl-sample-card');
+
+			valueCell.classList.add('vl-value-cell');
+			valueCell.setAttribute('data-label', valueLabel);
+			var unit = document.createElement('span');
+			unit.className = 'vl-unit vl-m-only';
+			unit.innerHTML = unitHtml;
+			valueCell.appendChild(unit);
+
+			if (tndCell && tnd.id) {
+				tndCell.classList.add('vl-tnd-cell');
+				var pill = document.createElement('label');
+				pill.className = 'vl-tnd-pill vl-m-only';
+				pill.setAttribute('for', tnd.id);
+				pill.textContent = tndText;
+				tndCell.appendChild(pill);
+			}
+
+			if (commentCell) {
+				commentCell.classList.add('vl-comment-cell');
+				var link = document.createElement('a');
+				link.href = '#';
+				link.className = 'vl-add-comment vl-m-only';
+				link.textContent = '+ ' + commentText;
+				link.addEventListener('click', function (e) {
+					e.preventDefault();
+					commentCell.classList.remove('is-collapsed');
+					comment.focus();
+				});
+				commentCell.appendChild(link);
+				commentCell.classList.toggle('is-collapsed', comment.value.trim() === '');
+			}
+
+			var status = document.createElement('span');
+			status.className = 'vl-card-status vl-m-only';
+			title.appendChild(status);
+			var update = function () {
+				var text = '';
+				if (invalid && invalid.value !== '') {
+					text = invalid.options[invalid.selectedIndex].text;
+				} else if (tnd && tnd.checked) {
+					text = 'TND';
+				} else if (valueInput.value !== '') {
+					text = valueInput.value;
+				}
+				status.textContent = text !== '' ? text : '—';
+				status.classList.toggle('is-empty', text === '');
+			};
+			// The page's own scripts also set these fields (TND fills in 0.00),
+			// without events, so check again after each change in the card.
+			['input', 'change', 'click'].forEach(function (type) {
+				row.addEventListener(type, function () { setTimeout(update, 0); });
+			});
+			update();
+		});
+	}
+	vlSampleCards();
 </script>

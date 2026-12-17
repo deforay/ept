@@ -111,15 +111,15 @@ $authNameSpace = new Zend_Session_Namespace('datamanagers');
 			<?php } ?>
 			<div class="table-responsive">
 			<table cellpadding="0" cellspacing="0" border="0"
-				class="display datatable table table-bordered table-hover table-striped " id="currentSchemeTable">
+				class="display datatable table table-bordered table-hover table-striped shipment-cards" id="currentSchemeTable">
 				<thead>
 					<tr>
-						<th scope="col"><?= $this->translate->_("Shipment"); ?></th>
-						<th scope="col"><?= $this->translate->_("Scheme"); ?></th>
-						<th scope="col"><?= $this->translate->_("Participant"); ?></th>
-						<th scope="col"><?= $this->translate->_("Result Due Date"); ?></th>
-						<th scope="col"><?= $this->translate->_("Your Response"); ?></th>
-						<th scope="col"><?= $this->translate->_("Action"); ?></th>
+						<th scope="col" data-card="title"><?= $this->translate->_("Shipment"); ?></th>
+						<th scope="col" data-card="sub"><?= $this->translate->_("Scheme"); ?></th>
+						<th scope="col" data-card="label"><?= $this->translate->_("Participant"); ?></th>
+						<th scope="col" data-card="half"><?= $this->translate->_("Result Due Date"); ?></th>
+						<th scope="col" data-card="half"><?= $this->translate->_("Your Response"); ?></th>
+						<th scope="col" data-card="actions"><?= $this->translate->_("Action"); ?></th>
 					</tr>
 					<tr class="column-search-row">
 						<th scope="col"><input type="text" class="form-control input-sm col-search" data-col="0" placeholder="<?= $this->htmlTranslate('Search Shipment'); ?>" /></th>
@@ -228,6 +228,7 @@ $authNameSpace = new Zend_Session_Namespace('datamanagers');
                     $(nRow).removeClass('row-unmapped');
                 }
                 $(nRow).toggleClass('row-submitted', $(nRow).find('.response-submitted').length > 0);
+                shipmentCardRow(nRow, '#currentSchemeTable');
                 return nRow;
             }
 		});
@@ -406,5 +407,6 @@ $authNameSpace = new Zend_Session_Namespace('datamanagers');
 		}
 	}
 </script>
+<?php include APPLICATION_PATH . '/views/partials/shipment-list-cards.phtml'; ?>
 <?php // Must stay last: the panel collapses only after the select2 widgets above have measured themselves.
 include APPLICATION_PATH . '/views/partials/collapsible-filters.phtml'; ?>

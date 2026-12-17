@@ -383,7 +383,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
 </section>
 <section class="content<?= $adminAccess ? ' admin-response' : ''; ?>">
     <div class="box">
-        <form name="dtsResponseForm" id="dtsResponseForm" method="post"<?= $viewOnly ? ' class="response-view-only"' : ''; ?>
+        <form name="dtsResponseForm" id="dtsResponseForm" method="post" class="response-cards<?= $viewOnly ? ' response-view-only' : ''; ?>"
             action="<?php echo $this->url(array("controller" => "dts", "action" => "response"), null, true); ?>">
             <div class="box-body">
                 <?php if ($viewOnly) { ?>
@@ -785,7 +785,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                     <div
                         class="testTypePanel <?php echo (isset($shipmentAttributes['dtsTestPanelType']) && !empty($shipmentAttributes['dtsTestPanelType']) && $shipmentAttributes['dtsTestPanelType'] == 'yes') ? "hide" : ""; ?>">
                         <hr>
-                        <div style="width:100%;padding-left:20%;float:left;"><input type="checkbox"
+                        <div class="pt-not-tested-toggle" style="width:100%;padding-left:20%;float:left;"><input type="checkbox"
                                 name="isPtTestNotPerformed" id="isPtTestNotPerformed" value="yes" <?php echo (isset($this->shipment['is_pt_test_not_performed']) && $this->shipment['is_pt_test_not_performed'] == 'yes') ? 'checked="checked"' : ''; ?> />&nbsp;&nbsp;<label style="font-size:16px;"
                                 for="isPtTestNotPerformed"><?= $this->translate->_("PT panel not tested"); ?><label>
                         </div><br><br>
@@ -861,7 +861,7 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                                     <!-- <th scope="col" class="2-span colwidth" style="width: <?php echo $width; ?>%;" colspan="2"></th> -->
                                 </tr>
                             </thead>
-                            <tr align="CENTER" class="light autoWidthSubInput vlResultSection"
+                            <tr align="CENTER" class="light autoWidthSubInput vlResultSection rc-card-wide"
                                 style="<?php echo (isset($this->shipment['is_pt_test_not_performed']) && $this->shipment['is_pt_test_not_performed'] == 'yes') ? 'display:none;' : ''; ?>">
                                 <th scope="col" class="colwidth"> <?= $this->translate->_("Kit Name"); ?></th>
                                 <?php if ($syphilisActive) { ?>
@@ -2402,4 +2402,7 @@ function checkComments(val) {
     }
 }
 $(document).ready(function () { checkComments($('#ptNotTestedReason').val()); });
+
 </script>
+<?php include APPLICATION_PATH . '/views/partials/response-form-cards.phtml'; ?>
+<script>labelResponseTables(document.getElementById('dtsResponseForm'));</script>
