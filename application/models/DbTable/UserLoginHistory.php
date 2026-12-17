@@ -52,7 +52,7 @@ class Application_Model_DbTable_UserLoginHistory extends Zend_Db_Table_Abstract
     }
 
     /**
-     * The sign-in lock of a participant login ID, read from its failed attempts in
+     * The sign-in lock of a login ID ($context participant or admin), read from its failed attempts in
      * this table. Kept in the database, not the session, so a client that drops its
      * cookie is still locked. Failures count from the last successful sign-in and
      * at most a day (plus one lock) back: older failures are forgotten, as the
@@ -60,7 +60,7 @@ class Application_Model_DbTable_UserLoginHistory extends Zend_Db_Table_Abstract
      *
      * @return array{state: string, until: ?int, count: int}
      */
-    public function participantLockState(string $loginId, int $maxTemp, int $maxPerm, int $banMinutes): array
+    public function participantLockState(string $loginId, int $maxTemp, int $maxPerm, int $banMinutes, string $context = 'participant'): array
     {
         $loginId = trim($loginId);
         $now = time();
@@ -71,13 +71,13 @@ class Application_Model_DbTable_UserLoginHistory extends Zend_Db_Table_Abstract
         $lastSuccess = (int) $db->fetchOne(
             $db->select()->from($this->_name, [new Zend_Db_Expr('MAX(history_id)')])
                 ->where('login_id = ?', $loginId)
-                ->where('login_context = ?', 'participant')
+                ->where('login_context = ?', $context)
                 ->where('login_status = ?', 'success')
         );
         $failures = $db->fetchCol(
             $db->select()->from($this->_name, ['login_attempted_datetime'])
                 ->where('login_id = ?', $loginId)
-                ->where('login_context = ?', 'participant')
+                ->where('login_context = ?', $context)
                 ->where('login_status = ?', 'failed')
                 ->where('history_id > ?', $lastSuccess)
                 ->where('login_attempted_datetime >= ?', $since)

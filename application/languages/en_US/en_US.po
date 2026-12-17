@@ -28503,3 +28503,6 @@ msgstr ""
 
 msgid "Enrollment closed at the due date. Extend the due date to add participants."
 msgstr ""
+
+msgid "You were signed out because your account changed. Please sign in again."
+msgstr ""

@@ -31536,3 +31536,6 @@ msgstr "Không thể đổi trạng thái nhận kết quả của vòng ngoại
 
 msgid "Enrollment closed at the due date. Extend the due date to add participants."
 msgstr "Đã đóng đăng ký từ hạn chót. Hãy gia hạn hạn chót để thêm người tham gia."
+
+msgid "You were signed out because your account changed. Please sign in again."
+msgstr "Bạn đã bị đăng xuất vì tài khoản của bạn đã thay đổi. Vui lòng đăng nhập lại."

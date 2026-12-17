@@ -30,11 +30,44 @@ class Admin_LoginController extends Zend_Controller_Action
                 return;
             }
             $systemAdminDb = new Application_Model_DbTable_SystemAdmin();
+            $username = trim((string) ($params['username'] ?? ''));
+            $sessionAlert = new Zend_Session_Namespace('alertSpace');
+            $translate = Zend_Registry::get('translate');
 
-            $result = $systemAdminDb->fetchSystemAdminByMail($params['username'], $params['password']);
-            $passwordVerify = true;
-            if (isset($result) && !empty($result)) {
-                $passwordVerify = password_verify((string) $params['password'], (string) $result['password']);
+            // The same sign-in lock as participants, on admin attempt rows: one
+            // attempt at a time per login ID, recorded before the password is
+            // checked, and refused while locked. Admins are never locked for good.
+            $throttle = new Application_Service_LoginThrottle('admin');
+            $refuse = function (string $message) use ($sessionAlert, $throttle): void {
+                $throttle->release();
+                $sessionAlert->message = $message;
+                $sessionAlert->status = 'failure';
+                $this->redirect('/admin');
+            };
+            if (!$throttle->hold($username)) {
+                $refuse($translate->_('An unexpected error occurred. Please try again.'));
+                return;
+            }
+            $lock = $throttle->lockState($username);
+            if ($lock['state'] === 'temporary') {
+                $refuse(sprintf($translate->_('Your account is temporarily locked. Please try again in %s minutes.'), ceil(($lock['until'] - time()) / 60)));
+                return;
+            }
+            $attemptId = $throttle->recordAttempt($username);
+            if ($attemptId === null && $throttle->enabled()) {
+                $refuse($translate->_('An unexpected error occurred. Please try again.'));
+                return;
+            }
+
+            $result = $systemAdminDb->fetchSystemAdminByMail($username, $params['password']);
+            $passwordVerify = !empty($result)
+                ? password_verify((string) $params['password'], (string) $result['password'])
+                : Application_Service_AccountStamp::verifyAgainstNothing((string) $params['password']);
+            // Checked only after the password matches, so account status can't be probed.
+            if ($passwordVerify && strtolower(trim((string) ($result['status'] ?? ''))) !== 'active') {
+                $throttle->markAttempt($attemptId, 'inactive', $result['admin_id']);
+                $refuse($translate->_('Your account is inactive. Please contact the PT Administrator for support.'));
+                return;
             }
             if (isset($result) && !empty($result) && $passwordVerify) {
                 // Session cookie only (no rememberMe). The 30-min idle in
@@ -42,6 +75,9 @@ class Admin_LoginController extends Zend_Controller_Action
                 // session, which is the right behavior for admin auth.
                 // Regenerate to prevent fixation before setting session data.
                 Zend_Session::regenerateId();
+                // Recorded after the new session ID, so the row carries this session.
+                $throttle->markAttempt($attemptId, 'success', $result['admin_id']);
+                $throttle->release();
 
                 // Convert the row to an array so missing columns null-coalesce instead of
                 // throwing mid-write. A partially-populated session (e.g. admin_id set but
@@ -55,8 +91,9 @@ class Admin_LoginController extends Zend_Controller_Action
                 }
 
                 $sessionData = [
-                    'primary_email'      => $params['username'],
+                    'primary_email'      => $username,
                     'admin_id'           => $row['admin_id'] ?? null,
+                    'credentialStamp'    => Application_Service_AccountStamp::stamp((string) ($row['password'] ?? '')),
                     'first_name'         => $row['first_name'] ?? null,
                     'last_name'          => $row['last_name'] ?? null,
                     'phone'              => $row['phone'] ?? null,
@@ -87,32 +124,14 @@ class Admin_LoginController extends Zend_Controller_Action
                     unset($_COOKIE['reeval_nudge_dismissed']);
                 }
 
-                // Insert login history
-                $userId = $row['admin_id'] ?? null;
-
-                $loginHistoryModel = new Application_Model_DbTable_UserLoginHistory();
-                $loginData = [
-                    'user_id' => $userId,
-                    'login_context' => 'admin', // or 'failed' if login failed
-                    'login_status' => 'success', // Indicate successful login
-                    'login_id' => $params['username'], // This can be set to a unique ID if needed
-                ];
-
-                $loginHistoryModel->addLoginHistory($loginData);
-
                 $this->redirect('/admin');
             } else {
-                // Insert login history
-
-                $loginHistoryModel = new Application_Model_DbTable_UserLoginHistory();
-                $loginData = [
-                    'user_id' => null,
-                    'login_context' => 'admin', // or 'failed' if login failed
-                    'login_status' => 'failed', // Indicate failed login
-                    'login_id' => $params['username'], // This can be set to a unique ID if needed
-                ];
-
-                $loginHistoryModel->addLoginHistory($loginData);
+                // The attempt is already recorded as failed.
+                if ($throttle->enabled() && $throttle->lockState($username)['state'] === 'temporary') {
+                    $refuse(sprintf($translate->_('Your account has been temporarily locked. Please try again in %s minutes.'), $throttle->banMinutes()));
+                    return;
+                }
+                $throttle->release();
                 $sessionAlert = new Zend_Session_Namespace('alertSpace');
                 $sessionAlert->message = Zend_Registry::get('translate')->_('Sorry. Unable to log you in. Please check your login credentials');
                 $sessionAlert->status = 'failure';

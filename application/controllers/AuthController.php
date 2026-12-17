@@ -163,6 +163,8 @@ class AuthController extends Zend_Controller_Action
 
             if (isset($result) && !empty($result) && isset($result['password'])) {
                 $passwordVerify = password_verify($password, $result['password']);
+            } else {
+                Application_Service_AccountStamp::verifyAgainstNothing($password);
             }
 
             // Checked only after the password matches, so account status can't be probed.
@@ -194,6 +196,7 @@ class AuthController extends Zend_Controller_Action
                 $authNameSpace = new Zend_Session_Namespace('datamanagers');
                 $authNameSpace->UserID = $username;
                 $authNameSpace->dm_id = $result['dm_id'];
+                $authNameSpace->credentialStamp = Application_Service_AccountStamp::stamp((string) $result['password']);
                 $authNameSpace->first_name = $result['first_name'];
                 $authNameSpace->last_name = $result['last_name'];
                 $authNameSpace->phone = $result['phone'];

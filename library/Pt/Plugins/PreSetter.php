@@ -132,6 +132,21 @@ class Pt_Plugins_PreSetter extends Zend_Controller_Plugin_Abstract
             }
         }
 
+        // A session also ends when its account is turned off, removed, or given a
+        // new password elsewhere. View-as sessions are left to the admin's own check.
+        $revoked = false;
+        if ($expiredKind === null && $loggedInAsAdmin && Application_Service_AccountStamp::adminRevoked($adminAuthNameSpace)) {
+            $expiredKind = 'admin';
+            $revoked = true;
+        }
+        if (
+            $expiredKind === null && $loggedInAsParticipant && empty($authNameSpace->impersonatedBy)
+            && Application_Service_AccountStamp::dataManagerRevoked($authNameSpace)
+        ) {
+            $expiredKind = 'participant';
+            $revoked = true;
+        }
+
         // Impersonation: audit every participant-module request, and on idle
         // expiry restore the admin's own participant session (if any).
         if (
@@ -228,9 +243,36 @@ class Pt_Plugins_PreSetter extends Zend_Controller_Plugin_Abstract
         if ($expiredKind !== null) {
             $loginUrl = $expiredKind === 'admin' ? '/admin' : '/auth/login';
 
-            $authNameSpace->unsetAll();
-            $adminAuthNameSpace->unsetAll();
-            Zend_Auth::getInstance()->clearIdentity();
+            if ($revoked) {
+                // Only the changed account is signed out here. A data manager change
+                // leaves an administrator signed in to the same browser. (The admin
+                // sign-in page clears a participant session itself, as it always has.)
+                if ($expiredKind === 'admin') {
+                    // A view-as session belongs to the admin, so it ends too, and the
+                    // admin's own participant session comes back from its backup.
+                    if (!empty($authNameSpace->impersonatedBy)) {
+                        $loggedUser = new Zend_Session_Namespace('loggedUser');
+                        $backup = new Zend_Session_Namespace('impersonationBackup');
+                        $authNameSpace->unsetAll();
+                        $loggedUser->unsetAll();
+                        foreach ((is_array($backup->datamanagers ?? null) ? $backup->datamanagers : []) as $k => $v) {
+                            $authNameSpace->$k = $v;
+                        }
+                        foreach ((is_array($backup->loggedUser ?? null) ? $backup->loggedUser : []) as $k => $v) {
+                            $loggedUser->$k = $v;
+                        }
+                        $backup->unsetAll();
+                    }
+                    $adminAuthNameSpace->unsetAll();
+                } else {
+                    $authNameSpace->unsetAll();
+                    (new Zend_Session_Namespace('loggedUser'))->unsetAll();
+                }
+            } else {
+                $authNameSpace->unsetAll();
+                $adminAuthNameSpace->unsetAll();
+                Zend_Auth::getInstance()->clearIdentity();
+            }
 
             if ($request->isXmlHttpRequest()) {
                 $response = $this->getResponse();
@@ -246,7 +288,9 @@ class Pt_Plugins_PreSetter extends Zend_Controller_Plugin_Abstract
 
             $translate = Zend_Registry::get('translate');
             $alertMsg = new Zend_Session_Namespace('alertSpace');
-            $alertMsg->message = $translate->_('Your session has expired due to inactivity. Please sign in again.');
+            $alertMsg->message = $revoked
+                ? $translate->_('You were signed out because your account changed. Please sign in again.')
+                : $translate->_('Your session has expired due to inactivity. Please sign in again.');
 
             if ($expiredKind === 'admin') {
                 $request->setModuleName('admin')->setControllerName('login')->setActionName('index');
