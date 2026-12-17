@@ -34,8 +34,10 @@ class Application_Service_AccountStamp
     public static function verifyAgainstNothing(string $password): bool
     {
         // Hashing at the cost Common::passwordHash() uses takes as long as checking a
-        // stored hash, and needs no hash kept in the code.
-        password_hash($password, PASSWORD_BCRYPT, ['cost' => 14]);
+        // stored hash, and needs no hash kept in the code. The input is a hex digest,
+        // which bcrypt always accepts: a raw password with a NUL byte would throw
+        // here and not in a real check.
+        password_hash(hash('sha256', $password), PASSWORD_BCRYPT, ['cost' => 14]);
 
         return false;
     }
