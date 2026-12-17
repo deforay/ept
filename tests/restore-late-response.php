@@ -258,6 +258,14 @@ foreach ($db->fetchAll('SELECT * FROM lf ORDER BY map_id') as $row) {
     check(in_array((int) $row['map_id'], $resultCases[$shown] ?? [], true), "row {$row['map_id']} shows the result its filter lists it under");
 }
 
+// The TB all-sites export shows no earlier score or outcome for a late submission
+// no admin allowed, using the shared rule.
+$tbSheetSql = (string) file_get_contents(__DIR__ . '/../application/models/Reports/getTbAllSitesResultsSheet.sql');
+$tbSource = (string) file_get_contents(__DIR__ . '/../application/models/Tb.php');
+check(substr_count($tbSheetSql, '{UNAPPROVED_LATE}') === 2, 'the TB all-sites export masks both the final score and the outcome');
+check(str_contains($tbSource, "str_replace('{UNAPPROVED_LATE}', Application_Service_Evaluation::sqlUnapprovedLateSubmission('shipment_participant_map')"), 'the TB all-sites export fills the mask from the shared rule');
+check(strpos($tbSheetSql, "{UNAPPROVED_LATE} THEN 'Not Evaluated'") > strpos($tbSheetSql, "final_result = 3 THEN 'Excluded'"), 'an excluded late submission still reads Excluded in the TB export');
+
 // Evaluation saves a late status only while the row still holds what it read. An
 // admin's decision made during the evaluation is kept.
 $pdo->exec('ALTER TABLE shipment_participant_map ADD COLUMN late_submit_status INTEGER');
