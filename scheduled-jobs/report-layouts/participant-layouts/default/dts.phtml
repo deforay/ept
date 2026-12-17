@@ -149,20 +149,27 @@ if (!empty($resultArray['shipment'])) {
             }
         }
         /* Addition testkit field */
-        $infoJson = false;
-        if (isset($result['responseResult'][0]['kit_additional_info']) && !empty($result['responseResult'][0]['kit_additional_info'])) {
-            $infoJson = (array) json_decode($result['responseResult'][0]['kit_additional_info']);
+        // A kit's extra-info column is printed when any sample has a value for it, so every row
+        // gets the same cells. empty() would treat a reading of "0" as missing and drop its cell.
+        $infoCols = ['test1' => false, 'test2' => false, 'test3' => false];
+        foreach ($result['responseResult'] ?? [] as $infoRow) {
+            $rowInfo = !empty($infoRow['kit_additional_info']) ? (array) json_decode((string) $infoRow['kit_additional_info']) : [];
+            foreach (array_keys($infoCols) as $infoKey) {
+                if (isset($rowInfo[$infoKey]) && is_scalar($rowInfo[$infoKey]) && trim((string) $rowInfo[$infoKey]) !== '') {
+                    $infoCols[$infoKey] = true;
+                }
+            }
         }
         $testkit3Colspan = $testkit2Colspan = $testkit1Colspan = 1;
-        if (isset($infoJson['test1']) && !empty($infoJson['test1'])) {
+        if ($infoCols['test1']) {
             $noOfCol += 1;
             $testkit1Colspan = 2;
         }
-        if (isset($infoJson['test2']) && !empty($infoJson['test2'])) {
+        if ($infoCols['test2']) {
             $noOfCol += 1;
             $testkit2Colspan = 2;
         }
-        if (isset($infoJson['test3']) && !empty($infoJson['test3'])) {
+        if ($infoCols['test3']) {
             $noOfCol += 1;
             $testkit3Colspan = 2;
         }
@@ -436,21 +443,21 @@ if (!empty($resultArray['shipment'])) {
                                 <th style="text-align:center;font-weight:bold;width:' . $width . '%;">' . Pt_Commons_TranslateUtility::safeTranslate('Specimen Panel ID') . ' </th>
                                 <th style="text-align:center;font-weight:bold;width:' . $width . '%;">' . Pt_Commons_TranslateUtility::safeTranslate('Result-1') . '</th>';
             /* Addition testkit field */
-            if (isset($infoJson['test1']) && !empty($infoJson['test1'])) {
+            if ($infoCols['test1']) {
                 $labRes .= '<th style="text-align:center;font-weight:bold;width:' . $width . '%;">' . htmlspecialchars((string) ($kitAttributes[$result['responseResult'][0]['test_kit_name_1']]['additional_info_label'] ?? ''), ENT_QUOTES, 'UTF-8') . '</th>';
             }
             if ($shipmentAttributesScreeningTestDisplay == "") {
                 $labRes .= '<th style="text-align:center;font-weight:bold;' . $shipmentAttributesScreeningTestDisplay . 'width:' . $width . '%;">' . Pt_Commons_TranslateUtility::safeTranslate('Result-2') . '</th>';
             }
             /* Addition testkit field */
-            if (isset($infoJson['test2']) && !empty($infoJson['test2'])) {
+            if ($infoCols['test2']) {
                 $labRes .= '<th style="text-align:center;font-weight:bold;width:' . $width . '%;">' . htmlspecialchars((string) ($kitAttributes[$result['responseResult'][0]['test_kit_name_2']]['additional_info_label'] ?? ''), ENT_QUOTES, 'UTF-8') . '-2</th>';
             }
             if ($testThreeOptionalDisplay == "") {
                 $labRes .= '<th style="text-align:center;font-weight:bold;' . $testThreeOptionalDisplay . 'width:' . $width . '%;">' . Pt_Commons_TranslateUtility::safeTranslate('Result-3') . '</th>';
             }
             /* Addition testkit field */
-            if (isset($infoJson['test3']) && !empty($infoJson['test3'])) {
+            if ($infoCols['test3']) {
                 $labRes .= '<th style="text-align:center;font-weight:bold;width:' . $width . '%;">' . htmlspecialchars((string) ($kitAttributes[$result['responseResult'][0]['test_kit_name_3']]['additional_info_label'] ?? ''), ENT_QUOTES, 'UTF-8') . '-3</th>';
             }
             if ($allowRepeatTests == 'yes') {
@@ -530,22 +537,25 @@ if (!empty($resultArray['shipment'])) {
 							<td style="text-align:center;">' . $response['sample_label'] . '</td>
 							<td style="text-align:center;">' . (isset($response['test_result_1']) && $response['test_result_1'] != "" ? $dtsResultsMap[$dtsResults[$response['test_result_1']]] : "") . '</td>';
                 /* Addition testkit field */
-                if (isset($infoInnerJson['test1']) && !empty($infoInnerJson['test1'])) {
-                    $labRes .= '<td style="text-align:center;width:' . $width . '%;">' . htmlspecialchars((string) $infoInnerJson['test1'], ENT_QUOTES, 'UTF-8') . '</td>';
+                if ($infoCols['test1']) {
+                    $infoValue = isset($infoInnerJson['test1']) && is_scalar($infoInnerJson['test1']) ? (string) $infoInnerJson['test1'] : '';
+                    $labRes .= '<td style="text-align:center;width:' . $width . '%;">' . htmlspecialchars($infoValue, ENT_QUOTES, 'UTF-8') . '</td>';
                 }
                 if ($shipmentAttributesScreeningTestDisplay == "") {
                     $labRes .= '<td style="' . $shipmentAttributesScreeningTestDisplay . ';text-align:center;">' . (isset($response['test_result_2']) && $response['test_result_2'] != "" ? $dtsResultsMap[$dtsResults[$response['test_result_2']]] : "") . '</td>';
                 }
                 /* Addition testkit field */
-                if (isset($infoInnerJson['test2']) && !empty($infoInnerJson['test2'])) {
-                    $labRes .= '<td style="text-align:center;width:' . $width . '%;">' . htmlspecialchars((string) $infoInnerJson['test2'], ENT_QUOTES, 'UTF-8') . '</td>';
+                if ($infoCols['test2']) {
+                    $infoValue = isset($infoInnerJson['test2']) && is_scalar($infoInnerJson['test2']) ? (string) $infoInnerJson['test2'] : '';
+                    $labRes .= '<td style="text-align:center;width:' . $width . '%;">' . htmlspecialchars($infoValue, ENT_QUOTES, 'UTF-8') . '</td>';
                 }
                 if ($testThreeOptionalDisplay == "") {
                     $labRes .= '<td style="' . $testThreeOptionalDisplay . ';text-align:center;">' . (isset($response['test_result_3']) && $response['test_result_3'] != "" ? $dtsResultsMap[$dtsResults[$response['test_result_3']]] : "") . '</td>';
                 }
                 /* Addition testkit field */
-                if (isset($infoInnerJson['test3']) && !empty($infoInnerJson['test3'])) {
-                    $labRes .= '<td style="text-align:center;width:' . $width . '%;">' . htmlspecialchars((string) $infoInnerJson['test3'], ENT_QUOTES, 'UTF-8') . '</td>';
+                if ($infoCols['test3']) {
+                    $infoValue = isset($infoInnerJson['test3']) && is_scalar($infoInnerJson['test3']) ? (string) $infoInnerJson['test3'] : '';
+                    $labRes .= '<td style="text-align:center;width:' . $width . '%;">' . htmlspecialchars($infoValue, ENT_QUOTES, 'UTF-8') . '</td>';
                 }
                 if ($allowRepeatTests == 'yes') {
                     $labRes .= '<td style="text-align:center;">' . (isset($response['repeat_test_result_1']) && $response['repeat_test_result_1'] != "" ? $dtsResultsMap[$dtsResults[$response['repeat_test_result_1']]] : "") . '</td>';
