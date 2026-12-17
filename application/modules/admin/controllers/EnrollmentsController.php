@@ -150,17 +150,17 @@ class Admin_EnrollmentsController extends Zend_Controller_Action
             switch ($request->getPost('op')) {
                 case 'archive':
                     $enrollments->setListArchived($schemeId, $listName, true);
-                    $alertMsg->message = 'List archived. Its participants are still enrolled.';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('List archived. Its participants are still enrolled.');
                     break;
                 case 'reactivate':
                     $enrollments->setListArchived($schemeId, $listName, false);
-                    $alertMsg->message = 'List reactivated.';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('List reactivated.');
                     break;
                 case 'rename':
                     $newName = (string) $request->getPost('newName', '');
                     $refused = $enrollments->renameList($schemeId, $listName, $newName);
                     if ($refused === null) {
-                        $alertMsg->message = 'List renamed.';
+                        $alertMsg->message = Zend_Registry::get('translate')->_('List renamed.');
                         // Renamed from the list editor: go back to it under the new name.
                         if ($request->getPost('returnTo') === 'edit') {
                             $this->redirect('/admin/enrollments/add/scheme/' . rawurlencode($schemeId) . '?list=' . rawurlencode(trim($newName)));
@@ -169,7 +169,7 @@ class Admin_EnrollmentsController extends Zend_Controller_Action
                     } elseif ($refused === 'taken') {
                         $alertMsg->message = $this->nameTakenMessage($enrollments->listNameOwner($newName, $schemeId));
                     } else {
-                        $alertMsg->message = 'This scheme already has a list with that name. Use Merge to combine the two lists.';
+                        $alertMsg->message = Zend_Registry::get('translate')->_('This scheme already has a list with that name. Use Merge to combine the two lists.');
                     }
                     if ($request->getPost('returnTo') === 'edit') {
                         $this->redirect('/admin/enrollments/add/scheme/' . rawurlencode($schemeId) . '?list=' . rawurlencode($listName));
@@ -178,7 +178,7 @@ class Admin_EnrollmentsController extends Zend_Controller_Action
                     break;
                 case 'merge':
                     $enrollments->mergeList($schemeId, $listName, (string) $request->getPost('into', ''));
-                    $alertMsg->message = 'Lists merged.';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Lists merged.');
                     break;
                 case 'clone':
                     $toScheme = (string) $request->getPost('toScheme', '');
@@ -188,28 +188,28 @@ class Admin_EnrollmentsController extends Zend_Controller_Action
                     }
                     $refused = $enrollments->cloneList($schemeId, $listName, $toScheme, $newName);
                     if ($refused === null) {
-                        $alertMsg->message = 'List cloned. You can now add or remove participants.';
+                        $alertMsg->message = Zend_Registry::get('translate')->_('List cloned. You can now add or remove participants.');
                         $this->redirect('/admin/enrollments/add/scheme/' . rawurlencode($toScheme) . '?list=' . rawurlencode(Application_Model_DbTable_Enrollments::normalizeListName(trim($newName))));
                         return;
                     }
                     $alertMsg->message = match ($refused) {
                         'taken' => $this->nameTakenMessage($enrollments->listNameOwner($newName, $toScheme)),
-                        'exists' => 'Nothing was cloned. That scheme already has a list with this name.',
-                        default => 'Nothing was cloned. This list has no active participants.',
+                        'exists' => Zend_Registry::get('translate')->_('Nothing was cloned. That scheme already has a list with this name.'),
+                        default => Zend_Registry::get('translate')->_('Nothing was cloned. This list has no active participants.'),
                     };
                     break;
                 case 'delete':
                     // The admin types the list name to confirm.
                     if (trim((string) $request->getPost('confirmName', '')) !== trim($listName)) {
-                        $alertMsg->message = 'The name did not match, so the list was not deleted.';
+                        $alertMsg->message = Zend_Registry::get('translate')->_('The name did not match, so the list was not deleted.');
                         break;
                     }
                     $enrollments->deleteList($schemeId, $listName);
-                    $alertMsg->message = 'List deleted.';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('List deleted.');
                     break;
             }
         } catch (InvalidArgumentException $e) {
-            $alertMsg->message = 'The Default list cannot be renamed, merged, archived or deleted.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('The Default list cannot be renamed, merged, archived or deleted.');
         }
         $this->redirect('/admin/enrollments');
     }
@@ -227,7 +227,7 @@ class Admin_EnrollmentsController extends Zend_Controller_Action
             if ($enrollments->assignSchemeToList($listName, $schemeId) < 0) {
                 $alertMsg->message = $this->nameTakenMessage($enrollments->listNameOwner($listName, $schemeId, ''));
             } else {
-                $alertMsg->message = 'The list now belongs to the scheme and can be edited.';
+                $alertMsg->message = Zend_Registry::get('translate')->_('The list now belongs to the scheme and can be edited.');
             }
         }
         $this->redirect('/admin/enrollments');

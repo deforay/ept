@@ -277,6 +277,7 @@ class Application_Model_DbTable_SystemAdmin extends Zend_Db_Table_Abstract
         if ($language !== '') {
             $session = new Zend_Session_Namespace('administrators');
             $session->language = $language;
+            Pt_Commons_TranslateUtility::useLocale($language);
         }
         $name = trim(($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? '')) ?: $primaryEmail;
         $auditAfter = $this->auditSnapshot($adminId);

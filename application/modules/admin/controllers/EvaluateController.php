@@ -305,9 +305,9 @@ class Admin_EvaluateController extends Zend_Controller_Action
             $shipmentId = base64_encode($params['shipmentId']);
             $alertMsg = new Zend_Session_Namespace('alertSpace');
             if ($response === false) {
-                $alertMsg->message = 'Shipment Results NOT UPDATED for this participant';
+                $alertMsg->message = Zend_Registry::get('translate')->_('Shipment Results NOT UPDATED for this participant');
             } else {
-                $alertMsg->message = 'Shipment Results for this participant updated successfully';
+                $alertMsg->message = Zend_Registry::get('translate')->_('Shipment Results for this participant updated successfully');
             }
 
             if (isset($params['whereToGo']) && $params['whereToGo'] != '') {

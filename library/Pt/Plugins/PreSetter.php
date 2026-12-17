@@ -172,7 +172,7 @@ class Pt_Plugins_PreSetter extends Zend_Controller_Plugin_Abstract
             ]);
 
             $alertMsg = new Zend_Session_Namespace('alertSpace');
-            $alertMsg->message = 'Impersonation session expired due to inactivity.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Impersonation session expired due to inactivity.');
             $alertMsg->status = 'success';
             $request->setModuleName('admin')->setControllerName('index')->setActionName('index');
             $request->setDispatched(false);
@@ -298,7 +298,7 @@ class Pt_Plugins_PreSetter extends Zend_Controller_Plugin_Abstract
                 if ($request->getControllerName() == 'participant' && $request->getActionName() == 'password') {
                     $sessionAlert = new Zend_Session_Namespace('alertSpace');
                     if ($_SESSION['profile_confirmed']) {
-                        $sessionAlert->message = 'Please change your password to proceed.';
+                        $sessionAlert->message = Zend_Registry::get('translate')->_('Please change your password to proceed.');
                     }
                 } else {
                     $request->setModuleName('default')->setControllerName('participant')->setActionName('password');

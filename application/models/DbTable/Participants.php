@@ -1183,7 +1183,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
                         'facts' => ['Mappings' => $mappedCount, 'New data managers' => $newDmCount],
                         'list' => ['title' => 'Mappings', 'rows' => $auditRows],
                     ]);
-                    $alertMsg->message = 'Mapping completed successfully';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Mapping completed successfully');
                 } else {
                     $alertMsg->message = $uploadError;
                     return false;
@@ -1193,7 +1193,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
                     $dm = new Application_Model_DbTable_DataManagers();
                     $decoded = json_decode((string) ($params['selectedForMapping'] ?? ''), true);
                     if (!is_array($decoded)) {
-                        $alertMsg->message = 'Invalid selection payload. Please try again.';
+                        $alertMsg->message = Zend_Registry::get('translate')->_('Invalid selection payload. Please try again.');
                         return ['ok' => false, 'count' => 0, 'error' => 'invalid_payload'];
                     }
                     $params['participantsList'] = $decoded;
@@ -1203,15 +1203,15 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
                     if (is_array($result) && empty($result['ok'])) {
                         $err = $result['error'] ?? 'save_failed';
                         $alertMsg->message = $err === 'empty_selection'
-                            ? 'No participants selected — nothing was changed.'
-                            : 'Save failed. Please try again.';
+                            ? Zend_Registry::get('translate')->_('No participants selected. Nothing was changed.')
+                            : Zend_Registry::get('translate')->_('Save failed. Please try again.');
                         return $result;
                     }
 
                     $mappedCount = (int) ($result['count'] ?? count($decoded));
                     $dm->auditDataManager("Mapped {$mappedCount} participants to data manager", (int) $params['datamanagerId'], null, $auditBeforeLabs, 'data-managers');
 
-                    $alertMsg->message = 'Participants mapped successfully';
+                    $alertMsg->message = Zend_Registry::get('translate')->_('Participants mapped successfully');
                     return ['ok' => true, 'count' => $mappedCount];
                 }
             }
@@ -1224,7 +1224,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
                 'message' => $exc->getMessage(),
                 'trace' => $exc->getTraceAsString(),
             ]);
-            $alertMsg->message = 'File not uploaded. Something went wrong please try again later!';
+            $alertMsg->message = Zend_Registry::get('translate')->_('File not uploaded. Something went wrong please try again later!');
             return ['ok' => false, 'count' => 0, 'error' => 'save_failed', 'trace_id' => $traceId];
         }
     }
@@ -2266,7 +2266,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
             $errorCount = count($response['error-data'] ?? []);
             $this->auditBulkImport("Bulk imported {$importedCount} participants (run {$importRunId}, {$errorCount} error(s))", $response);
 
-            $alertMsg->message = 'Your file was imported successfully';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Your file was imported successfully');
 
             // Country wording differences are reported, never applied — see the note at
             // the country-resolution step. ePT prints its own name on forms, so the admin
@@ -2274,11 +2274,9 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
             if (!empty($countryLabelDiffs)) {
                 $parts = [];
                 foreach ($countryLabelDiffs as $diff) {
-                    $parts[] = "\"{$diff['sheet']}\" ({$diff['rows']} row(s)) is stored in ePT as \"{$diff['stored']}\"";
+                    $parts[] = sprintf(Zend_Registry::get('translate')->_('"%1$s" (%2$d row(s)) is stored in ePT as "%3$s"'), $diff['sheet'], $diff['rows'], $diff['stored']);
                 }
-                $alertMsg->message .= '. Note: forms and reports will show the ePT name, not the spelling in your file — '
-                    . implode('; ', $parts)
-                    . '. Update the country name in ePT if the file wording is the one you want printed.';
+                $alertMsg->message .= '. ' . sprintf(Zend_Registry::get('translate')->_('Note: forms and reports will show the ePT name, not the spelling in your file: %s. Update the country name in ePT if the file wording is the one you want printed.'), implode('; ', $parts));
             }
         } catch (Throwable $e) {
             $db->rollBack();
@@ -2287,7 +2285,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
                 'line' => $e->getLine(),
                 'trace' => $e->getTraceAsString(),
             ]);
-            $alertMsg->message = 'File not uploaded. Something went wrong please try again later!';
+            $alertMsg->message = Zend_Registry::get('translate')->_('File not uploaded. Something went wrong please try again later!');
             return false;
         }
 

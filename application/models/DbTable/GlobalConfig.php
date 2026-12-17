@@ -257,13 +257,13 @@ class Application_Model_DbTable_GlobalConfig extends Zend_Db_Table_Abstract
         if ($template !== null) {
             $fileName = Pt_Commons_Upload::store($template, UPLOAD_PATH . DIRECTORY_SEPARATOR . 'report-formats', Pt_Commons_Upload::PDF, null, $error);
             if ($fileName === null) {
-                $alertMsg->message = 'Unable to upload file. ' . $error;
+                $alertMsg->message = sprintf(Zend_Registry::get('translate')->_('Unable to upload file. %s'), $error);
                 return false;
             }
             $this->update(['value' => $fileName], $this->reportRow('report-format'));
         }
 
-        $alertMsg->message = 'PDF Config Updated';
+        $alertMsg->message = Zend_Registry::get('translate')->_('PDF Config Updated');
 
         $result = $this->update($data, $this->reportRow('report-header'));
 

@@ -992,7 +992,7 @@ class Application_Service_Participants
         $pending = Pt_Commons_ImportReview::claim('participants', $token);
         if ($pending === null) {
             $alertMsg = new Zend_Session_Namespace('alertSpace');
-            $alertMsg->message = 'This review has expired or was already imported. Please upload the file again.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('This review has expired or was already imported. Please upload the file again.');
             return false;
         }
         try {
@@ -1036,19 +1036,19 @@ class Application_Service_Participants
         // Map common failure shapes to user-friendly hints. Sensitive details (paths,
         // SQL, stack traces) stay in error_log; the user only sees the category.
         if ($exc instanceof InvalidArgumentException) {
-            return 'File not uploaded. ' . $exc->getMessage();
+            return sprintf(Zend_Registry::get('translate')->_('File not uploaded. %s'), $exc->getMessage());
         }
         $class = get_class($exc);
         if (stripos($class, 'PhpSpreadsheet') !== false || stripos($class, 'PhpOffice') !== false) {
-            return 'File not uploaded. The spreadsheet could not be read. Please open it, save again as .xlsx or .csv, and retry.';
+            return Zend_Registry::get('translate')->_('File not uploaded. The spreadsheet could not be read. Please open it, save again as .xlsx or .csv, and retry.');
         }
         if ($exc instanceof PDOException || $exc instanceof Zend_Db_Exception) {
-            return 'File not uploaded. The data could not be saved — please check for duplicate IDs or invalid values and try again.';
+            return Zend_Registry::get('translate')->_('File not uploaded. The data could not be saved. Check for duplicate IDs or invalid values and try again.');
         }
         if (stripos($exc->getMessage(), 'memory') !== false || stripos($exc->getMessage(), 'allowed memory') !== false) {
-            return 'File not uploaded. The file is too large to process. Please split it into smaller batches and try again.';
+            return Zend_Registry::get('translate')->_('File not uploaded. The file is too large to process. Please split it into smaller batches and try again.');
         }
-        return 'File not uploaded. An unexpected error occurred while processing the file. Please try again, or contact the administrator if the issue persists.';
+        return Zend_Registry::get('translate')->_('File not uploaded. An unexpected error occurred while processing the file. Please try again, or contact the administrator if the issue persists.');
     }
 
     public function getFilterDetailsAPI($params)
@@ -2157,7 +2157,7 @@ class Application_Service_Participants
         $result = $participantDb->excludeUnrollParticipantById($params);
         if ($result) {
             $alertMsg = new Zend_Session_Namespace('alertSpace');
-            $alertMsg->message = 'Participant was excluded from the shipment';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Participant was excluded from the shipment');
         }
         return $result;
     }
@@ -2174,7 +2174,7 @@ class Application_Service_Participants
     {
         $alertMsg = new Zend_Session_Namespace('alertSpace');
         if (empty($params['scheme'])) {
-            $alertMsg->message = 'Please choose a scheme.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Please choose a scheme.');
             return false;
         }
         $path = Pt_Commons_Upload::storeImport('fileName', $error);
@@ -2202,7 +2202,7 @@ class Application_Service_Participants
         $schemeNames = (new Application_Model_DbTable_SchemeList())->getFullSchemeList(true);
         if (!isset($schemeNames[(string) $options['scheme']])) {
             unlink($path);
-            $alertMsg->message = 'Please choose a scheme.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Please choose a scheme.');
             return false;
         }
         // List names are unique across schemes, so a new list cannot take a name another scheme uses.
@@ -2228,7 +2228,7 @@ class Application_Service_Participants
         $alertMsg = new Zend_Session_Namespace('alertSpace');
         $pending = Pt_Commons_ImportReview::claim('enrollment', $token);
         if ($pending === null) {
-            $alertMsg->message = 'This review has expired or was already imported. Please upload the file again.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('This review has expired or was already imported. Please upload the file again.');
             return false;
         }
         $options = $pending['params'];
@@ -2242,7 +2242,7 @@ class Application_Service_Participants
                 'line' => $e->getLine(),
                 'trace' => $e->getTraceAsString(),
             ]);
-            $alertMsg->message = 'Enrollment import failed. Please try again.';
+            $alertMsg->message = Zend_Registry::get('translate')->_('Enrollment import failed. Please try again.');
             return false;
         } finally {
             if (is_file($pending['path'])) {
@@ -2378,7 +2378,7 @@ class Application_Service_Participants
 
         $tempDir = self::filesForParticipantsTempPath($tempId);
         if ($tempDir === null || !is_dir($tempDir)) {
-            $result['message'] = 'The uploaded files could not be found. Please upload them again.';
+            $result['message'] = Zend_Registry::get('translate')->_('The uploaded files could not be found. Please upload them again.');
             return $result;
         }
 
@@ -2389,7 +2389,7 @@ class Application_Service_Participants
             }
         }
         if (empty($fileNames)) {
-            $result['message'] = 'No files were uploaded. Please upload files before submitting.';
+            $result['message'] = Zend_Registry::get('translate')->_('No files were uploaded. Please upload files before submitting.');
             return $result;
         }
 
@@ -2398,7 +2398,7 @@ class Application_Service_Participants
             'ctype_digit'
         )));
         if (empty($ids)) {
-            $result['message'] = 'No participants were selected.';
+            $result['message'] = Zend_Registry::get('translate')->_('No participants were selected.');
             return $result;
         }
 
@@ -2441,12 +2441,9 @@ class Application_Service_Participants
 
         if ($result['status']) {
             Pt_Commons_MiscUtility::removeDirectory($tempDir);
-            $result['message'] = count($fileNames) . ' file(s) distributed to '
-                . $result['participants'] . ' participant(s) successfully';
+            $result['message'] = sprintf(Zend_Registry::get('translate')->_('%1$d file(s) distributed to %2$d participant(s) successfully'), count($fileNames), $result['participants']);
         } else {
-            $result['message'] = 'Distributed ' . $result['copied'] . ' file cop(ies); '
-                . ($result['failed'] + ($missing * count($fileNames)))
-                . ' failed. Please review and try again.';
+            $result['message'] = sprintf(Zend_Registry::get('translate')->_('Distributed %1$d file cop(ies); %2$d failed. Please review and try again.'), $result['copied'], $result['failed'] + ($missing * count($fileNames)));
         }
 
         return $result;

@@ -629,7 +629,7 @@ class Application_Service_Schemes
         try {
             $testkitsDb = new Application_Model_DbTable_Testkitnames();
             $testkitsDb->updateTestkitStageDetails($params);
-            $sessionAlert->message = 'Mapped Successfully';
+            $sessionAlert->message = Zend_Registry::get('translate')->_('Mapped Successfully');
             $sessionAlert->status = 'success';
             $db->commit();
         } catch (Exception $e) {
@@ -1030,11 +1030,11 @@ class Application_Service_Schemes
             $ntrDb = new Application_Model_DbTable_ResponseNotTestedReasons();
             $status = $ntrDb->saveNotTestedReasonsDetails($params);
             if ($status) {
-                $sessionAlert->message = 'Saved Successfully';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('Saved Successfully');
                 $sessionAlert->status = 'success';
                 $db->commit();
             } else {
-                $sessionAlert->message = 'Something went wrong. Please try again later.';
+                $sessionAlert->message = Zend_Registry::get('translate')->_('Something went wrong. Please try again later.');
                 $sessionAlert->status = 'failure';
                 $db->rollBack();
             }

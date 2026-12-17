@@ -1898,9 +1898,9 @@ class Application_Service_Evaluation
             ]);
         }
         if ($noOfRows > 0) {
-            return 'Comment updated';
+            return Zend_Registry::get('translate')->_('Comment updated');
         } else {
-            return 'Unable to update shipment comment. Please try again later.';
+            return Zend_Registry::get('translate')->_('Unable to update shipment comment. Please try again later.');
         }
     }
 

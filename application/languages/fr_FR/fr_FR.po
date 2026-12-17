@@ -32250,3 +32250,296 @@ msgstr "Soumission tardive acceptée. Elle est notée à la prochaine évaluatio
 
 msgid "Minutes after a shipment deadline during which a participant who opened the response form before the deadline may still submit. The submission is saved as late, and it is not scored unless an admin allows it. 0 disables it."
 msgstr "Minutes après l’échéance d’une expédition pendant lesquelles un participant qui a ouvert le formulaire de réponse avant l’échéance peut encore soumettre. La soumission est enregistrée comme tardive et n’est notée que si un administrateur l’accepte. 0 désactive cette option."
+
+msgid "An unexpected error occurred. Please try again."
+msgstr "Une erreur inattendue s’est produite. Veuillez réessayer."
+
+msgid "Data Manager was created, but participant mapping was not saved. Open the Data Manager and map participants from there."
+msgstr "Le gestionnaire de données a été créé, mais l’association des participants n’a pas été enregistrée. Ouvrez le gestionnaire de données et associez-y les participants."
+
+msgid "Data manager not found."
+msgstr "Gestionnaire de données introuvable."
+
+msgid "Enrollment import failed. Please try again."
+msgstr "L’importation des inscriptions a échoué. Veuillez réessayer."
+
+msgid "Enrollment list saved"
+msgstr "Liste d’inscription enregistrée"
+
+msgid "Enrolment failed. Please try again."
+msgstr "L’inscription a échoué. Veuillez réessayer."
+
+msgid "Feedback form expired!"
+msgstr "Le formulaire de retour d’information a expiré."
+
+#, php-format
+msgid "File not uploaded. %s"
+msgstr "Fichier non téléversé. %s"
+
+msgid "File not uploaded. Something went wrong please try again later!"
+msgstr "Fichier non téléversé. Une erreur s’est produite, veuillez réessayer plus tard."
+
+msgid "Inactive data managers cannot be viewed as participants."
+msgstr "Les gestionnaires de données inactifs ne peuvent pas être consultés en tant que participants."
+
+msgid "Invalid enrolment payload. Please reload the page and try again."
+msgstr "Données d’inscription non valides. Veuillez recharger la page et réessayer."
+
+msgid "Invalid selection payload. Please try again."
+msgstr "Données de sélection non valides. Veuillez réessayer."
+
+msgid "Invalid shipment payload. Please reload the page and try again."
+msgstr "Données d’expédition non valides. Veuillez recharger la page et réessayer."
+
+msgid "Invalid username or password. Please try again."
+msgstr "Nom d’utilisateur ou mot de passe non valide. Veuillez réessayer."
+
+msgid "List archived. Its participants are still enrolled."
+msgstr "Liste archivée. Ses participants restent inscrits."
+
+msgid "List cloned. You can now add or remove participants."
+msgstr "Liste dupliquée. Vous pouvez maintenant ajouter ou retirer des participants."
+
+msgid "List deleted."
+msgstr "Liste supprimée."
+
+msgid "List reactivated."
+msgstr "Liste réactivée."
+
+msgid "List renamed."
+msgstr "Liste renommée."
+
+msgid "Lists merged."
+msgstr "Listes fusionnées."
+
+msgid "Mapped Successfully"
+msgstr "Association réussie"
+
+msgid "Mapping completed successfully"
+msgstr "Association terminée avec succès"
+
+msgid "New announcement created successfully"
+msgstr "Nouvelle annonce créée avec succès"
+
+msgid "No participants selected for enrolment."
+msgstr "Aucun participant sélectionné pour l’inscription."
+
+msgid "PDF Config Updated"
+msgstr "Configuration PDF mise à jour"
+
+msgid "Participant was excluded from the shipment"
+msgstr "Le participant a été exclu de l’expédition"
+
+msgid "Participants added successfully"
+msgstr "Participants ajoutés avec succès"
+
+msgid "Participants mapped successfully"
+msgstr "Participants associés avec succès"
+
+#, php-format
+msgid "Password reset and login email queued for %s"
+msgstr "E-mail de réinitialisation du mot de passe et de connexion mis en file d’attente pour %s"
+
+#, php-format
+msgid "Please check your email “%1$s”. Once you verify, you can use “%1$s” to login to ePT."
+msgstr "Veuillez consulter votre e-mail « %1$s ». Une fois la vérification faite, vous pourrez utiliser « %1$s » pour vous connecter à ePT."
+
+msgid "Please choose a scheme."
+msgstr "Veuillez choisir un programme."
+
+msgid "Please enter both username and password."
+msgstr "Veuillez saisir le nom d’utilisateur et le mot de passe."
+
+msgid "Please enter the correct text from the image."
+msgstr "Veuillez saisir le texte exact de l’image."
+
+msgid "Please review your profile and primary email."
+msgstr "Veuillez vérifier votre profil et votre e-mail principal."
+
+#, php-format
+msgid "Please verify your new email: %s"
+msgstr "Veuillez vérifier votre nouvel e-mail : %s"
+
+msgid "Question not available for now. Please try again later."
+msgstr "Question indisponible pour le moment. Veuillez réessayer plus tard."
+
+msgid "Question saved successfully"
+msgstr "Question enregistrée avec succès"
+
+msgid "Saved Successfully"
+msgstr "Enregistré avec succès"
+
+msgid "Shipment Results NOT UPDATED for this participant"
+msgstr "Les résultats de l’expédition n’ont PAS été mis à jour pour ce participant"
+
+msgid "Shipment Results for this participant updated successfully"
+msgstr "Les résultats de l’expédition pour ce participant ont été mis à jour avec succès"
+
+msgid "Shipment saved. It collects participant feedback, so please build its feedback form now — the shipment cannot be finalized until you do."
+msgstr "Expédition enregistrée. Elle recueille le retour d’information des participants : créez dès maintenant son formulaire de retour d’information. L’expédition ne peut pas être finalisée avant."
+
+msgid "Shipping failed. Please try again."
+msgstr "L’envoi a échoué. Veuillez réessayer."
+
+msgid "Sorry we could not record your result. Please try again or contact the PT administrator"
+msgstr "Désolé, nous n’avons pas pu enregistrer votre résultat. Veuillez réessayer ou contacter l’administrateur PT"
+
+#, php-format
+msgid "Sorry we could not record your result. Please try again or contact the PT administrator. Reason: %s"
+msgstr "Désolé, nous n’avons pas pu enregistrer votre résultat. Veuillez réessayer ou contacter l’administrateur PT. Motif : %s"
+
+msgid "Sorry, we could not update your password(check you enter correct old password). Please try again"
+msgstr "Désolé, nous n’avons pas pu mettre à jour votre mot de passe (vérifiez que l’ancien mot de passe est correct). Veuillez réessayer"
+
+msgid "Sorry, we could not update your password. Please try again"
+msgstr "Désolé, nous n’avons pas pu mettre à jour votre mot de passe. Veuillez réessayer"
+
+msgid "Sorry. Unable to log you in. Please check the text from image"
+msgstr "Désolé, connexion impossible. Veuillez vérifier le texte de l’image"
+
+msgid "Sorry. Unable to log you in. Please check your login credentials"
+msgstr "Désolé, connexion impossible. Veuillez vérifier vos identifiants"
+
+msgid "Test kits updated successfully."
+msgstr "Kits de test mis à jour avec succès."
+
+msgid "Thank you for submitting your result. We have received it and the PT Results will be published on or after the due date"
+msgstr "Merci d’avoir soumis votre résultat. Nous l’avons bien reçu et les résultats PT seront publiés à la date limite ou après"
+
+msgid "The Default list cannot be renamed, merged, archived or deleted."
+msgstr "La liste par défaut ne peut pas être renommée, fusionnée, archivée ni supprimée."
+
+msgid "The list now belongs to the scheme and can be edited."
+msgstr "La liste appartient désormais au programme et peut être modifiée."
+
+msgid "The name did not match, so the list was not deleted."
+msgstr "Le nom ne correspondait pas, la liste n’a donc pas été supprimée."
+
+msgid "This password reset link is invalid or has expired."
+msgstr "Ce lien de réinitialisation du mot de passe n’est pas valide ou a expiré."
+
+msgid "This review has expired or was already imported. Please upload the file again."
+msgstr "Cette vérification a expiré ou a déjà été importée. Veuillez téléverser à nouveau le fichier."
+
+msgid "This scheme already has a list with that name. Use Merge to combine the two lists."
+msgstr "Ce programme a déjà une liste portant ce nom. Utilisez Fusionner pour combiner les deux listes."
+
+#, php-format
+msgid "Unable to upload file. %s"
+msgstr "Impossible de téléverser le fichier. %s"
+
+msgid "Updated Successfully"
+msgstr "Mis à jour avec succès"
+
+msgid "You already use this address. Please try a different email."
+msgstr "Vous utilisez déjà cette adresse. Veuillez essayer un autre e-mail."
+
+msgid "Your account has been permanently locked. Please contact the PT Administrator for support."
+msgstr "Votre compte a été verrouillé définitivement. Veuillez contacter l’administrateur PT pour obtenir de l’aide."
+
+msgid "Your account is inactive. Please contact the PT Administrator for support."
+msgstr "Votre compte est inactif. Veuillez contacter l’administrateur PT pour obtenir de l’aide."
+
+msgid "Your email address has been changed. Check your registered email for the instructions."
+msgstr "Votre adresse e-mail a été modifiée. Consultez votre e-mail enregistré pour les instructions."
+
+msgid "Your feedback response successfully submitted."
+msgstr "Votre retour d’information a été envoyé avec succès."
+
+msgid "Your file was imported successfully"
+msgstr "Votre fichier a été importé avec succès"
+
+msgid "Your password has been updated."
+msgstr "Votre mot de passe a été mis à jour."
+
+msgid "Your result was received after the due date and time and has been recorded as a late submission. It is not evaluated unless your PT provider accepts it."
+msgstr "Votre résultat a été reçu après la date et l’heure limites et a été enregistré comme soumission tardive. Il n’est évalué que si votre fournisseur de PT l’accepte."
+
+#, php-format
+msgid "Your account is temporarily locked. Please try again in %s minutes."
+msgstr "Votre compte est temporairement verrouillé. Veuillez réessayer dans %s minutes."
+
+#, php-format
+msgid "Your account has been temporarily locked. Please try again in %s minutes."
+msgstr "Votre compte a été temporairement verrouillé. Veuillez réessayer dans %s minutes."
+
+msgid "No participants selected. Nothing was changed."
+msgstr "Aucun participant sélectionné. Rien n’a été modifié."
+
+msgid "Save failed. Please try again."
+msgstr "L’enregistrement a échoué. Veuillez réessayer."
+
+#, php-format
+msgid "\"%1$s\" (%2$d row(s)) is stored in ePT as \"%3$s\""
+msgstr "« %1$s » (%2$d ligne(s)) est enregistré dans ePT sous « %3$s »"
+
+#, php-format
+msgid "Note: forms and reports will show the ePT name, not the spelling in your file: %s. Update the country name in ePT if the file wording is the one you want printed."
+msgstr "Remarque : les formulaires et rapports afficheront le nom ePT, et non l’orthographe de votre fichier : %s. Modifiez le nom du pays dans ePT si vous voulez imprimer la formulation du fichier."
+
+msgid "Nothing was cloned. That scheme already has a list with this name."
+msgstr "Rien n’a été cloné. Ce programme a déjà une liste portant ce nom."
+
+msgid "Nothing was cloned. This list has no active participants."
+msgstr "Rien n’a été cloné. Cette liste n’a aucun participant actif."
+
+#, php-format
+msgid "Reset %1$d password(s); queued %2$d credentials email(s)."
+msgstr "%1$d mot(s) de passe réinitialisé(s) ; %2$d e-mail(s) d’identifiants en file d’attente."
+
+#, php-format
+msgid "Reset %d password(s)."
+msgstr "%d mot(s) de passe réinitialisé(s)."
+
+msgid "Comment updated"
+msgstr "Commentaire mis à jour"
+
+msgid "Unable to update shipment comment. Please try again later."
+msgstr "Impossible de mettre à jour le commentaire de l’expédition. Veuillez réessayer plus tard."
+
+msgid "Feedback form saved. Collect Feedback has been switched on for this shipment."
+msgstr "Formulaire de retour d’information enregistré. La collecte du retour d’information a été activée pour cette expédition."
+
+msgid "Feedback form saved."
+msgstr "Formulaire de retour d’information enregistré."
+
+msgid "File not uploaded. The spreadsheet could not be read. Please open it, save again as .xlsx or .csv, and retry."
+msgstr "Fichier non téléversé. La feuille de calcul n’a pas pu être lue. Ouvrez-la, enregistrez-la à nouveau en .xlsx ou .csv, puis réessayez."
+
+msgid "File not uploaded. The data could not be saved. Check for duplicate IDs or invalid values and try again."
+msgstr "Fichier non téléversé. Les données n’ont pas pu être enregistrées. Vérifiez les identifiants en double ou les valeurs non valides, puis réessayez."
+
+msgid "File not uploaded. The file is too large to process. Please split it into smaller batches and try again."
+msgstr "Fichier non téléversé. Le fichier est trop volumineux pour être traité. Divisez-le en lots plus petits et réessayez."
+
+msgid "File not uploaded. An unexpected error occurred while processing the file. Please try again, or contact the administrator if the issue persists."
+msgstr "Fichier non téléversé. Une erreur inattendue s’est produite lors du traitement du fichier. Réessayez ou contactez l’administrateur si le problème persiste."
+
+msgid "The uploaded files could not be found. Please upload them again."
+msgstr "Les fichiers téléversés sont introuvables. Veuillez les téléverser à nouveau."
+
+msgid "No files were uploaded. Please upload files before submitting."
+msgstr "Aucun fichier n’a été téléversé. Veuillez téléverser des fichiers avant d’envoyer."
+
+msgid "No participants were selected."
+msgstr "Aucun participant n’a été sélectionné."
+
+#, php-format
+msgid "%1$d file(s) distributed to %2$d participant(s) successfully"
+msgstr "%1$d fichier(s) distribué(s) avec succès à %2$d participant(s)"
+
+#, php-format
+msgid "Distributed %1$d file cop(ies); %2$d failed. Please review and try again."
+msgstr "%1$d copie(s) de fichier distribuée(s) ; %2$d en échec. Veuillez vérifier et réessayer."
+
+msgid "Draft saved successfully. Please complete and submit your response before the due date. Only fully submitted responses are evaluated."
+msgstr "Brouillon enregistré avec succès. Veuillez compléter et soumettre votre réponse avant la date limite. Seules les réponses entièrement soumises sont évaluées."
+
+msgid "Impersonation session expired due to inactivity."
+msgstr "La session d’emprunt d’identité a expiré pour cause d’inactivité."
+
+msgid "Please change your password to proceed."
+msgstr "Veuillez changer votre mot de passe pour continuer."
+
+msgid "Missed mandatory fields on the form"
+msgstr "Champs obligatoires manquants dans le formulaire"
