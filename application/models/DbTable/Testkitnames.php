@@ -306,105 +306,64 @@ class Application_Model_DbTable_Testkitnames extends Zend_Db_Table_Abstract
         return $this->getAdapter()->fetchRow($sql);
     }
 
+    /**
+     * Resolve the kit a participant typed under "Other": reuse the kit that already has
+     * that name, or register a new one in the given scheme and position.
+     *
+     * $oldName is accepted for the callers' sake and ignored. It used to name a kit to
+     * rename, and it arrives from the participant's own request, so honouring it let one
+     * participant rename (and on the API path, mark validated) a kit every lab shares.
+     * Renaming kits is an admin task.
+     *
+     * @return string|null the kit id, or null when no name was typed
+     */
     public function addTestkitInParticipant($oldName, $testkitName, $scheme, $testkit = '')
     {
-
-        if (trim($testkitName) != '') {
-            $randomStr = Application_Service_Common::generateRandomString(13);
-            $testkitId = 'tk' . $randomStr;
-            $tkId = $this->checkTestkitId($testkitId, $scheme);
-            $result = $this->fetchRow($this->select()->where('TestKit_Name = ?', $testkitName));
-
-            if ($result == '' && trim($oldName) == '') {
-                $data = [
-                    'TestKitName_ID' => $tkId,
-                    'TestKit_Name' => trim($testkitName),
-                    'pt_provider_validated' => '1',
-                    'Approval' => '0',
-                    'Created_On' => new Zend_Db_Expr('now()'),
-                ];
-                $this->insert($data);
-                if (isset($scheme) && !empty($scheme)) {
-                    $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-                    $db->delete('scheme_testkit_map', ['scheme_type = ?' => $scheme, 'testkit_id = ?' => $tkId]);
-                    $mapData = [
-                        'scheme_type' => $scheme,
-                        'testkit_id' => $tkId,
-                        'testkit_1' => ($testkit == 1) ? '1' : '0',
-                        'testkit_2' => ($testkit == 2) ? '1' : '0',
-                        'testkit_3' => ($testkit == 3) ? '1' : '0',
-                    ];
-                    $db->insert('scheme_testkit_map', $mapData);
-                }
-                return $tkId;
-            } else {
-                $result = $this->fetchRow($this->select()->where('TestKit_Name = ?', $oldName));
-                if ($result != '') {
-                    $data = [
-                        'TestKit_Name' => trim($testkitName),
-                    ];
-                    $this->update($data, ['TestKitName_ID = ?' => $result['TestKitName_ID']]);
-                    return $result['TestKitName_ID'];
-                }
-            }
-        }
+        return $this->resolveParticipantTestkit($testkitName, $scheme, $testkit);
     }
 
+    /**
+     * The API's entry point. Same rules as addTestkitInParticipant().
+     *
+     * @return string|null
+     */
     public function addTestkitInParticipantByAPI($oldName, $testkitName, $scheme, $kit = 0)
     {
+        return $this->resolveParticipantTestkit($testkitName, $scheme, $kit);
+    }
 
-        if (trim($testkitName) != '') {
-            $randomStr = Application_Service_Common::generateRandomString(13);
-            $testkitId = 'tk' . $randomStr;
-            $tkId = $this->checkTestkitId($testkitId, $scheme);
-            $result = $this->fetchRow($this->select()->where('TestKit_Name = ?', $testkitName));
-
-            if ($result == '' && trim($oldName) == '') {
-                $data = [
-                    'TestKitName_ID' => $tkId,
-                    'TestKit_Name' => trim($testkitName),
-                    'Approval' => '0',
-                    'pt_provider_validated' => '1',
-                    'Created_On' => new Zend_Db_Expr('now()'),
-                ];
-                $this->insert($data);
-                if (isset($scheme) && !empty($scheme)) {
-                    $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-                    $db->delete('scheme_testkit_map', ['scheme_type IN (?)' => $scheme, 'testkit_id = ?' => $tkId]);
-                    $mapData = [
-                        'scheme_type' => $scheme,
-                        'testkit_id' => $tkId,
-                        'testkit_1' => ($kit == 1) ? '1' : '0',
-                        'testkit_2' => ($kit == 2) ? '1' : '0',
-                        'testkit_3' => ($kit == 3) ? '1' : '0',
-                    ];
-                    $db->insert('scheme_testkit_map', $mapData);
-                }
-                return $tkId;
-            } else {
-                $result = $this->fetchRow($this->select()->where('TestKit_Name = ?', $oldName));
-                if ($result != '') {
-                    $data = [
-                        'TestKit_Name' => trim($testkitName),
-                        'pt_provider_validated' => '1',
-                    ];
-                    $this->update($data, ['TestKitName_ID = ?' => $result['TestKitName_ID']]);
-                    if (isset($scheme) && !empty($scheme)) {
-                        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-                        $db->delete('scheme_testkit_map', ['scheme_type IN (?)' => $scheme, 'testkit_id = ?' => $result['TestKitName_ID']]);
-                        $mapData = [
-                            'scheme_type' => $scheme,
-                            'testkit_id' => $result['TestKitName_ID'],
-                            'testkit_1' => ($kit == 1) ? '1' : '0',
-                            'testkit_2' => ($kit == 2) ? '1' : '0',
-                            'testkit_3' => ($kit == 3) ? '1' : '0',
-                        ];
-                        $db->insert('scheme_testkit_map', $mapData);
-                    }
-                    return $result['TestKitName_ID'];
-                }
-            }
+    private function resolveParticipantTestkit($testkitName, $scheme, $position): ?string
+    {
+        $testkitName = trim((string) $testkitName);
+        if ($testkitName === '') {
+            return null;
         }
+
+        $existing = $this->fetchRow($this->select()->where('TestKit_Name = ?', $testkitName));
+        if ($existing !== null) {
+            return (string) $existing['TestKitName_ID'];
+        }
+
+        $tkId = $this->checkTestkitId('tk' . Application_Service_Common::generateRandomString(13), $scheme);
+        $this->insert([
+            'TestKitName_ID' => $tkId,
+            'TestKit_Name' => $testkitName,
+            'pt_provider_validated' => '1',
+            'Approval' => '0',
+            'Created_On' => new Zend_Db_Expr('now()'),
+        ]);
+        if (!empty($scheme)) {
+            $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+            $db->delete('scheme_testkit_map', ['scheme_type = ?' => $scheme, 'testkit_id = ?' => $tkId]);
+            $db->insert('scheme_testkit_map', [
+                'scheme_type' => $scheme,
+                'testkit_id' => $tkId,
+                'testkit_1' => ($position == 1) ? '1' : '0',
+                'testkit_2' => ($position == 2) ? '1' : '0',
+                'testkit_3' => ($position == 3) ? '1' : '0',
+            ]);
+        }
+        return $tkId;
     }
 
     public function fetchGivenKitApprovalStatus($kit)
