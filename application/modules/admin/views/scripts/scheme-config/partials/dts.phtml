@@ -372,8 +372,8 @@ $showThreeTestFields = !empty($dts['dtsSchemeType']) && in_array($dts['dtsScheme
                                             if ($testkit['testkit_' . $slot] != '1') {
                                                 continue;
                                             } ?>
-                                            <option value="<?php echo $testkit['TESTKITNAMEID']; ?>" <?php echo (isset($panel['recommended'][$slot]) && in_array($testkit['TESTKITNAMEID'], $panel['recommended'][$slot])) ? 'selected' : ''; ?>>
-                                                <?php echo $testkit['TESTKITNAME']; ?>
+                                            <option value="<?= $this->escape((string) $testkit['TESTKITNAMEID']); ?>" <?php echo (isset($panel['recommended'][$slot]) && in_array($testkit['TESTKITNAMEID'], $panel['recommended'][$slot])) ? 'selected' : ''; ?>>
+                                                <?= $this->escape((string) $testkit['TESTKITNAME']); ?>
                                             </option>
                                         <?php } ?>
                                     </select>

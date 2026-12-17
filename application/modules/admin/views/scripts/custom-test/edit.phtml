@@ -95,7 +95,7 @@ $formAction = $this->url(array("module" => "admin", "controller" => "custom-test
 					<label for="testkit1" class="control-label"><?= $this->translate->_("Enforce these Test kits"); ?></label>
 					<select name="customTestkit[]" id="customTestkit" class="form-control" multiple="multiple" title="Please Choose Test Kit" style="width: 100%;">
 						<?php foreach ($this->allTestKits as $key => $testkit) { ?>
-							<option value="<?php echo $testkit['TESTKITNAMEID'] ?>" <?php echo (isset($this->customTestsRecommendedTestkits) && in_array($testkit['TESTKITNAMEID'], $this->customTestsRecommendedTestkits)) ? 'selected' : ''; ?>><?php echo $testkit['TESTKITNAME'] ?></option>
+							<option value="<?= $this->escape((string) $testkit['TESTKITNAMEID']); ?>" <?php echo (isset($this->customTestsRecommendedTestkits) && in_array($testkit['TESTKITNAMEID'], $this->customTestsRecommendedTestkits)) ? 'selected' : ''; ?>><?= $this->escape((string) $testkit['TESTKITNAME']); ?></option>
 						<?php } ?>
 					</select>
 				</div>
