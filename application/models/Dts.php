@@ -1549,6 +1549,20 @@ final class Application_Model_Dts
         }
         $stmt = $this->db->fetchAll($sql);
 
+        if ($stage == 'custom-tests') {
+            // The unscoped join returns a kit once per scheme it belongs to. The custom
+            // test pickers need each kit once.
+            $seen = [];
+            $stmt = array_values(array_filter($stmt, function ($row) use (&$seen) {
+                $id = (string) $row['TESTKITNAMEID'];
+                if (isset($seen[$id])) {
+                    return false;
+                }
+                $seen[$id] = true;
+                return true;
+            }));
+        }
+
         return $stmt;
     }
 
