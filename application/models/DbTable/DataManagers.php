@@ -12,9 +12,20 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
     protected $_name = 'data_manager';
     protected $_primary = ['dm_id'];
 
-    /** Any email change through this table also resets that address's delivery status. */
+    /**
+     * Any email change through this table also resets that address's delivery status.
+     * A new password also ends the API sign-in made with the old one: the app signs in
+     * again. A caller that keeps the token passes auth_token itself. Turning an
+     * account off ends its API sign-in the same way.
+     */
     public function update(array $data, $where)
     {
+        if (array_key_exists('password', $data) && !array_key_exists('auth_token', $data)) {
+            $data['auth_token'] = null;
+        }
+        if (array_key_exists('status', $data) && strtolower(trim((string) $data['status'])) !== 'active') {
+            $data['auth_token'] = null;
+        }
         return parent::update(Pt_Commons_MiscUtility::withEmailStatusReset($data, ['primary_email' => 'primary_email_status', 'secondary_email' => 'secondary_email_status'], $this->getAdapter()), $where);
     }
 
@@ -851,12 +862,16 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
         }
         if ($passwordVerify) {
             $newpassword = Common::passwordHash($newpassword);
+            // Only while the password just checked is still the stored one, so a
+            // reset in between is not overwritten.
             $noOfRows = $this->update(
                 ['password' => $newpassword, 'force_password_reset' => 0],
-                ['primary_email = ?' => $email]
+                ['primary_email = ?' => $email, 'password = ?' => (string) $result['password']]
             );
             if ($noOfRows != null && $noOfRows == 1) {
                 $authNameSpace->forcePasswordReset = 0;
+                // The user's own change keeps this session signed in.
+                $authNameSpace->credentialStamp = Application_Service_AccountStamp::stamp($newpassword);
                 return true;
             } else {
                 return false;
@@ -1139,7 +1154,18 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
         $params['authToken'] = Common::generateRandomString(32);
         $params['download_link'] = Common::generateRandomString(32);
 
-        $this->update(['auth_token' => $params['authToken'], 'download_link' => $params['download_link'] ?? null, 'last_login' => new Zend_Db_Expr('now()'), 'api_token_generated_datetime' => new Zend_Db_Expr('now()')], ['dm_id = ?' => $result['dm_id']]);
+        // Only while the password just checked is still the stored one: a reset
+        // in between must not be undone by this sign-in's new token.
+        $tokenSet = $this->update(
+            ['auth_token' => $params['authToken'], 'download_link' => $params['download_link'] ?? null, 'last_login' => new Zend_Db_Expr('now()'), 'api_token_generated_datetime' => new Zend_Db_Expr('now()')],
+            ['dm_id = ?' => $result['dm_id'], 'password = ?' => (string) $result['password']]
+        );
+        if ($tokenSet < 1) {
+            return [
+                'status' => 'fail',
+                'message' => 'Please enter valid login credentials',
+            ];
+        }
         $aResult = $this->fetchAuthToken($params);
 
         /* Validate new auth token and app-version */
@@ -1284,7 +1310,9 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
         $sQuery = $db->select()->from(['dm' => 'data_manager'], ['dm.dm_id', 'api_token_generated_datetime', 'view_only_access', 'qc_access', 'enable_adding_test_response_date', 'enable_choosing_mode_of_receipt', 'force_password_reset', 'force_profile_check', 'new_email'])
             ->join(['pmm' => 'participant_manager_map'], 'pmm.dm_id=dm.dm_id')
             ->join(['p' => 'participant'], 'p.participant_id=pmm.participant_id', ['p.unique_identifier', 'p.first_name', 'p.last_name', 'p.state'])
-            ->where('dm.auth_token=?', $params['authToken']);
+            ->where('dm.auth_token=?', $params['authToken'])
+            // A turned-off account's token no longer signs in.
+            ->where("dm.status = 'active'");
         $aResult = $db->fetchRow($sQuery);
         if (!isset($aResult['dm_id'])) {
             return false;
@@ -1327,8 +1355,11 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
                 $response['force-logout'] = false;
             }
 
-            $response['newAuthToken'] = Common::generateRandomString(6);
-            $id = $this->update(['auth_token' => $response['newAuthToken'], 'api_token_generated_datetime' => new Zend_Db_Expr('now()')], ['dm_id = ?' => $result['dm_id']]);
+            // A turned-off account gets no new token: its token is cleared.
+            $response['newAuthToken'] = $result['status'] == 'inactive' ? null : Common::generateRandomString(6);
+            // Only while the old token is still current, so a password reset that
+            // cleared it in between stays in force.
+            $id = $this->update(['auth_token' => $response['newAuthToken'], 'api_token_generated_datetime' => new Zend_Db_Expr('now()')], ['dm_id = ?' => $result['dm_id'], 'auth_token = ?' => $authToken]);
             if ($id > 0) {
                 $response['token-updated'] = true;
             } else {
@@ -1359,12 +1390,12 @@ class Application_Model_DbTable_DataManagers extends Zend_Db_Table_Abstract
         if (isset($oldPassResult) && !empty($oldPassResult)) {
             $passwordVerify = password_verify((string) $params['oldPassword'], (string) $oldPassResult['password']);
         }
-        if (!$oldPassResult && !$passwordVerify) {
+        if (!$oldPassResult || !$passwordVerify) {
             return ['status' => 'fail', 'message' => 'Your old password is incorrect', 'profileInfo' => $aResult['profileInfo']];
         }
-        /* Update the new password to the server */
+        /* Update the new password to the server. The app that changed it keeps its token. */
         $newpassword = Common::passwordHash($params['password']);
-        $update = $this->update(['password' => $newpassword], ['dm_id = ?' => (int) $aResult['dm_id']]);
+        $update = $this->update(['password' => $newpassword, 'auth_token' => $params['authToken']], ['dm_id = ?' => (int) $aResult['dm_id'], 'auth_token = ?' => $params['authToken'], 'password = ?' => (string) $oldPassResult['password']]);
         if ($update < 1) {
             return ['status' => 'fail', 'message' => 'You have entered old password', 'profileInfo' => $aResult['profileInfo']];
         }

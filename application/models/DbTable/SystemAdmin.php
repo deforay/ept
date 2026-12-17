@@ -210,6 +210,10 @@ class Application_Model_DbTable_SystemAdmin extends Zend_Db_Table_Abstract
         }
         $auditBefore = $this->auditSnapshot((int) $params['adminId']);
         $adminId = $this->update($data, ['admin_id = ?' => $params['adminId']]);
+        // A new password set on your own account keeps this session signed in.
+        if (isset($data['password']) && (int) $params['adminId'] === (int) $authNameSpace->admin_id) {
+            $authNameSpace->credentialStamp = Application_Service_AccountStamp::stamp((string) $data['password']);
+        }
 
         if ($adminId > 0) {
             $name = trim(($firstName ?? '') . ' ' . ($lastName ?? ''));
@@ -276,7 +280,20 @@ class Application_Model_DbTable_SystemAdmin extends Zend_Db_Table_Abstract
         }
 
         $auditBefore = $this->auditSnapshot($adminId);
-        $this->update($data, ['admin_id = ?' => $adminId]);
+        $where = ['admin_id = ?' => $adminId];
+        if (isset($data['password'])) {
+            // Only while the password just checked is still the stored one, so a
+            // reset in between is not overwritten.
+            $where['password = ?'] = (string) $row['password'];
+        }
+        if ($this->update($data, $where) < 1 && isset($data['password'])) {
+            return 'Your password was changed elsewhere. Nothing was changed.';
+        }
+        if (isset($data['password'])) {
+            // The admin's own change keeps this session signed in.
+            $adminSession = new Zend_Session_Namespace('administrators');
+            $adminSession->credentialStamp = Application_Service_AccountStamp::stamp((string) $data['password']);
+        }
         if ($language !== '') {
             $session = new Zend_Session_Namespace('administrators');
             $session->language = $language;

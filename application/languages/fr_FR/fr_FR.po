@@ -32575,3 +32575,6 @@ msgstr "Impossible de changer le statut des réponses de l’expédition sur %s.
 
 msgid "Enrollment closed at the due date. Extend the due date to add participants."
 msgstr "Les inscriptions sont closes à la date limite. Prolongez la date limite pour ajouter des participants."
+
+msgid "You were signed out because your account changed. Please sign in again."
+msgstr "Vous avez été déconnecté car votre compte a été modifié. Veuillez vous reconnecter."

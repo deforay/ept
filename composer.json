@@ -91,7 +91,8 @@
             "@php tests/alert-translations.php",
             "@php tests/response-switch-deadline.php",
             "@php tests/login-throttle.php",
-            "@php tests/enrollment-deadline.php"
+            "@php tests/enrollment-deadline.php",
+            "@php tests/account-sign-out.php"
         ],
         "qc": [
             "@cs-check",

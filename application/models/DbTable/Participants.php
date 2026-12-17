@@ -2161,6 +2161,11 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
                             $dmId2 = $db->lastInsertId();
                         } else {
                             $dmId2 = (int) $dmExists2['dm_id'];
+                            // A new password ends the API sign-in made with the old one, as in the
+                            // data manager table's own update().
+                            if (array_key_exists('password', $dataManagerData2)) {
+                                $dataManagerData2['auth_token'] = null;
+                            }
                             $db->update('data_manager', $dataManagerData2, $db->quoteInto('dm_id = ?', $dmId2));
                         }
                         $duplicateChecks['dataManagers'][$loginEmailKey] = ['dm_id' => $dmId2];
