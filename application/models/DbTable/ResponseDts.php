@@ -310,15 +310,15 @@ class Application_Model_DbTable_ResponseDts extends Zend_Db_Table_Abstract
             }
 
             if (isset($params['repeat_test_kit_name_1']) && trim($params['repeat_test_kit_name_1']) == 'other') {
-                $otherRepeatTestkitId1 = $testkitsDb->addTestkitInParticipant(null, $params['repeat_test_kit_name_1'], 'dts', 2);
+                $otherRepeatTestkitId1 = $testkitsDb->addTestkitInParticipant(null, $params['repeat_test_kit_other_name_1'] ?? '', 'dts', 1);
                 $params['repeat_test_kit_name_1'] = $otherRepeatTestkitId1;
             }
             if (isset($params['repeat_test_kit_name_2']) && trim($params['repeat_test_kit_name_2']) == 'other') {
-                $otherRepeatTestkitId1 = $testkitsDb->addTestkitInParticipant(null, $params['repeat_test_kit_name_2'], 'dts', 2);
+                $otherRepeatTestkitId1 = $testkitsDb->addTestkitInParticipant(null, $params['repeat_test_kit_other_name_2'] ?? '', 'dts', 2);
                 $params['repeat_test_kit_name_2'] = $otherRepeatTestkitId1;
             }
             if (isset($params['repeat_test_kit_name_3']) && trim($params['repeat_test_kit_name_3']) == 'other') {
-                $otherRepeatTestkitId3 = $testkitsDb->addTestkitInParticipant(null, $params['repeat_test_kit_name_3'], 'dts', 3);
+                $otherRepeatTestkitId3 = $testkitsDb->addTestkitInParticipant(null, $params['repeat_test_kit_other_name_3'] ?? '', 'dts', 3);
                 $params['repeat_test_kit_name_3'] = $otherRepeatTestkitId3;
             }
             $data = [
