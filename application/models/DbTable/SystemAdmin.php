@@ -202,8 +202,11 @@ class Application_Model_DbTable_SystemAdmin extends Zend_Db_Table_Abstract
         if (isset($params['privileges']) && $params['privileges'] != '') {
             $data['privileges'] = implode(',', $params['privileges'] ?? []);
         }
-        if (isset($params['language']) && $params['language'] != '') {
+        // The session language is the signed-in admin's own. Editing another admin
+        // changes only their saved language.
+        if (isset($params['language']) && $params['language'] != '' && (int) $params['adminId'] === (int) $authNameSpace->admin_id) {
             $authNameSpace->language = $params['language'];
+            Pt_Commons_TranslateUtility::useLocale((string) $params['language']);
         }
         $auditBefore = $this->auditSnapshot((int) $params['adminId']);
         $adminId = $this->update($data, ['admin_id = ?' => $params['adminId']]);

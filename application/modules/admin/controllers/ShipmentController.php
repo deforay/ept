@@ -549,16 +549,30 @@ class Admin_ShipmentController extends Zend_Controller_Action
         if ($this->hasParam('sid') && $this->hasParam('switchStatus')) {
             if ($request->isPost()) {
                 $shipmentId = (int) ($this->_getParam('sid'));
-                $switchStatus = strtolower($this->_getParam('switchStatus'));
+                $switchStatus = strtolower((string) $this->_getParam('switchStatus'));
                 $shipmentService = new Application_Service_Shipments();
+                $translate = Zend_Registry::get('translate');
                 if ($shipmentService->isShipmentCancelled($shipmentId)) {
-                    $this->view->message = 'This shipment is cancelled and can no longer be changed.';
+                    $this->view->message = $translate->_('This shipment is cancelled and can no longer be changed.');
+                    return;
+                }
+                $shipment = $shipmentService->getShipment($shipmentId);
+                if ($shipment === null || !in_array($switchStatus, ['on', 'off'], true)) {
+                    $this->view->message = $translate->_('Unable to update status. Please try again later or contact system admin for help');
+                    return;
+                }
+                if (($shipment['status'] ?? '') === 'finalized') {
+                    $this->view->message = $translate->_('This shipment is finalized. Responses can no longer be changed.');
+                    return;
+                }
+                if ($switchStatus === 'on' && !Application_Service_Shipments::canReopenResponses($shipment)) {
+                    $this->view->message = $translate->_('The due date has passed. Extend the due date to reopen responses.');
                     return;
                 }
                 $this->view->message = $shipmentService->responseSwitch($shipmentId, $switchStatus);
             }
         } else {
-            $this->view->message = 'Unable to update status. Please try again later or contact system admin for help';
+            $this->view->message = Zend_Registry::get('translate')->_('Unable to update status. Please try again later or contact system admin for help');
         }
     }
 

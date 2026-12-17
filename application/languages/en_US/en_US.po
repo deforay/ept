@@ -28477,3 +28477,26 @@ msgstr ""
 
 msgid "# of Participants Failed"
 msgstr ""
+
+msgid "The due date has passed. Extend the due date to reopen responses."
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "This shipment is cancelled and can no longer be changed."
+msgstr ""
+
+msgid "Unable to update status. Please try again later or contact system admin for help"
+msgstr ""
+
+msgid "This shipment is finalized. Responses can no longer be changed."
+msgstr ""
+
+#, php-format
+msgid "Shipment Response Status updated to %s successfully"
+msgstr ""
+
+#, php-format
+msgid "Unable to change Shipment Response Status to %s. Please try again later."
+msgstr ""
