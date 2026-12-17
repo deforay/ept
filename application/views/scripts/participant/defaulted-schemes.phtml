@@ -13,15 +13,15 @@
 	<div class="box">
 		<div class="box-body">
 			<table cellpadding="0" cellspacing="0" border="0"
-				class="display datatable table table-bordered table-hover table-striped " id="defaultedSchemeTable">
+				class="display datatable table table-bordered table-hover table-striped shipment-cards" id="defaultedSchemeTable">
 				<thead>
 					<tr>
-						<th scope="col"><?= $this->translate->_("Shipment"); ?></th>
-						<th scope="col"><?= $this->translate->_("Scheme"); ?></th>
-						<th scope="col"><?= $this->translate->_("Participant"); ?></th>
-						<th scope="col"><?= $this->translate->_("Result Due Date"); ?></th>
-						<th scope="col"><?= $this->translate->_("Your Response"); ?></th>
-						<th scope="col"><?= $this->translate->_("Action"); ?></th>
+						<th scope="col" data-card="title"><?= $this->translate->_("Shipment"); ?></th>
+						<th scope="col" data-card="sub"><?= $this->translate->_("Scheme"); ?></th>
+						<th scope="col" data-card="label"><?= $this->translate->_("Participant"); ?></th>
+						<th scope="col" data-card="half"><?= $this->translate->_("Result Due Date"); ?></th>
+						<th scope="col" data-card="half"><?= $this->translate->_("Your Response"); ?></th>
+						<th scope="col" data-card="actions"><?= $this->translate->_("Action"); ?></th>
 					</tr>
 					<tr class="column-search-row">
 						<th scope="col"><input type="text" class="form-control input-sm col-search" data-col="0" placeholder="<?= $this->htmlTranslate('Search Shipment'); ?>" /></th>
@@ -94,6 +94,7 @@
                     $(nRow).removeClass('row-unmapped');
                 }
                 $(nRow).toggleClass('row-submitted', $(nRow).find('.response-submitted').length > 0);
+                shipmentCardRow(nRow, '#defaultedSchemeTable');
                 return nRow;
             }
 		});
@@ -183,3 +184,4 @@
 
 	}
 </script>
+<?php include APPLICATION_PATH . '/views/partials/shipment-list-cards.phtml'; ?>

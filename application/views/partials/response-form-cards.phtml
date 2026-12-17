@@ -1,0 +1,246 @@
+<?php
+/*
+ * Phone layout for the participant response forms (DTS, VL). Give the <form>
+ * the class "response-cards" and include this file once, after the form.
+ * Desktop is untouched: every rule sits inside the media query, and the
+ * classes and data attributes the script adds have no desktop styling.
+ *
+ * The script sorts each top-level table in the form into one of two kinds:
+ *   rc-cards  a grid: it has a header row (two or more cells, all <th>). Each
+ *             later row whose cells span one column each becomes a card. Its
+ *             first cell is the card title. Every other <td> gets data-label,
+ *             the text of the header cell above it. Rows with a cell that
+ *             spans columns (notes, "not tested" sections) stay full width.
+ *   rc-stack  a label/value table. Its cells stack, one per line.
+ * The labels come from the markup, so they follow whatever columns a shipment
+ * shows. Rows and cells the page hides keep their inline display:none: these
+ * rules never use !important on display.
+ *
+ * Optional classes for the page's markup:
+ *   rc-card-wide          on a card row: one field per line (long kit names)
+ *   pt-not-tested-toggle  on the box around the "PT panel not tested" checkbox
+ */
+?>
+<style>
+    @media (max-width: 767px) {
+        /* Label/value tables: one cell per line. */
+        form.response-cards .rc-stack,
+        form.response-cards .rc-stack > tbody,
+        form.response-cards .rc-stack > thead,
+        form.response-cards .rc-stack > tbody > tr,
+        form.response-cards .rc-stack > tbody > tr > td,
+        form.response-cards .rc-stack > tbody > tr > th {
+            display: block;
+            width: auto !important;
+        }
+
+        form.response-cards .rc-stack {
+            width: 100% !important;
+        }
+
+        form.response-cards .rc-stack > tbody > tr {
+            border-bottom: 1px solid #ccc;
+            padding: 6px 0;
+        }
+
+        form.response-cards .rc-stack > tbody > tr > td,
+        form.response-cards .rc-stack > tbody > tr > th {
+            display: flow-root; /* holds a floated date field and its Clear icon */
+            border: 0;
+            padding: 4px 8px;
+            text-align: left;
+        }
+
+        form.response-cards .rc-stack h4.text-info {
+            margin: 0 0 2px;
+            font-size: 14px;
+        }
+
+        form.response-cards .rc-stack .form-control {
+            width: 100% !important;
+            float: none !important;
+        }
+
+        /* A date field shares its line with its Clear icon. */
+        form.response-cards .rc-stack .form-control.datepicker,
+        form.response-cards .rc-stack .form-control.datetimepicker {
+            width: calc(100% - 80px) !important;
+            float: left !important;
+        }
+
+        /* Grids: one card per row. */
+        form.response-cards .rc-cards,
+        form.response-cards .rc-cards > tbody,
+        form.response-cards .rc-cards > thead {
+            display: block;
+            width: 100% !important;
+            border: 0;
+        }
+
+        form.response-cards .rc-cards tr.rc-head-row,
+        form.response-cards .rc-cards .rc-empty-cell {
+            display: none;
+        }
+
+        form.response-cards .rc-cards tr {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr));
+            gap: 10px 12px;
+            margin-bottom: 12px;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background-color: #fff;
+        }
+
+        form.response-cards .rc-cards tr.rc-card-wide {
+            grid-template-columns: 1fr;
+        }
+
+        form.response-cards .rc-cards tr > th,
+        form.response-cards .rc-cards tr > td {
+            width: auto !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: none !important;
+            text-align: left !important;
+        }
+
+        form.response-cards .rc-cards tr > th,
+        form.response-cards .rc-cards tr > td.rc-card-title {
+            grid-column: 1 / -1;
+            font-size: 16px !important;
+            font-weight: 600;
+            white-space: normal !important;
+        }
+
+        form.response-cards .rc-cards tr > td:not([data-label]) {
+            grid-column: 1 / -1;
+        }
+
+        form.response-cards .rc-cards td[data-label] {
+            display: flow-root;
+        }
+
+        /* A field whose inputs the page has hidden (VL Error Code until the
+           lab picks "Error"). Desktop shows an empty cell under the heading.
+           A card would show a label with nothing under it, so the whole field
+           goes. :has() is re-checked live, so the field returns when its
+           input is shown again. */
+        form.response-cards .rc-cards td[data-label]:has(> .form-control):not(:has(> .form-control:not([style*="display: none"]):not([style*="display:none"]))) {
+            display: none;
+        }
+
+        form.response-cards .rc-cards td[data-label]::before {
+            content: attr(data-label);
+            display: block;
+            margin-bottom: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        form.response-cards .rc-cards tr.sample-failed {
+            border-color: #e0a39c;
+            box-shadow: inset 4px 0 0 #c0392b;
+        }
+
+        form.response-cards .rc-cards .form-control {
+            width: 100% !important;
+            height: auto;
+            min-height: 40px;
+            float: none !important;
+        }
+
+        form.response-cards .rc-cards input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* Boxes the desktop layout pushes in from the left. */
+        form.response-cards .rc-cards td [style*="padding-left"] {
+            padding-left: 0 !important;
+        }
+
+        /* Full-width fields at 16px: iOS zooms into any field with smaller text. */
+        form.response-cards .form-control {
+            max-width: 100%;
+            font-size: 16px;
+        }
+
+        form.response-cards .pt-not-tested-toggle {
+            padding-left: 0 !important;
+        }
+
+        form.response-cards .pt-not-tested-toggle input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            vertical-align: middle;
+        }
+
+        form.response-cards .pull-right {
+            float: none !important;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        #respond .btn {
+            min-height: 44px;
+            margin: 4px 0;
+        }
+    }
+</style>
+<script>
+    function labelResponseTables(form) {
+        if (!form) {
+            return;
+        }
+        form.querySelectorAll('table').forEach(function (table) {
+            if (table.parentElement.closest('table')) {
+                return; // a table inside a cell keeps its desktop layout
+            }
+            var headerLabels = null;
+            var isCards = false;
+            // table.rows lists every <thead> row first. A form can have a
+            // second <thead> lower down, so walk the rows in document order.
+            var rows = table.querySelectorAll(':scope > thead > tr, :scope > tbody > tr, :scope > tr, :scope > tfoot > tr');
+            Array.prototype.forEach.call(rows, function (row) {
+                var cells = Array.prototype.slice.call(row.cells);
+                if (cells.length === 0) {
+                    return;
+                }
+                var allHeaders = cells.every(function (cell) { return cell.tagName === 'TH'; });
+                if (allHeaders && cells.length > 1) {
+                    var labels = [];
+                    cells.forEach(function (cell) {
+                        var text = cell.textContent.replace(/\s+/g, ' ').trim();
+                        for (var i = 0; i < (cell.colSpan || 1); i++) {
+                            labels.push(text);
+                        }
+                    });
+                    // A grouping row ("Repeat Tests") is followed by the row
+                    // that names each column. The later row's names win.
+                    headerLabels = labels;
+                    row.classList.add('rc-head-row');
+                    isCards = true;
+                    return;
+                }
+                if (!headerLabels || cells.some(function (cell) { return (cell.colSpan || 1) > 1; })) {
+                    return;
+                }
+                var column = 0;
+                cells.forEach(function (cell, i) {
+                    if (i === 0) {
+                        cell.classList.add('rc-card-title');
+                    } else if (cell.tagName === 'TH' && cell.textContent.trim() === '' && !cell.querySelector('input,select')) {
+                        cell.classList.add('rc-empty-cell');
+                    } else if (cell.tagName === 'TD' && headerLabels[column]) {
+                        cell.setAttribute('data-label', headerLabels[column]);
+                    }
+                    column += cell.colSpan || 1;
+                });
+            });
+            table.classList.add(isCards ? 'rc-cards' : 'rc-stack');
+        });
+    }
+</script>
