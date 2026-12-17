@@ -32549,3 +32549,26 @@ msgstr "Nombre de participants ayant réussi"
 
 msgid "# of Participants Failed"
 msgstr "Nombre de participants ayant échoué"
+
+msgid "The due date has passed. Extend the due date to reopen responses."
+msgstr "La date limite est dépassée. Prolongez la date limite pour rouvrir les réponses."
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "This shipment is cancelled and can no longer be changed."
+msgstr "Cette expédition est annulée et ne peut plus être modifiée."
+
+msgid "Unable to update status. Please try again later or contact system admin for help"
+msgstr "Impossible de mettre à jour le statut. Veuillez réessayer plus tard ou contacter l’administrateur système."
+
+msgid "This shipment is finalized. Responses can no longer be changed."
+msgstr "Cette expédition est finalisée. Les réponses ne peuvent plus être modifiées."
+
+#, php-format
+msgid "Shipment Response Status updated to %s successfully"
+msgstr "Statut des réponses de l’expédition mis à jour sur %s avec succès"
+
+#, php-format
+msgid "Unable to change Shipment Response Status to %s. Please try again later."
+msgstr "Impossible de changer le statut des réponses de l’expédition sur %s. Veuillez réessayer plus tard."

@@ -1002,7 +1002,13 @@ class Application_Service_Shipments
                 $mailedOn = explode(' ', $aRow['last_new_shipment_mailed_on']);
                 $mailedOn = Pt_Commons_DateUtility::humanReadableDateFormat($mailedOn[0]) . ' ' . $mailedOn[1];
             }
-            if (!$isCancelled && $aRow['status'] != 'finalized' && $aRow['status'] != 'ready' && $aRow['status'] != 'pending') {
+            $switchedOff = ($aRow['response_switch'] ?? '') === 'off';
+            if (!$isCancelled && $aRow['status'] != 'finalized' && $aRow['status'] != 'ready' && $aRow['status'] != 'pending'
+                && $switchedOff && !self::canReopenResponses($aRow)) {
+                // Past the due date, so the switch cannot turn responses back on.
+                $responseSwitch = '<span title="' . Pt_Commons_TranslateUtility::htmlTranslate('The due date has passed. Extend the due date to reopen responses.') . '">'
+                    . Pt_Commons_TranslateUtility::htmlTranslate('Off') . '</span>';
+            } elseif (!$isCancelled && $aRow['status'] != 'finalized' && $aRow['status'] != 'ready' && $aRow['status'] != 'pending') {
                 $responseSwitch = "<select aria-label='" . Pt_Commons_TranslateUtility::htmlTranslate('Response') . "' onchange='responseSwitch(this.value," . $aRow['shipment_id'] . ")'>";
                 $responseSwitch .= "<option value='on'" . (isset($aRow['response_switch']) && $aRow['response_switch'] == 'on' ? " selected='selected' " : '') . '>On</option>';
                 $responseSwitch .= "<option value='off'" . (isset($aRow['response_switch']) && $aRow['response_switch'] == 'off' ? " selected='selected' " : '') . '>Off</option>';
@@ -3304,6 +3310,18 @@ class Application_Service_Shipments
             && Pt_Commons_DateUtility::deadlinePassed($shipment['response_deadline'] ?? null);
     }
 
+    /**
+     * True if an admin may switch responses back on. Late is late: once the due date
+     * has passed, responses reopen only by extending the due date. A shipment set not
+     * to auto-close at the deadline takes late responses on purpose, so its switch
+     * still works. $shipment needs response_deadline and auto_close_at_deadline.
+     */
+    public static function canReopenResponses($shipment): bool
+    {
+        return ($shipment['auto_close_at_deadline'] ?? 'yes') === 'no'
+            || !Pt_Commons_DateUtility::deadlinePassed($shipment['response_deadline'] ?? null);
+    }
+
     /** True if the shipment has been cancelled (permanently locked). */
     public function isShipmentCancelled($shipmentId)
     {
@@ -4010,10 +4028,14 @@ class Application_Service_Shipments
             // whose response switch was turned off (e.g. auto-closed at the old deadline).
             // Gated by an explicit confirmation from the edit form so the switch is never
             // silently flipped; finalized shipments are never reopened.
+            // The new due date must be set and still ahead, unless the shipment takes
+            // late responses.
             if (
                 (($params['reopenResponseSwitch'] ?? '') === 'yes')
                 && (($shipmentRow['response_switch'] ?? '') === 'off')
                 && (($shipmentRow['status'] ?? '') !== 'finalized')
+                && ($updateData['auto_close_at_deadline'] === 'no'
+                    || (!empty($updateData['response_deadline']) && self::canReopenResponses($updateData)))
             ) {
                 $updateData['response_switch'] = 'on';
             }

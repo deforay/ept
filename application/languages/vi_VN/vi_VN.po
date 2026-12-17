@@ -31510,3 +31510,26 @@ msgstr "Số lượng đơn vị tham gia đạt"
 
 msgid "# of Participants Failed"
 msgstr "Số lượng đơn vị tham gia không đạt"
+
+msgid "The due date has passed. Extend the due date to reopen responses."
+msgstr "Đã quá hạn chót. Hãy gia hạn hạn chót để mở lại việc nhận kết quả."
+
+msgid "Off"
+msgstr "Tắt"
+
+msgid "This shipment is cancelled and can no longer be changed."
+msgstr "Vòng ngoại kiểm này đã bị hủy và không thể thay đổi nữa."
+
+msgid "Unable to update status. Please try again later or contact system admin for help"
+msgstr "Không thể cập nhật trạng thái. Vui lòng thử lại sau hoặc liên hệ quản trị viên hệ thống để được hỗ trợ."
+
+msgid "This shipment is finalized. Responses can no longer be changed."
+msgstr "Vòng ngoại kiểm này đã hoàn tất. Không thể thay đổi việc nhận kết quả nữa."
+
+#, php-format
+msgid "Shipment Response Status updated to %s successfully"
+msgstr "Đã cập nhật trạng thái nhận kết quả của vòng ngoại kiểm thành %s"
+
+#, php-format
+msgid "Unable to change Shipment Response Status to %s. Please try again later."
+msgstr "Không thể đổi trạng thái nhận kết quả của vòng ngoại kiểm thành %s. Vui lòng thử lại sau."

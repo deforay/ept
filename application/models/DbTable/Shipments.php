@@ -70,9 +70,9 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
     {
         if (isset($switchStatus) && $switchStatus != null && $switchStatus != '') {
             $this->update(['response_switch' => $switchStatus], ['shipment_id = ?' => $shipmentId]);
-            return 'Shipment Response Status updated to ' . strtoupper($switchStatus) . ' successfully';
+            return sprintf(Zend_Registry::get('translate')->_('Shipment Response Status updated to %s successfully'), strtoupper($switchStatus));
         } else {
-            return 'Unable to change Shipment Response Status to ' . strtoupper($switchStatus) . '. Please try again later.';
+            return sprintf(Zend_Registry::get('translate')->_('Unable to change Shipment Response Status to %s. Please try again later.'), strtoupper($switchStatus));
         }
     }
 
@@ -116,9 +116,14 @@ class Application_Model_DbTable_Shipments extends Zend_Db_Table_Abstract
         }
         /* New shipment mail alert end */
         if (isset($status) && $status != null && $status != '') {
-            // Scoped to live shipments: without this, shipping a survey would flip
-            // response_switch back to 'on' for its cancelled shipments and un-lock them.
-            return $this->update(['response_switch' => 'on', 'status' => $status], ['distribution_id = ?' => $distributionId, 'cancelled_at IS NULL']);
+            // Scoped to shipments not yet shipped. Without this, shipping a survey again
+            // would switch responses back on for its cancelled shipments, and set
+            // shipped, evaluated or finalized ones back to the new status.
+            return $this->update(['response_switch' => 'on', 'status' => $status], [
+                'distribution_id = ?' => $distributionId,
+                'cancelled_at IS NULL',
+                "IFNULL(status, '') NOT IN ('shipped', 'evaluated', 'finalized')",
+            ]);
         } else {
             return 0;
         }

@@ -357,8 +357,13 @@ $rtriEnabled = $dtsConfig['rtriEnabled'] ?? 'no';
 		var newDeadline = $('#lastDate').val();
 		var extendsDeadline = newDeadline && (!originalDeadline ||
 			moment(newDeadline, fmt).isAfter(moment(originalDeadline, fmt)));
+		// Late is late: the server reopens only for a due date still ahead, unless
+		// the shipment takes late responses. This is a browser-clock hint, the server
+		// decides in the cutoff timezone.
+		var takesLateResponses = $('#autoCloseAtDeadline').val() === 'no';
+		var deadlineAhead = newDeadline && moment(newDeadline, fmt).isAfter(moment());
 
-		if (currentSwitch === 'off' && currentStatus !== 'finalized' && extendsDeadline) {
+		if (currentSwitch === 'off' && currentStatus !== 'finalized' && extendsDeadline && (deadlineAhead || takesLateResponses)) {
 			bootbox.confirm(
 				"This shipment's response window is currently <strong>closed</strong>. " +
 				"Extending the deadline to <strong>" + newDeadline + "</strong> will re-open it so " +

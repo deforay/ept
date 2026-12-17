@@ -88,7 +88,8 @@
             "@php tests/restore-late-response.php",
             "@php tests/participation-counts.php",
             "@php tests/report-rate-guards.php",
-            "@php tests/alert-translations.php"
+            "@php tests/alert-translations.php",
+            "@php tests/response-switch-deadline.php"
         ],
         "qc": [
             "@cs-check",
