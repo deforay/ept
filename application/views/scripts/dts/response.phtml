@@ -1912,9 +1912,6 @@ if ($inConfirmStep) { $_SESSION['confirmForm'] = ''; } ?>
                 },
                 //cache: true
             },
-            escapeMarkup: function (markup) {
-                return markup;
-            }
         });
         <?php if (count($allowedAlgorithms) == 1 && count($allowedAlgorithms) != 0) { ?>
             $('#algorithm').val(<?php echo json_encode($allowedAlgorithms[0] ?? ''); ?>);

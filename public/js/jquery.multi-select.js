@@ -116,15 +116,18 @@ var msTotalOptionCount = 0,
           attributes = "",
           $option = $(option);
 
+      // ePT: build the item with jQuery setters. The upstream string concatenation
+      // re-parsed the option text and attributes as HTML, so a name with markup ran.
+      var selectableLi = $('<li></li>');
       for (var cpt = 0; cpt < option.attributes.length; cpt++){
         var attr = option.attributes[cpt];
 
         if(attr.name !== 'value' && attr.name !== 'disabled'){
-          attributes += attr.name+'="'+attr.value+'" ';
+          selectableLi.attr(attr.name, attr.value);
         }
       }
-      var selectableLi = $('<li '+attributes+'><span>'+$option.text()+'</span></li>'),
-          selectedLi = selectableLi.clone(),
+      selectableLi.append($('<span></span>').text($option.text()));
+      var selectedLi = selectableLi.clone(),
           value = $option.val(),
           elementId = that.sanitize(value, that.sanitizeRegexp);
 
@@ -154,14 +157,15 @@ var msTotalOptionCount = 0,
         
         if ($selectableOptgroup.length === 0){
           var optgroupContainerTpl = '<li class="ms-optgroup-container"></li>',
-              optgroupTpl = '<ul class="ms-optgroup"><li class="ms-optgroup-label"><span>'+optgroupLabel+'</span></li></ul>';
+              optgroupTpl = $('<ul class="ms-optgroup"><li class="ms-optgroup-label"><span></span></li></ul>');
+          optgroupTpl.find('span').text(optgroupLabel);
           
           $selectableOptgroup = $(optgroupContainerTpl);
           $selectionOptgroup = $(optgroupContainerTpl);
           $selectableOptgroup.attr('id', 'optgroup-selectable-'+optgroupId);
           $selectionOptgroup.attr('id', 'optgroup-selection-'+optgroupId);
-          $selectableOptgroup.append($(optgroupTpl));
-          $selectionOptgroup.append($(optgroupTpl));
+          $selectableOptgroup.append(optgroupTpl.clone());
+          $selectionOptgroup.append(optgroupTpl.clone());
           if (that.options.selectableOptgroup){
             $selectableOptgroup.find('.ms-optgroup-label').on('click', function(){
               var values = $optgroup.children(':not(:selected)').map(function(){ return $(this).val() }).get();
