@@ -818,8 +818,10 @@ ensure_composer
 # An older Composer than the PHP it runs on prints deprecation notices in every
 # step and can fail newer package flows. Keep it current, but never let a
 # failed self-update stop the upgrade. Composer's own rollback copies are kept.
+# It runs from /, because an older Composer runs code from the vendor/ folder
+# of the project it starts in, and an instance folder belongs to www-data.
 print info "Updating Composer if a newer version is available..."
-if COMPOSER_ALLOW_SUPERUSER=1 composer self-update --stable; then
+if (cd / && COMPOSER_ALLOW_SUPERUSER=1 composer self-update --stable); then
     print success "Composer is up to date."
 else
     print warning "Composer self-update failed. Continuing with the existing Composer version."
@@ -1014,6 +1016,9 @@ upgrade_instance() {
     local old_sha="" new_sha=""
     [ -f "${ept_path}/VERSION.txt" ] && old_sha=$(head -n1 "${ept_path}/VERSION.txt" | tr -d '\r\n')
     [ -f "${src_dir}/VERSION.txt" ] && new_sha=$(head -n1 "${src_dir}/VERSION.txt" | tr -d '\r\n')
+    # A symlinked VERSION.txt is the operator's and the copy leaves it alone, so
+    # it does not say which commit the instance runs.
+    [ -L "${ept_path}/VERSION.txt" ] && old_sha="" && new_sha=""
     # Only a full commit hash counts. Anything else in the file is not shown.
     [[ "$old_sha" =~ ^[0-9a-f]{40}$ ]] || old_sha=""
     [[ "$new_sha" =~ ^[0-9a-f]{40}$ ]] || new_sha=""
@@ -1251,7 +1256,8 @@ upgrade_instance() {
     else
         change="commit unknown"
     fi
-    instance_commit_change["${ept_path}"]="$change"
+    # An instance picked twice keeps the change from its first pass.
+    [ -n "${instance_commit_change[$ept_path]:-}" ] || instance_commit_change["${ept_path}"]="$change"
     log_action "Instance ${ept_path} commit change: ${change}"
 
     print success "Instance ${ept_path} updated successfully."
