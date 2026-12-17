@@ -32543,3 +32543,9 @@ msgstr "Veuillez changer votre mot de passe pour continuer."
 
 msgid "Missed mandatory fields on the form"
 msgstr "Champs obligatoires manquants dans le formulaire"
+
+msgid "# of Participants Passed"
+msgstr "Nombre de participants ayant réussi"
+
+msgid "# of Participants Failed"
+msgstr "Nombre de participants ayant échoué"

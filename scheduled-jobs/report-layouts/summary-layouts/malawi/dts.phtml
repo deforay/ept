@@ -117,11 +117,10 @@ if ($resultArray['shipment'] != "") {
         // regardless of whether the testKitByTestNumber block executes.
         $chartW = $pdf->getPageWidth() - PDF_MARGIN_LEFT - PDF_MARGIN_RIGHT;
 
-        $psoringTxt = ($passPercentage == 100) ? ' = "100"' : '>= "' . $passPercentage . '"';
         $overview = '<table border="1" style="font-size:13px;"><tr>';
         $overview .= '<td style="background-color:#dbe4ee;text-align:center;"># of Responses </td>';
-        $overview .= '<td style="background-color:#dbe4ee;text-align:center;"># of Participants Scoring ' . $psoringTxt . '</td>';
-        $overview .= '<td style="background-color:#dbe4ee;text-align:center;"># of Participants Scoring < "' . $passPercentage . '" </td>';
+        $overview .= '<td style="background-color:#dbe4ee;text-align:center;"># of Participants Passed</td>';
+        $overview .= '<td style="background-color:#dbe4ee;text-align:center;"># of Participants Failed</td>';
         $overview .= '</tr>';
 
         $overview .= '<tr>';
