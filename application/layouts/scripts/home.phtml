@@ -46,20 +46,18 @@ $eptLogo = implode('', $logos);
     <meta content="ept, Online Proficiency Testing Platform" name="keywords">
 
     <!-- Favicons -->
-    <link href="assets/img/favicon.png" rel="icon">
-    <link href="assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+    <link href="<?= $this->baseUrl('favicon.ico'); ?>" rel="icon">
     <link rel="stylesheet" href="<?php echo $this->assetUrl("css/common.css"); ?>" type="text/css" media="all">
     <!-- Fonts -->
-    <link href="/assets/fonts.css" rel="stylesheet">
+    <link href="<?= $this->assetUrl('assets/fonts.css'); ?>" rel="stylesheet">
 
     <!-- Vendor CSS Files -->
-    <link href="/assets/home/aos/aos.css" rel="stylesheet">
-    <link href="/assets/home/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-    <link href="/assets/home/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
-    <link href="/assets/home/boxicons/css/boxicons.min.css" rel="stylesheet">
-    <link href="/assets/home/glightbox/css/glightbox.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/home/datatables/dataTables.bootstrap5.min.css">
-    <link rel="stylesheet" href="/assets/home/animate.min.css" />
+    <link href="<?= $this->assetUrl('assets/home/aos/aos.css'); ?>" rel="stylesheet">
+    <link href="<?= $this->assetUrl('assets/home/bootstrap/css/bootstrap.min.css'); ?>" rel="stylesheet">
+    <link href="<?= $this->assetUrl('assets/home/bootstrap-icons/bootstrap-icons.css'); ?>" rel="stylesheet">
+    <link href="<?= $this->assetUrl('assets/home/boxicons/css/boxicons.min.css'); ?>" rel="stylesheet">
+    <link href="<?= $this->assetUrl('assets/home/glightbox/css/glightbox.min.css'); ?>" rel="stylesheet">
+    <link rel="stylesheet" href="<?= $this->assetUrl('assets/home/animate.min.css'); ?>" />
 
     <!-- Template Main CSS File -->
     <link href="<?php echo $this->assetUrl("assets/home/home.css"); ?>" rel="stylesheet">
@@ -72,8 +70,8 @@ $eptLogo = implode('', $logos);
         <link rel="stylesheet" href="/css/<?php echo $configColor; ?>-theme.css" />
     <?php } ?>
 
-    <!-- <script src="/assets/plugins/jQuery/jQuery-2.1.4.min.js"></script> -->
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <!-- <script src="<?= $this->assetUrl('assets/plugins/jQuery/jQuery-2.1.4.min.js'); ?>"></script> -->
+    <script src="<?= $this->assetUrl('js/jquery-3.6.0.min.js'); ?>" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
 
     <style>
@@ -84,7 +82,7 @@ $eptLogo = implode('', $logos);
             ;
         }
     </style>
-    <script src="<?= $this->baseUrl('js/clientError.js'); ?>" defer></script>
+    <script src="<?= $this->assetUrl('js/clientError.js'); ?>" defer></script>
 </head>
 
 <body>
@@ -192,20 +190,20 @@ $eptLogo = implode('', $logos);
     <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i
             class="bi bi-arrow-up-short"></i></a>
 
-    <script src="/assets/home/datatables/jquery.dataTables.min.js"></script>
-    <script src="/assets/home/datatables/dataTables.bootstrap5.min.js"></script>
+    <script src="<?= $this->assetUrl('assets/home/datatables/jquery.dataTables.min.js'); ?>"></script>
+    <script src="<?= $this->assetUrl('assets/home/datatables/dataTables.bootstrap5.min.js'); ?>"></script>
 
 
     <!-- Vendor JS Files -->
-    <script src="/assets/home/aos/aos.js"></script>
-    <script src="/assets/home/bootstrap/js/bootstrap.bundle.min.js"></script>
-    <script src="/assets/home/glightbox/js/glightbox.min.js"></script>
-    <script src="/assets/home/isotope-layout/isotope.pkgd.min.js"></script>
-    <script src="/assets/home/waypoints/noframework.waypoints.js"></script>
+    <script src="<?= $this->assetUrl('assets/home/aos/aos.js'); ?>"></script>
+    <script src="<?= $this->assetUrl('assets/home/bootstrap/js/bootstrap.bundle.min.js'); ?>"></script>
+    <script src="<?= $this->assetUrl('assets/home/glightbox/js/glightbox.min.js'); ?>"></script>
+    <script src="<?= $this->assetUrl('assets/home/isotope-layout/isotope.pkgd.min.js'); ?>"></script>
+    <script src="<?= $this->assetUrl('assets/home/waypoints/noframework.waypoints.js'); ?>"></script>
     <?php require_once WEB_ROOT . '/js/main.js.php'; ?>
 
     <!-- Template Main JS File -->
-    <script src="/assets/home/home.js"></script>
+    <script src="<?= $this->assetUrl('assets/home/home.js'); ?>"></script>
 
     <!-- Tom Select for searchable dropdowns -->
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js" integrity="sha384-A4TlP4zHVPP9oVIQ8pTVaV6MhvBkDx1sRpmEUfAlO5e7xpodrdr6uNmUV7alXAWW" crossorigin="anonymous" referrerpolicy="no-referrer"></script>

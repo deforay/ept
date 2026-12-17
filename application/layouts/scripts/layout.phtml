@@ -69,21 +69,21 @@ $resolvedHelpSlug = $helpSlugMap[$activeMenu] ?? '';
     <!-- Tell the browser to be responsive to screen width -->
     <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
     <!-- Bootstrap 3.3.5 -->
-    <link rel="stylesheet" href="<?php echo $this->baseUrl('assets/bootstrap/css/bootstrap.min.css'); ?>">
-    <link rel="stylesheet" href="<?php echo $this->baseUrl("css/font_awesome.css"); ?>" type="text/css" media="all">
+    <link rel="stylesheet" href="<?= $this->assetUrl('assets/bootstrap/css/bootstrap.min.css'); ?>">
+    <link rel="stylesheet" href="<?= $this->assetUrl('css/font_awesome.css'); ?>" type="text/css" media="all">
 
-    <link rel="stylesheet" href="<?php echo $this->baseUrl("css/jquery_ui_min.css"); ?>" type="text/css" media="all">
-    <link rel="stylesheet" href="<?php echo $this->baseUrl('assets/plugins/datatables/dataTables.bootstrap.css'); ?>">
-    <link rel="stylesheet" href="<?php echo $this->baseUrl("css/deforayModal.css"); ?>" type="text/css" media="all">
+    <link rel="stylesheet" href="<?= $this->assetUrl('css/jquery_ui_min.css'); ?>" type="text/css" media="all">
+    <link rel="stylesheet" href="<?= $this->assetUrl('assets/plugins/datatables/dataTables.bootstrap.css'); ?>">
+    <link rel="stylesheet" href="<?= $this->assetUrl('css/deforayModal.css'); ?>" type="text/css" media="all">
     <link rel="stylesheet" href="<?php echo $this->assetUrl("css/daterangepicker.css"); ?>" type="text/css" media="all">
     <link rel="stylesheet" href="<?php echo $this->assetUrl("css/common.css"); ?>" type="text/css" media="all">
 
     <!-- Theme style -->
-    <link rel="stylesheet" href="<?php echo $this->baseUrl('assets/dist/css/AdminLTE.min.css'); ?>">
+    <link rel="stylesheet" href="<?= $this->assetUrl('assets/dist/css/AdminLTE.min.css'); ?>">
 
-    <link rel="stylesheet" href="<?php echo $this->baseUrl('assets/dist/css/skins/_all-skins.min.css'); ?>">
+    <link rel="stylesheet" href="<?= $this->assetUrl('assets/dist/css/skins/_all-skins.min.css'); ?>">
 
-    <link href="<?php echo $this->baseUrl('css/select2.css'); ?>" rel="stylesheet" />
+    <link href="<?= $this->assetUrl('css/select2.css'); ?>" rel="stylesheet" />
 
     <style>
         /* Chrome, Safari, Edge, Opera */
@@ -208,10 +208,10 @@ $resolvedHelpSlug = $helpSlugMap[$activeMenu] ?? '';
         }
     </style>
 
-    <link rel="stylesheet" href="<?= $this->baseUrl('css/helpDrawer.css'); ?>" type="text/css" media="all">
+    <link rel="stylesheet" href="<?= $this->assetUrl('css/helpDrawer.css'); ?>" type="text/css" media="all">
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="<?= $this->baseUrl('js/clientError.js'); ?>" defer></script>
+    <script src="<?= $this->assetUrl('js/jquery-3.6.0.min.js'); ?>" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="<?= $this->assetUrl('js/clientError.js'); ?>" defer></script>
 
 <?php include APPLICATION_PATH . '/views/partials/date-range-presets.phtml'; ?>
 </head>
@@ -463,28 +463,28 @@ $resolvedHelpSlug = $helpSlugMap[$activeMenu] ?? '';
     <!-- jQuery 2.1.4 -->
 
     <!-- jQuery UI 1.11.4 -->
-    <script src="<?php echo $this->baseUrl("assets/plugins/jQueryUI/jquery-ui.min.js"); ?>"></script>
+    <script src="<?= $this->assetUrl('assets/plugins/jQueryUI/jquery-ui.min.js'); ?>"></script>
     <!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip -->
     <script>
         $.widget.bridge('uibutton', $.ui.button);
     </script>
     <!-- Bootstrap 3.3.5 -->
-    <script src="<?php echo $this->baseUrl('assets/bootstrap/js/bootstrap.min.js'); ?>"></script>
-    <script type="text/javascript" src="<?php echo $this->baseUrl("js/hoverIntent.js"); ?>"></script>
+    <script src="<?= $this->assetUrl('assets/bootstrap/js/bootstrap.min.js'); ?>"></script>
+    <script type="text/javascript" src="<?= $this->assetUrl('js/hoverIntent.js'); ?>"></script>
 
-    <script src="<?php echo $this->baseUrl("assets/plugins/datatables/jquery.dataTables.min.js"); ?>"></script>
-    <script src="<?php echo $this->baseUrl("assets/plugins/datatables/dataTables.bootstrap.min.js"); ?>"></script>
-    <script type="text/javascript" src="<?php echo $this->baseUrl("js/jquery.blockUI.js"); ?>"></script>
-    <script type="text/javascript" src="<?php echo $this->baseUrl("js/deforayValidation.js"); ?>"></script>
-    <script type="text/javascript" src="<?php echo $this->baseUrl("js/moment.min.js"); ?>"></script>
+    <script src="<?= $this->assetUrl('assets/plugins/datatables/jquery.dataTables.min.js'); ?>"></script>
+    <script src="<?= $this->assetUrl('assets/plugins/datatables/dataTables.bootstrap.min.js'); ?>"></script>
+    <script type="text/javascript" src="<?= $this->assetUrl('js/jquery.blockUI.js'); ?>"></script>
+    <script type="text/javascript" src="<?= $this->assetUrl('js/deforayValidation.js'); ?>"></script>
+    <script type="text/javascript" src="<?= $this->assetUrl('js/moment.min.js'); ?>"></script>
     <script type="text/javascript" src="<?php echo $this->assetUrl("js/daterangepicker.js"); ?>"></script>
-    <script type="text/javascript" src="<?php echo $this->baseUrl("js/deforayModal.js"); ?>"></script>
-    <script type="text/javascript" src="<?php echo $this->baseUrl("js/bootbox.min.js"); ?>"></script>
-    <link rel="stylesheet" href="<?php echo $this->baseUrl("css/bootstrap-multiselect.css"); ?>" type="text/css"
+    <script type="text/javascript" src="<?= $this->assetUrl('js/deforayModal.js'); ?>"></script>
+    <script type="text/javascript" src="<?= $this->assetUrl('js/bootbox.min.js'); ?>"></script>
+    <link rel="stylesheet" href="<?= $this->assetUrl('css/bootstrap-multiselect.css'); ?>" type="text/css"
         media="all">
-    <script type="text/javascript" src="<?php echo $this->baseUrl("js/bootstrap-multiselect.js"); ?>"></script>
-    <script type="text/javascript" src="<?php echo $this->baseUrl('js/select2.min.js'); ?>"></script>
-    <script src="<?php echo $this->baseUrl('assets/dist/js/app.min.js'); ?>"></script>
+    <script type="text/javascript" src="<?= $this->assetUrl('js/bootstrap-multiselect.js'); ?>"></script>
+    <script type="text/javascript" src="<?= $this->assetUrl('js/select2.min.js'); ?>"></script>
+    <script src="<?= $this->assetUrl('assets/dist/js/app.min.js'); ?>"></script>
     <?php require_once WEB_ROOT . '/js/main.js.php'; ?>
 
     <script type="text/javascript">
@@ -596,7 +596,7 @@ $resolvedHelpSlug = $helpSlugMap[$activeMenu] ?? '';
     </script>
 
     <?php include APPLICATION_PATH . '/views/partials/help-drawer.phtml'; ?>
-    <script src="<?= $this->baseUrl('js/helpDrawer.js'); ?>"></script>
+    <script src="<?= $this->assetUrl('js/helpDrawer.js'); ?>"></script>
 
     <?php if (!empty($authNameSpace->impersonatedBy) && empty($_GET['screenshot'])) : ?>
         <a id="vap-exit-pill" href="/admin/impersonate/stop"

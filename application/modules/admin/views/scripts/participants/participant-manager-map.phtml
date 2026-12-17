@@ -9,7 +9,7 @@ $hasAffiliations = !empty($this->affiliation);
 $hasMoreFilters = $hasInstitutes || $hasNetworks || $hasAffiliations;
 $mapUrl = $this->url(['module' => 'admin', 'controller' => 'participants', 'action' => 'participant-manager-map'], 'default', true);
 ?>
-<link href="<?php echo $this->baseUrl('css/select2.css'); ?>" rel="stylesheet" />
+<link href="<?php echo $this->assetUrl('css/select2.css'); ?>" rel="stylesheet" />
 
 <div class="data-list mapper-page<?= $isModal ? ' is-modal' : ''; ?>">
     <div class="data-list-head">
@@ -175,8 +175,8 @@ $mapUrl = $this->url(['module' => 'admin', 'controller' => 'participants', 'acti
     </script>
 <?php } ?>
 
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/select2.min.js'); ?>"></script>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/dual-mapper.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/select2.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/dual-mapper.js'); ?>"></script>
 <script>
     var GET_PARTICIPANT_URL = "<?php echo $this->url(['module' => 'admin', 'controller' => 'participants', 'action' => 'get-participant']); ?>";
     var GET_DM_NAMES_URL = "<?php echo $this->url(['module' => 'admin', 'controller' => 'participants', 'action' => 'get-datamanager-names']); ?>";

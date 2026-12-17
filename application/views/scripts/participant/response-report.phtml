@@ -1,7 +1,7 @@
 <div class="page-legend">
 	<h3><?= $this->translate->_("Participant Response Report"); ?></h3>
 </div>
-<script src="/assets/plugins/highcharts/highcharts.js"></script>
+<script src="<?php echo $this->assetUrl('assets/plugins/highcharts/highcharts.js'); ?>"></script>
 <?php
 $prrDataUrl = $this->url(['module' => 'default', 'controller' => 'participant', 'action' => 'response-report-data'], 'default', true);
 $prrShipmentsUrl = $this->url(['module' => 'default', 'controller' => 'participant', 'action' => 'response-report-group-shipments'], 'default', true);

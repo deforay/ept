@@ -5,8 +5,8 @@ $section1Name = !empty($home->subHeading1) ? $home->subHeading1 : $this->transla
 $section2Name = !empty($home->subHeading2) ? $home->subHeading2 : $this->translate->_("Resource Section 2");
 $section3Name = !empty($home->subHeading3) ? $home->subHeading3 : $this->translate->_("Resource Section 3");
 ?>
-<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl('css/bootstrap-select.min.css'); ?>" />
-<link href="<?php echo $this->baseUrl('css/select2.css'); ?>" rel="stylesheet" />
+<link rel="stylesheet" type="text/css" href="<?php echo $this->assetUrl('css/bootstrap-select.min.css'); ?>" />
+<link href="<?php echo $this->assetUrl('css/select2.css'); ?>" rel="stylesheet" />
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet" integrity="sha512-1ycn6IcaQQ40/MKBW2W4Rhis/DbILU74C1vSrLJxCq57o941Ym01SwNsOMqvEBFlcgUa6xLiPY/NS5R+E6ztJQ==" crossorigin="anonymous" referrerpolicy="no-referrer">
 
 <div class="well">
@@ -99,9 +99,9 @@ $section3Name = !empty($home->subHeading3) ? $home->subHeading3 : $this->transla
         </fieldset>
     </form>
 </div>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/bootstrap-select.min.js'); ?>"></script>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/select2.min.js'); ?>"></script>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/jasny-bootstrap.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/bootstrap-select.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/select2.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/jasny-bootstrap.js'); ?>"></script>
 <script type="text/javascript">
     var duplicated = false;
 

@@ -1,7 +1,7 @@
 <?php
 $authNameSpace = new Zend_Session_Namespace('datamanagers');
 ?>
-<link href="<?php echo $this->baseUrl('css/select2.css'); ?>" rel="stylesheet" />
+<link href="<?php echo $this->assetUrl('css/select2.css'); ?>" rel="stylesheet" />
 <section class="content-header">
     <h1>
         <?= $this->translate->_("Participant/Laboratory Information"); ?>
@@ -221,7 +221,7 @@ $authNameSpace = new Zend_Session_Namespace('datamanagers');
         </div>
     </div>
 </section>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/select2.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/select2.min.js'); ?>"></script>
 <script>
     function goto_testers() {
         $.post("<?php echo $this->url(array('module' => 'default', 'controller' => 'participant', 'action' => 'profile-update-redirect')); ?>",

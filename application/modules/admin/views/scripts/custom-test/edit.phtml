@@ -41,9 +41,9 @@ $formAction = $this->url(array("module" => "admin", "controller" => "custom-test
 		box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 6px rgba(169, 68, 66, .4) !important;
 	}
 </style>
-<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl('css/bootstrap-select.min.css'); ?>" />
-<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl('css/multi-select.css'); ?>" />
-<link href="<?php echo $this->baseUrl('css/select2.css'); ?>" rel="stylesheet" />
+<link rel="stylesheet" type="text/css" href="<?php echo $this->assetUrl('css/bootstrap-select.min.css'); ?>" />
+<link rel="stylesheet" type="text/css" href="<?php echo $this->assetUrl('css/multi-select.css'); ?>" />
+<link href="<?php echo $this->assetUrl('css/select2.css'); ?>" rel="stylesheet" />
 <div class="well">
 	<form name="editGenericTestForm" id="editGenericTestForm" method="post" action="<?php echo $formAction; ?>" class="form-horizontal bs-example" role="form" onsubmit="validateNow();return false;">
 		<fieldset>
@@ -418,9 +418,9 @@ $formAction = $this->url(array("module" => "admin", "controller" => "custom-test
 		</fieldset>
 	</form>
 </div>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/select2.min.js'); ?>"></script>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/bootstrap-select.min.js'); ?>"></script>
-<script type="text/javascript" src="<?php echo $this->baseUrl("js/jquery.multi-select.js"); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/select2.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/bootstrap-select.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl("js/jquery.multi-select.js"); ?>"></script>
 <script type="text/javascript">
 	var duplicated = false;
 	// Live duplicate-code check state. schemeCodeExclude carries the current code on edit so

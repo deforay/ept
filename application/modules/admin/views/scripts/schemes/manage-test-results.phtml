@@ -7,8 +7,8 @@ $isUserConfigured = !empty($this->results[0]['is_user_configured']) && $this->re
 $schemeId = !empty($this->results[0]['scheme_id']) ? strtoupper(trim($this->results[0]['scheme_id'])) : '';
 ?>
 <?php echo $this->render('partials/scheme-config-open.phtml'); ?>
-<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl('css/bootstrap-select.min.css'); ?>" />
-<link href="<?php echo $this->baseUrl('css/select2.css'); ?>" rel="stylesheet" />
+<link rel="stylesheet" type="text/css" href="<?php echo $this->assetUrl('css/bootstrap-select.min.css'); ?>" />
+<link href="<?php echo $this->assetUrl('css/select2.css'); ?>" rel="stylesheet" />
 
 <style>
 	/* ── Single container card (no nested cards / wells) ───────────────────── */
@@ -553,8 +553,8 @@ $schemeId = !empty($this->results[0]['scheme_id']) ? strtoupper(trim($this->resu
 	</a>
 </div>
 
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/bootstrap-select.min.js'); ?>"></script>
-<script type="text/javascript" src="<?php echo $this->baseUrl('js/select2.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/bootstrap-select.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/select2.min.js'); ?>"></script>
 
 <script type="text/javascript">
 	var isDirty = false;

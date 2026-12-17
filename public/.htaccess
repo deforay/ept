@@ -20,6 +20,21 @@ RewriteRule ^(.*)$ %{ENV:BASE}index.php [NC,L]
 
 <IfModule mod_headers.c>
     Header set Access-Control-Allow-Origin "*"
+
+    # Browser caching for static files, so phones do not fetch them again on every page.
+    # A ?v= URL (the assetUrl() view helper) changes whenever a deploy changes the file,
+    # so it can be kept for a year. Font files keep their names per version: 30 days.
+    # Every other static file is re-checked with the server (a quick 304) so that a
+    # deploy is never hidden behind a stale copy.
+    <If "%{REQUEST_URI} =~ m#\.(css|js)$# && %{QUERY_STRING} =~ m#(^|&)v=#">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+    <ElseIf "%{REQUEST_URI} =~ m#\.(woff2?|ttf|eot|otf)$#">
+        Header set Cache-Control "public, max-age=2592000"
+    </ElseIf>
+    <ElseIf "%{REQUEST_URI} =~ m#\.(css|js|svg|png|jpe?g|gif|ico|webp)$#">
+        Header set Cache-Control "no-cache"
+    </ElseIf>
 </IfModule>
 
 Header set Access-Control-Allow-Methods "POST, GET, OPTIONS, DELETE, PUT"

@@ -6,9 +6,8 @@ $userRequest = Pt_Commons_MiscUtility::getDataFromZippedFile($folder . DIRECTORY
 $userResponse = Pt_Commons_MiscUtility::getDataFromZippedFile($folder . DIRECTORY_SEPARATOR . 'responses' . DIRECTORY_SEPARATOR . $this->result['transaction_id'] . '.json.zip', $this->result['transaction_id'] . '.json');
 ?>
 
-<link rel="stylesheet" media="all" type="text/css" href="/assets/css/fonts.css" />
-<link rel="stylesheet" href="/css/bootstrap.min.css">
-<link rel="stylesheet" href="/css/css/font-awesome.min.css">
+<link rel="stylesheet" href="<?php echo $this->assetUrl('css/bootstrap.min.css'); ?>">
+<link rel="stylesheet" href="<?php echo $this->assetUrl('css/css/font-awesome.min.css'); ?>">
 
 <!-- Content Wrapper. Contains page content -->
 <div class="content-wrapper">
@@ -44,10 +43,10 @@ $userResponse = Pt_Commons_MiscUtility::getDataFromZippedFile($folder . DIRECTOR
             </div>
     </section>
 </div>
-<script type="text/javascript" src="/js/jquery.min.js"></script>
-<script type="text/javascript" src="/js/bootstrap.min.js"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/jquery.min.js'); ?>"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('js/bootstrap.min.js'); ?>"></script>
 
-<script type="text/javascript" src="/assets/dist/js/app.min.js"></script>
+<script type="text/javascript" src="<?php echo $this->assetUrl('assets/dist/js/app.min.js'); ?>"></script>
 <script>
     function openTab(active, inactive) {
         $('#' + active).show();
