@@ -225,7 +225,13 @@ class Admin_CustomTestController extends Zend_Controller_Action
         $request = $this->getRequest();
         if ($request->isPost()) {
             $payload = $this->readImportFile();
+            if ($payload !== null && !is_array($payload['tests'][0]['scheme'] ?? null)) {
+                $this->view->error = Zend_Registry::get('translate')->_('The selected file is not a custom test export.');
+                $payload = null;
+            }
             if ($payload === null) {
+                // The details form cannot show an error, so show the upload page with it.
+                $this->_helper->viewRenderer->setRender('import');
                 return;
             }
             $test = $payload['tests'][0];
@@ -437,10 +443,10 @@ class Admin_CustomTestController extends Zend_Controller_Action
     /** @param array<string, list<string>> $summary */
     /**
      * A custom test export holds test settings only, a few KB. A larger file is
-     * refused before it is read, because reading and decoding it takes several
-     * times its size in memory.
+     * refused before it is read. Decoding JSON can take sixty times the file's
+     * size in memory, so 1 MB stays well inside the smallest memory_limit.
      */
-    private const IMPORT_FILE_MAX_BYTES = 5 * 1024 * 1024;
+    private const IMPORT_FILE_MAX_BYTES = 1024 * 1024;
 
     /**
      * Reads the uploaded custom test export. On a bad file it sets the view's

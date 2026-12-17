@@ -80,7 +80,7 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                 <div class="col-lg-6">
                     <label class="control-label" for="schemeName"><?= $this->translate->_("Custom Test Name"); ?> <span class="mandatory">*</span></label>
                     <input type="text"
-                        value="<?php echo $schemeNameValue; ?>"
+                        value="<?php echo $this->escape($schemeNameValue); ?>"
                         id="schemeName" name="schemeName"
                         size="50" maxlength="255"
                         class="isRequired form-control"
@@ -91,7 +91,7 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                 <div class="col-lg-6">
                     <label class="control-label" for="schemeCode"><?= $this->translate->_("Custom Test Code"); ?> <span class="mandatory">*</span></label>
                     <input type="text"
-                        value="<?php echo $schemeCodeValue; ?>"
+                        value="<?php echo $this->escape($schemeCodeValue); ?>"
                         id="schemeCode" name="schemeCode"
                         size="50" maxlength="255"
                         class="form-control isRequired"
@@ -125,7 +125,7 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                 <div class="col-lg-6">
                     <label class="control-label" for="passingScore"><?= $this->translate->_("Passing Score"); ?></label>
                     <input type="text"
-                        value="<?php echo $jsonConfig['passingScore'] ?? '100'; ?>"
+                        value="<?php echo $this->escape($jsonConfig['passingScore'] ?? '100'); ?>"
                         id="passingScore" name="genericConfig[passingScore]"
                         class="form-control"
                         title="Please enter the passing score"
@@ -153,7 +153,7 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                 <div class="col-lg-6">
                     <label for="reportVersion" class="control-label"><?= $this->translate->_("Report Version"); ?></label>
                     <input type="text"
-                        value="<?php echo $jsonConfig['reportVersion'] ?? ''; ?>"
+                        value="<?php echo $this->escape($jsonConfig['reportVersion'] ?? ''); ?>"
                         name="genericConfig[reportVersion]" id="reportVersion"
                         class="form-control"
                         placeholder="Enter the report version"
@@ -165,7 +165,7 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                 <div class="col-md-6">
                     <label for="effectiveDate" class="control-label"><?= $this->translate->_("Report Effective Date"); ?></label>
                     <input type="text"
-                        value="<?php echo $jsonConfig['effectiveDate'] ?? ''; ?>"
+                        value="<?php echo $this->escape($jsonConfig['effectiveDate'] ?? ''); ?>"
                         id="effectiveDate" name="genericConfig[effectiveDate]"
                         class="form-control datepicker"
                         placeholder="Select the report effective date"
@@ -183,7 +183,7 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                     style="<?php echo (($jsonConfig['captureAdditionalDetails'] ?? '') == 'yes') ? '' : 'display:none;'; ?>">
                     <label class="control-label" for="additionalDetailLabel"><?= $this->translate->_("Additional Detail Label"); ?></label>
                     <input type="text"
-                        value="<?php echo $jsonConfig['additionalDetailLabel'] ?? ''; ?>"
+                        value="<?php echo $this->escape($jsonConfig['additionalDetailLabel'] ?? ''); ?>"
                         id="additionalDetailLabel" name="genericConfig[additionalDetailLabel]"
                         class="form-control <?php echo (($jsonConfig['captureAdditionalDetails'] ?? '') == 'yes') ? 'isRequired' : ''; ?>"
                         title="Please enter the label for additional details"
@@ -216,7 +216,7 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                                                     <input type="text"
                                                         name="resultSubGroup[<?php echo $rowCount; ?>]"
                                                         id="resultSubGroup<?php echo $rowCount; ?>"
-                                                        value="<?php echo $row['sub_scheme'] ?? ''; ?>"
+                                                        value="<?php echo $this->escape($row['sub_scheme'] ?? ''); ?>"
                                                         class="form-control input-sm"
                                                         placeholder="Enter the sub test name"
                                                         title="Please enter the sub test name for <?php echo $rowCount; ?> row" />
@@ -257,7 +257,7 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                                                                 <tr>
                                                                     <td>
                                                                         <input type="text"
-                                                                            value="<?php echo $value['response'] ?? ''; ?>"
+                                                                            value="<?php echo $this->escape($value['response'] ?? ''); ?>"
                                                                             name="qualitative[expectedResult][<?php echo $rowCount; ?>][<?php echo $innerCount; ?>]"
                                                                             class="form-control qualitative-input-<?php echo $rowCount . $innerCount; ?> input-sm"
                                                                             placeholder="Enter the expected result"
@@ -267,7 +267,7 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                                                                         <div class="input-group input-group-sm">
                                                                             <span class="input-group-addon resultCodePrefix" style="display:none;padding:6px 8px;"></span>
                                                                             <input type="text"
-                                                                                value="<?php echo $value['result_code'] ?? ''; ?>"
+                                                                                value="<?php echo $this->escape($value['result_code'] ?? ''); ?>"
                                                                                 class="form-control qualitative-input-<?php echo $rowCount . $innerCount; ?> input-sm resultCodeSuffix"
                                                                                 placeholder="<?= $this->htmlTranslate("Code"); ?>"
                                                                                 maxlength="20"
@@ -276,7 +276,7 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                                                                         <input type="hidden"
                                                                             name="qualitative[resultCode][<?php echo $rowCount; ?>][<?php echo $innerCount; ?>]"
                                                                             class="resultCodeHidden"
-                                                                            value="<?php echo $value['result_code'] ?? ''; ?>" />
+                                                                            value="<?php echo $this->escape($value['result_code'] ?? ''); ?>" />
                                                                     </td>
                                                                     <td>
                                                                         <select id="resultType<?php echo $rowCount . $innerCount; ?>"
@@ -302,7 +302,7 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                                                                     </td>
                                                                     <td>
                                                                         <input type="text"
-                                                                            value="<?php echo $value['sort_order'] ?? ''; ?>"
+                                                                            value="<?php echo $this->escape($value['sort_order'] ?? ''); ?>"
                                                                             name="qualitative[sortOrder][<?php echo $rowCount; ?>][<?php echo $innerCount; ?>]"
                                                                             class="form-control qualitative-input-<?php echo $rowCount . $innerCount; ?> input-sm"
                                                                             placeholder="Enter the sort order"
@@ -344,13 +344,13 @@ $schemeNameValue = $this->result['schemeResult']['scheme_name'] ?? '';
                                                             <th><?= $this->translate->_("Minimum Number of Responses"); ?></th>
                                                         </tr>
                                                         <tr>
-                                                            <td><input type="text" value="<?php echo $row['high_range'] ?? ''; ?>" name="quantitative[highValue][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the high value" title="Please enter the high value" /></td>
-                                                            <td><input type="text" value="<?php echo $row['threshold_range'] ?? ''; ?>" name="quantitative[thresholdValue][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the threshold value" title="Please enter the threshold value" /></td>
-                                                            <td><input type="text" value="<?php echo $row['low_range'] ?? ''; ?>" name="quantitative[lowValue][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the low value" title="Please enter the low value" /></td>
-                                                            <td><input type="text" value="<?php echo $row['sd_scaling_factor'] ?? ''; ?>" name="quantitative[SDScalingFactor][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the SD scaling factor" title="Please enter the SD scaling factor" /></td>
-                                                            <td><input type="text" value="<?php echo $row['uncertainy_scaling_factor'] ?? ''; ?>" name="quantitative[uncertainyScalingFactor][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the uncertainy scaling factor" title="Please enter the uncertainy scaling factor" /></td>
-                                                            <td><input type="text" value="<?php echo $row['uncertainy_threshold'] ?? ''; ?>" name="quantitative[uncertainyThreshold][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the uncertainty threshold" title="Please enter the uncertainty threshold" /></td>
-                                                            <td><input type="text" value="<?php echo $row['minimum_number_of_responses'] ?? ''; ?>" name="quantitative[minNumberOfResponses][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the minimum number of response" title="Please enter the minimum number of response" /></td>
+                                                            <td><input type="text" value="<?php echo $this->escape($row['high_range'] ?? ''); ?>" name="quantitative[highValue][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the high value" title="Please enter the high value" /></td>
+                                                            <td><input type="text" value="<?php echo $this->escape($row['threshold_range'] ?? ''); ?>" name="quantitative[thresholdValue][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the threshold value" title="Please enter the threshold value" /></td>
+                                                            <td><input type="text" value="<?php echo $this->escape($row['low_range'] ?? ''); ?>" name="quantitative[lowValue][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the low value" title="Please enter the low value" /></td>
+                                                            <td><input type="text" value="<?php echo $this->escape($row['sd_scaling_factor'] ?? ''); ?>" name="quantitative[SDScalingFactor][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the SD scaling factor" title="Please enter the SD scaling factor" /></td>
+                                                            <td><input type="text" value="<?php echo $this->escape($row['uncertainy_scaling_factor'] ?? ''); ?>" name="quantitative[uncertainyScalingFactor][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the uncertainy scaling factor" title="Please enter the uncertainy scaling factor" /></td>
+                                                            <td><input type="text" value="<?php echo $this->escape($row['uncertainy_threshold'] ?? ''); ?>" name="quantitative[uncertainyThreshold][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the uncertainty threshold" title="Please enter the uncertainty threshold" /></td>
+                                                            <td><input type="text" value="<?php echo $this->escape($row['minimum_number_of_responses'] ?? ''); ?>" name="quantitative[minNumberOfResponses][<?php echo $rowCount; ?>]" class="form-control quantitative-input-<?php echo $rowCount; ?>1 input-sm" placeholder="Enter the minimum number of response" title="Please enter the minimum number of response" /></td>
                                                         </tr>
                                                     </table>
                                                 </td>
