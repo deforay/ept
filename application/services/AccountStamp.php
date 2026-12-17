@@ -28,13 +28,14 @@ class Application_Service_AccountStamp
     }
 
     /**
-     * Checks a password against a fixed hash, for a login ID with no account, so the
+     * Spends the time of a password check, for a login ID with no account, so the
      * answer takes as long as for a real account and does not tell which IDs exist.
      */
     public static function verifyAgainstNothing(string $password): bool
     {
-        // A bcrypt hash of a random string, at the cost Common::passwordHash() uses.
-        password_verify($password, '$2y$14$7N39R37DF02HKIzlnyEZHelo5ZEgkcUha7Cy4WLZBmXOmw.NKhUvq');
+        // Hashing at the cost Common::passwordHash() uses takes as long as checking a
+        // stored hash, and needs no hash kept in the code.
+        password_hash($password, PASSWORD_BCRYPT, ['cost' => 14]);
 
         return false;
     }
