@@ -16,6 +16,11 @@
  * shows. Rows and cells the page hides keep their inline display:none: these
  * rules never use !important on display.
  *
+ * The page's own scripts add rows and columns later (DTS kit fields that ask
+ * for more information). The labels are worked out again whenever a table's
+ * rows or cells change. A cell with data-rc-label keeps that label instead of
+ * its header's text.
+ *
  * Optional classes for the page's markup:
  *   rc-card-wide          on a card row: one field per line (long kit names)
  *   pt-not-tested-toggle  on the box around the "PT panel not tested" checkbox
@@ -80,6 +85,43 @@
         form.response-cards .rc-cards tr.rc-head-row,
         form.response-cards .rc-cards .rc-empty-cell {
             display: none;
+        }
+
+        /* A header row that holds controls (DTS "Repeat Test-n" checkboxes)
+           stays on the phone as a strip of just those controls. Header cells
+           the page hides keep their inline display:none. */
+        form.response-cards .rc-cards tr.rc-head-row:has(input:not([type="hidden"]), select) {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 18px;
+            margin-bottom: 12px;
+            padding: 12px;
+            border: 1px dashed #c3cad3;
+            border-radius: 6px;
+            background-color: #f7f9fb;
+        }
+
+        form.response-cards .rc-cards tr.rc-head-row:has(input:not([type="hidden"]), select) > th:not(:has(input:not([type="hidden"]), select)) {
+            /* the page script .show()s some of these, and each card already labels its fields */
+            display: none !important;
+        }
+
+        form.response-cards .rc-cards tr.rc-head-row:has(input:not([type="hidden"]), select) > th:has(input:not([type="hidden"]), select) {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 !important;
+            border: 0 !important;
+            background: none !important;
+            font-size: 15px;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        form.response-cards .rc-cards tr.rc-head-row input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            margin: 0;
         }
 
         form.response-cards .rc-cards tr {
@@ -234,13 +276,39 @@
                         cell.classList.add('rc-card-title');
                     } else if (cell.tagName === 'TH' && cell.textContent.trim() === '' && !cell.querySelector('input,select')) {
                         cell.classList.add('rc-empty-cell');
-                    } else if (cell.tagName === 'TD' && headerLabels[column]) {
-                        cell.setAttribute('data-label', headerLabels[column]);
+                    } else if (cell.tagName === 'TD') {
+                        var label = cell.getAttribute('data-rc-label') || headerLabels[column] || '';
+                        if (label !== '') {
+                            cell.setAttribute('data-label', label);
+                        } else {
+                            cell.removeAttribute('data-label');
+                        }
                     }
                     column += cell.colSpan || 1;
                 });
             });
-            table.classList.add(isCards ? 'rc-cards' : 'rc-stack');
+            table.classList.toggle('rc-cards', isCards);
+            table.classList.toggle('rc-stack', !isCards);
         });
+
+        // Label again after the page adds or removes rows or cells. Only
+        // childList changes count: labelling itself changes attributes, so it
+        // never triggers itself.
+        if (!form.rcObserver && window.MutationObserver) {
+            var pending = null;
+            form.rcObserver = new MutationObserver(function (mutations) {
+                var tableChanged = mutations.some(function (m) {
+                    return m.target.closest && m.target.closest('table');
+                });
+                if (!tableChanged || pending) {
+                    return;
+                }
+                pending = setTimeout(function () {
+                    pending = null;
+                    labelResponseTables(form);
+                }, 50);
+            });
+            form.rcObserver.observe(form, { childList: true, subtree: true });
+        }
     }
 </script>

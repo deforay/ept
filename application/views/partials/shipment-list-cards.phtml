@@ -13,6 +13,8 @@
  *   half     a label field half the card wide, so two sit side by side
  *            (Result Due Date, Your Response)
  *   actions  full-width buttons (Action, Report)
+ * A header row with class column-search-row shows on phones as stacked
+ * search fields above the cards.
  * A column without data-card shows as a plain full-width line.
  *
  * Call shipmentCardRow(nRow, '#tableId') from the grid's fnRowCallback. Include this file
@@ -28,10 +30,39 @@
             border: 0;
         }
 
-        /* The title row and the per-column search boxes. Phone users search
-           with the Search box above the list. */
+        /* The column titles are on the cards. The per-column search boxes stay,
+           stacked above the cards, so a filter set on a wider screen can
+           still be seen and cleared. */
         table.shipment-cards > thead {
+            display: block;
+        }
+
+        table.shipment-cards > thead > tr {
             display: none;
+        }
+
+        table.shipment-cards > thead > tr.column-search-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        table.shipment-cards > thead > tr.column-search-row > th {
+            display: block;
+            width: 100% !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: none !important;
+        }
+
+        table.shipment-cards > thead > tr.column-search-row > th:not(:has(input, select)) {
+            display: none;
+        }
+
+        table.shipment-cards > thead > tr.column-search-row .col-search {
+            height: 44px;
+            font-size: 16px;
         }
 
         /* No frame around the list: the cards are the frame. Bootstrap borders
