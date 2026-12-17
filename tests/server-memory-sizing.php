@@ -52,6 +52,7 @@ $php = functions("$root/bin/shared-functions.sh", ['php_memory_limit_mb']);
 $machines = [
     'a 1 GB machine gets the MySQL default' => [1024, 128, 1],
     'a 2 GB machine leaves 1536 MB to the rest' => [1963, 384, 1],
+    'a 2 GB machine with a little more RAM still does' => [1984, 384, 1],
     'a 4 GB machine takes half, in 128 MB chunks' => [3900, 1920, 1],
     'a 5 GB machine keeps its reserve with 2 instances' => [4800, 2304, 2],
     'an 8 GB machine takes half, in chunks for 2 instances' => [7937, 3840, 2],
@@ -68,6 +69,9 @@ foreach ($machines as $label => [$total, $pool, $instances]) {
     // MySQL rounds the pool up to whole 128 MB chunks per instance, so only a
     // pool that already is one leaves the reserve the script set aside.
     check($gotPool % (128 * $gotInstances) === 0, "$label: MySQL would round the pool up");
+    // Above MySQL's 128 MB floor, the rest of the machine keeps its reserve.
+    $reserve = max(1536, intdiv($total * 35, 100));
+    check($gotPool === 128 || $total - $gotPool >= $reserve, "$label: leaves " . ($total - $gotPool) . " MB, under the $reserve MB reserve");
 }
 
 // total RAM in MB => memory_limit MB
@@ -84,6 +88,29 @@ foreach ($limits as $label => [$total, $limit]) {
     [$got] = bash($php, "php_memory_limit_mb $total");
     check($got === $limit, "$label: memory_limit {$got}M, expected {$limit}M");
 }
+
+// The upgrade uses what these functions return. A hard-coded value in its
+// place would leave every check above passing.
+$upgrade = (string) file_get_contents("$root/bin/upgrade.sh");
+$shared = (string) file_get_contents("$root/bin/shared-functions.sh");
+check(
+    str_contains($upgrade, 'buffer_pool_mb="$(mysql_buffer_pool_mb "$total_mem_mb")"'),
+    'upgrade.sh sizes the buffer pool with mysql_buffer_pool_mb'
+);
+check(
+    str_contains($upgrade, '["innodb_buffer_pool_size"]="${buffer_pool_size}"'),
+    'upgrade.sh writes the buffer pool size it computed'
+);
+check(
+    preg_match_all('/\["innodb_buffer_pool_instances"\]="([^"]*)"/', $upgrade, $m) === 2
+        && array_unique($m[1]) === ['${buffer_pool_instances}'],
+    'upgrade.sh writes the computed buffer pool instances for every MySQL version'
+);
+check(
+    str_contains($shared, 'mem_limit_mb=$(php_memory_limit_mb "$mem_total_mb")')
+        && str_contains($shared, 'local desired_memory_limit="memory_limit = ${mem_limit_mb}M"'),
+    'configure_php_ini writes the memory_limit php_memory_limit_mb returns'
+);
 
 if ($failures > 0) {
     fwrite(STDERR, "$failures check(s) failed\n");

@@ -207,15 +207,8 @@ class Admin_CustomTestController extends Zend_Controller_Action
         if ($request->isPost()) {
             $overwrite = $request->getPost('overwrite') === 'yes';
 
-            if (Pt_Commons_Upload::check(Pt_Commons_Upload::fromFiles('importFile'), ['json']) !== null) {
-                $this->view->error = 'Please choose a custom test export file (.json) to import.';
-                return;
-            }
-
-            $raw = file_get_contents($_FILES['importFile']['tmp_name']);
-            $payload = json_decode($raw, true);
-            if (json_last_error() !== JSON_ERROR_NONE || !is_array($payload)) {
-                $this->view->error = 'The selected file is not valid JSON.';
+            $payload = $this->readImportFile();
+            if ($payload === null) {
                 return;
             }
 
@@ -231,15 +224,8 @@ class Admin_CustomTestController extends Zend_Controller_Action
         /** @var Zend_Controller_Request_Http $request */
         $request = $this->getRequest();
         if ($request->isPost()) {
-            if (Pt_Commons_Upload::check(Pt_Commons_Upload::fromFiles('importFile'), ['json']) !== null) {
-                $this->view->error = 'Please choose a custom test export file (.json) to import.';
-                return;
-            }
-
-            $raw = file_get_contents($_FILES['importFile']['tmp_name']);
-            $payload = json_decode($raw, true);
-            if (json_last_error() !== JSON_ERROR_NONE || !is_array($payload)) {
-                $this->view->error = 'The selected file is not valid JSON.';
+            $payload = $this->readImportFile();
+            if ($payload === null) {
                 return;
             }
             $test = $payload['tests'][0];
@@ -449,6 +435,40 @@ class Admin_CustomTestController extends Zend_Controller_Action
     }
 
     /** @param array<string, list<string>> $summary */
+    /**
+     * A custom test export holds test settings only, a few KB. A larger file is
+     * refused before it is read, because reading and decoding it takes several
+     * times its size in memory.
+     */
+    private const IMPORT_FILE_MAX_BYTES = 5 * 1024 * 1024;
+
+    /**
+     * Reads the uploaded custom test export. On a bad file it sets the view's
+     * error and returns null.
+     */
+    private function readImportFile(): ?array
+    {
+        $translate = Zend_Registry::get('translate');
+        if (Pt_Commons_Upload::check(Pt_Commons_Upload::fromFiles('importFile'), ['json']) !== null) {
+            $this->view->error = $translate->_('Please choose a custom test export file (.json) to import.');
+            return null;
+        }
+
+        $file = $_FILES['importFile']['tmp_name'];
+        $size = filesize($file);
+        if ($size === false || $size > self::IMPORT_FILE_MAX_BYTES) {
+            $this->view->error = $translate->_('The selected file is too large to be a custom test export.');
+            return null;
+        }
+
+        $payload = json_decode((string) file_get_contents($file), true);
+        if (json_last_error() !== JSON_ERROR_NONE || !is_array($payload)) {
+            $this->view->error = $translate->_('The selected file is not valid JSON.');
+            return null;
+        }
+        return $payload;
+    }
+
     private function recordCustomTestImport(array $summary, bool $overwrite): void
     {
         $rows = [];
