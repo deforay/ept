@@ -28500,3 +28500,6 @@ msgstr ""
 #, php-format
 msgid "Unable to change Shipment Response Status to %s. Please try again later."
 msgstr ""
+
+msgid "Enrollment closed at the due date. Extend the due date to add participants."
+msgstr ""

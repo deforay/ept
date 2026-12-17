@@ -139,6 +139,9 @@
                                     <!-- Tab 3: Not Enrolled Participants -->
                                     <div class="tab-pane fade" id="notEnrolled">
                                         <div style="padding-top:20px;">
+                                            <?php if (!empty($this->enrollmentClosed)) { ?>
+                                                <p class="text-muted" style="margin-bottom: 15px;"><?= $this->htmlTranslate("Enrollment closed at the due date. Extend the due date to add participants."); ?></p>
+                                            <?php } else { ?>
                                             <a href="javascript:void(0)"
                                                 onclick="submitEnrollParticipants($('#enrollParticipants').val(), '<?php echo $this->shipmentId ?>')"
                                                 class="btn btn-primary btn-sm" style="margin-bottom: 15px;">
@@ -146,6 +149,7 @@
                                                 <span id="countCheckedParticipants">0</span>
                                                 <?= $this->translate->_("participants"); ?>
                                             </a>
+                                            <?php } ?>
                                         </div>
                                         <table cellpadding="0" cellspacing="0" border="0"
                                             class="table table-striped table-bordered table-hover"
@@ -621,6 +625,9 @@
                     // Check if enrollment was successful
                     if (data > 0) {
                         alert('<?= $this->jsTranslate("Participant(s) enrolled successfully") ?>');
+                    } else if ($.trim(data) !== '' && isNaN(data)) {
+                        // The server refused, for example after the due date.
+                        alert($.trim(data));
                     }
 
                     // Refresh all initialized tables to reflect changes

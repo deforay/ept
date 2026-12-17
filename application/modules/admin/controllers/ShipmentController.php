@@ -161,13 +161,7 @@ class Admin_ShipmentController extends Zend_Controller_Action
         if ($request->isPost()) {
             $params = $request->getPost();
             // Cancelled shipments are locked, and enrollment closes at the due date.
-            if (
-                !empty($params['shipmentId'])
-                && ($shipmentService->isShipmentCancelled((int) $params['shipmentId'])
-                    || $shipmentService->isShipmentPastDeadline((int) $params['shipmentId']))
-            ) {
-                $this->redirect('/admin/shipment');
-            }
+            // shipItNow() checks again inside its transaction.
             $shipmentService->shipItNow($params);
             $this->redirect('/admin/shipment');
         } else {
@@ -175,6 +169,10 @@ class Admin_ShipmentController extends Zend_Controller_Action
                 $participantService = new Application_Service_Participants();
                 $sid = (int) base64_decode($this->_getParam('sid'));
                 if ($shipmentService->isShipmentCancelled($sid) || $shipmentService->isShipmentPastDeadline($sid)) {
+                    $alertMsg = new Zend_Session_Namespace('alertSpace');
+                    $alertMsg->message = $shipmentService->isShipmentCancelled($sid)
+                        ? Zend_Registry::get('translate')->_('This shipment is cancelled and can no longer be changed.')
+                        : Zend_Registry::get('translate')->_('Enrollment closed at the due date. Extend the due date to add participants.');
                     $this->redirect('/admin/shipment');
                 }
                 $this->view->shipment = $shipmentDetails = $shipmentService->getShipment($sid);
@@ -459,6 +457,8 @@ class Admin_ShipmentController extends Zend_Controller_Action
             $this->view->shipmentId = $shipmentId;
             $this->view->schemeType = $schemeType;
             $this->view->isMtbeptInstance = (Application_Service_Common::getConfig('instance') === 'mtbept');
+            // Labs can still be listed and removed after the due date, not added.
+            $this->view->enrollmentClosed = $shipmentService->isShipmentPastDeadline($shipmentId);
         }
     }
 
