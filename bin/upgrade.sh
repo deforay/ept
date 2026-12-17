@@ -817,9 +817,9 @@ ensure_composer
 
 # An older Composer than the PHP it runs on prints deprecation notices in every
 # step and can fail newer package flows. Keep it current, but never let a
-# failed self-update stop the upgrade.
+# failed self-update stop the upgrade. Composer's own rollback copies are kept.
 print info "Updating Composer if a newer version is available..."
-if COMPOSER_ALLOW_SUPERUSER=1 composer self-update --stable --clean-backups; then
+if COMPOSER_ALLOW_SUPERUSER=1 composer self-update --stable; then
     print success "Composer is up to date."
 else
     print warning "Composer self-update failed. Continuing with the existing Composer version."
@@ -1014,6 +1014,9 @@ upgrade_instance() {
     local old_sha="" new_sha=""
     [ -f "${ept_path}/VERSION.txt" ] && old_sha=$(head -n1 "${ept_path}/VERSION.txt" | tr -d '\r\n')
     [ -f "${src_dir}/VERSION.txt" ] && new_sha=$(head -n1 "${src_dir}/VERSION.txt" | tr -d '\r\n')
+    # Only a full commit hash counts. Anything else in the file is not shown.
+    [[ "$old_sha" =~ ^[0-9a-f]{40}$ ]] || old_sha=""
+    [[ "$new_sha" =~ ^[0-9a-f]{40}$ ]] || new_sha=""
 
     # Remove old run-once directory
     [ -d "${ept_path}/run-once" ] && rm -rf "${ept_path}/run-once"
@@ -1060,6 +1063,11 @@ upgrade_instance() {
         log_action "Error during rsync operation. Path was: $ept_path"
         return 1
     fi
+
+    # If this run has no commit, the VERSION.txt left from an earlier run names
+    # code the instance no longer runs. Remove it so the next upgrade does not
+    # report a change from that older commit.
+    [ -z "$new_sha" ] && rm -f "${ept_path}/VERSION.txt"
 
     print success "Files copied to ${ept_path}."
     log_action "Files copied to ${ept_path}."
