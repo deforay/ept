@@ -32572,3 +32572,6 @@ msgstr "Statut des réponses de l’expédition mis à jour sur %s avec succès"
 #, php-format
 msgid "Unable to change Shipment Response Status to %s. Please try again later."
 msgstr "Impossible de changer le statut des réponses de l’expédition sur %s. Veuillez réessayer plus tard."
+
+msgid "Enrollment closed at the due date. Extend the due date to add participants."
+msgstr "Les inscriptions sont closes à la date limite. Prolongez la date limite pour ajouter des participants."

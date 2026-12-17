@@ -1429,6 +1429,7 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
             'aaData' => [],
         ];
 
+        $enrollmentClosed = Pt_Commons_DateUtility::deadlinePassed((new Application_Service_Shipments())->getShipment((int) $parameters['shipmentId'])['response_deadline'] ?? null);
         foreach ($rResult as $aRow) {
             $row = [];
 
@@ -1443,7 +1444,8 @@ class Application_Model_DbTable_Participants extends Zend_Db_Table_Abstract
             $row[] = self::escapeCell($aRow['phone']);
             $row[] = self::escapeCell($aRow['affiliation']);
             $row[] = self::emailCell($aRow['email']);
-            $row[] = '<a href="javascript:void(0);" onclick="enrollParticipants(this, \'' . base64_encode($aRow['participant_id']) . '\',\'' . base64_encode($parameters['shipmentId']) . '\')" class="btn btn-primary btn-xs"> Enroll</a>';
+            // No Enroll button once enrollment has closed at the due date.
+            $row[] = $enrollmentClosed ? '' : '<a href="javascript:void(0);" onclick="enrollParticipants(this, \'' . base64_encode($aRow['participant_id']) . '\',\'' . base64_encode($parameters['shipmentId']) . '\')" class="btn btn-primary btn-xs"> ' . Pt_Commons_TranslateUtility::htmlTranslate('Enroll') . '</a>';
             $output['aaData'][] = $row;
         }
 

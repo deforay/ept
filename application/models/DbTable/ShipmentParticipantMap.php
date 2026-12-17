@@ -168,6 +168,15 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
             $commonServices = new Application_Service_Common();
             $db = $this->getAdapter();
             $db->beginTransaction();
+            // One shipment ID, checked and written as the same integer.
+            $params['shipmentId'] = (int) ($params['shipmentId'] ?? 0);
+            $closed = self::enrollmentClosedMessage($db, $params['shipmentId']);
+            if ($closed !== null) {
+                $db->rollBack();
+                $alertMsg = new Zend_Session_Namespace('alertSpace');
+                $alertMsg->message = $closed;
+                return false;
+            }
             $authNameSpace = new Zend_Session_Namespace('administrators');
             // Build a participant_id => map_id lookup from the existing
             // shipment_participant_map rows. fetchParticipantListByShipmentId
@@ -280,6 +289,15 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
                 $commonServices->insertTempMail($toEmail, $cc, $bcc, $subject, $message, $fromEmail, $fromFullName);
             }
             /* New shipment mail alert end */
+            // The due date may pass while the batch is saved. Checked again last, so
+            // nothing is added after it.
+            $closed = self::enrollmentClosedMessage($db, $params['shipmentId']);
+            if ($closed !== null) {
+                $db->rollBack();
+                $alertMsg = new Zend_Session_Namespace('alertSpace');
+                $alertMsg->message = $closed;
+                return false;
+            }
             $this->getAdapter()->commit();
 
             $participantCount = is_array($params['selectedForEnrollment']) ? count($params['selectedForEnrollment']) : 0;
@@ -477,15 +495,52 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
         }
     }
 
+    /**
+     * Why participants can no longer be added to a shipment, or null when they can.
+     * Call it inside the transaction that adds them: on MySQL it locks the shipment
+     * row until the transaction ends, so the due date or the cancellation cannot
+     * change between this check and the insert. Enrollment closes at the due date,
+     * and extending the due date reopens it.
+     */
+    public static function enrollmentClosedMessage(Zend_Db_Adapter_Abstract $db, int $shipmentId): ?string
+    {
+        $select = $db->select()->from('shipment', ['response_deadline', 'cancelled_at'])->where('shipment_id = ?', $shipmentId);
+        if ($db instanceof Zend_Db_Adapter_Pdo_Mysql || $db instanceof Zend_Db_Adapter_Mysqli) {
+            $select->forUpdate();
+        }
+        $shipment = $db->fetchRow($select);
+        $translate = Zend_Registry::get('translate');
+        if (empty($shipment)) {
+            return $translate->_('Unable to update status. Please try again later or contact system admin for help');
+        }
+        if (!empty($shipment['cancelled_at'])) {
+            return $translate->_('This shipment is cancelled and can no longer be changed.');
+        }
+        if (Pt_Commons_DateUtility::deadlinePassed($shipment['response_deadline'] ?? null)) {
+            return $translate->_('Enrollment closed at the due date. Extend the due date to add participants.');
+        }
+
+        return null;
+    }
+
     public function addEnrollementDetails($params)
     {
         try {
             $this->getAdapter()->beginTransaction();
+            // One shipment ID, checked and written as the same integer.
+            $shipmentId = (int) base64_decode((string) $params['shipmentId']);
+            $closed = self::enrollmentClosedMessage($this->getAdapter(), $shipmentId);
+            if ($closed !== null) {
+                $this->getAdapter()->rollBack();
+                $alertMsg = new Zend_Session_Namespace('alertSpace');
+                $alertMsg->message = $closed;
+                return false;
+            }
             $authNameSpace = new Zend_Session_Namespace('administrators');
             $size = count($params['participants']);
             for ($i = 0; $i < $size; $i++) {
                 $data = [
-                    'shipment_id' => base64_decode($params['shipmentId']),
+                    'shipment_id' => $shipmentId,
                     'participant_id' => base64_decode($params['participants'][$i]),
                     'evaluation_status' => '19901190',
                     'created_by_admin' => $authNameSpace->admin_id,
@@ -495,9 +550,16 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
             }
             self::auditEnrolment(
                 $this->getAdapter(),
-                (int) base64_decode($params['shipmentId']),
+                $shipmentId,
                 array_map(static fn ($id) => (int) base64_decode($id), (array) $params['participants'])
             );
+            $closed = self::enrollmentClosedMessage($this->getAdapter(), $shipmentId);
+            if ($closed !== null) {
+                $this->getAdapter()->rollBack();
+                $alertMsg = new Zend_Session_Namespace('alertSpace');
+                $alertMsg->message = $closed;
+                return false;
+            }
             $this->getAdapter()->commit();
             $alertMsg = new Zend_Session_Namespace('alertSpace');
             $alertMsg->message = Zend_Registry::get('translate')->_('Participants added successfully');
@@ -517,6 +579,12 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
         $insertCount = 0;
         try {
             $this->getAdapter()->beginTransaction();
+            $shipmentId = (int) $shipmentId;
+            $closed = self::enrollmentClosedMessage($this->getAdapter(), $shipmentId);
+            if ($closed !== null) {
+                $this->getAdapter()->rollBack();
+                return $closed;
+            }
             $authNameSpace = new Zend_Session_Namespace('administrators');
             $participantId = explode(',', $participantId);
             $count = count($participantId);
@@ -532,9 +600,14 @@ class Application_Model_DbTable_ShipmentParticipantMap extends Zend_Db_Table_Abs
             }
             self::auditEnrolment(
                 $this->getAdapter(),
-                (int) $shipmentId,
+                $shipmentId,
                 array_map(static fn ($id) => (int) base64_decode($id), $participantId)
             );
+            $closed = self::enrollmentClosedMessage($this->getAdapter(), $shipmentId);
+            if ($closed !== null) {
+                $this->getAdapter()->rollBack();
+                return $closed;
+            }
             $this->getAdapter()->commit();
             return $insertCount;
         } catch (Throwable $e) {

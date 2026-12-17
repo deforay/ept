@@ -90,7 +90,8 @@
             "@php tests/report-rate-guards.php",
             "@php tests/alert-translations.php",
             "@php tests/response-switch-deadline.php",
-            "@php tests/login-throttle.php"
+            "@php tests/login-throttle.php",
+            "@php tests/enrollment-deadline.php"
         ],
         "qc": [
             "@cs-check",
