@@ -1013,12 +1013,18 @@ upgrade_instance() {
 
     # The commit this instance runs, read before the new files land. VERSION.txt
     # is stamped from the source mirror and copied into every instance.
-    local old_sha="" new_sha=""
-    [ -f "${ept_path}/VERSION.txt" ] && old_sha=$(head -n1 "${ept_path}/VERSION.txt" | tr -d '\r\n')
-    [ -f "${src_dir}/VERSION.txt" ] && new_sha=$(head -n1 "${src_dir}/VERSION.txt" | tr -d '\r\n')
-    # A symlinked VERSION.txt is the operator's and the copy leaves it alone, so
-    # it does not say which commit the instance runs.
-    [ -L "${ept_path}/VERSION.txt" ] && old_sha="" && new_sha=""
+    local old_sha="" new_sha="" version_link=0
+    [ -f "${ept_path}/VERSION.txt" ] && old_sha=$(head -n1 "${ept_path}/VERSION.txt")
+    [ -f "${src_dir}/VERSION.txt" ] && new_sha=$(head -n1 "${src_dir}/VERSION.txt")
+    old_sha="${old_sha%$'\r'}"
+    new_sha="${new_sha%$'\r'}"
+    # A symlinked VERSION.txt is the operator's. The copy skips it, so it does
+    # not say which commit the instance runs.
+    if [ -L "${ept_path}/VERSION.txt" ]; then
+        version_link=1
+        old_sha=""
+        new_sha=""
+    fi
     # Only a full commit hash counts. Anything else in the file is not shown.
     [[ "$old_sha" =~ ^[0-9a-f]{40}$ ]] || old_sha=""
     [[ "$new_sha" =~ ^[0-9a-f]{40}$ ]] || new_sha=""
@@ -1045,6 +1051,9 @@ upgrade_instance() {
         printf '%s\n' "$rel" >>"$exclude_file"
         symlinks_found=$((symlinks_found + 1))
     done < <(find "$ept_path" -type l -not -path "*/.*" -print0 2>/dev/null)
+
+    # find skips paths under hidden folders, so name VERSION.txt here too.
+    [ "$version_link" = 1 ] && printf '%s\n' "/VERSION.txt" >>"$exclude_file"
 
     if [ $symlinks_found -gt 0 ]; then
         print info "Preserving $symlinks_found symlinks."
@@ -1073,7 +1082,7 @@ upgrade_instance() {
     # code the instance no longer runs. Remove it so the next upgrade does not
     # report a change from that older commit.
     # A symlinked VERSION.txt is the operator's, so it is left alone.
-    if [ -z "$new_sha" ] && [ ! -L "${ept_path}/VERSION.txt" ]; then
+    if [ -z "$new_sha" ] && [ "$version_link" = 0 ]; then
         rm -f "${ept_path}/VERSION.txt"
     fi
 
