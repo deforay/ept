@@ -63,7 +63,7 @@ class ErrorController extends Zend_Controller_Action
         $log = $this->getLog();
         if (!$isDeadRoute && false !== $log) {
             $log->log($this->view->message, $priority, $errors->exception);
-            $log->log('Request Parameters', $priority, Pt_Commons_Redact::value($errors->request->getParams()));
+            $log->log('Request Parameters', $priority, Pt_Commons_Redact::params($errors->request->getParams()));
         }
 
         if (!$isDeadRoute) {
@@ -205,7 +205,7 @@ class ErrorController extends Zend_Controller_Action
             'module'     => $request ? (string) $request->getModuleName() : '',
             'controller' => $request ? (string) $request->getControllerName() : '',
             'action'     => $request ? (string) $request->getActionName() : '',
-            'params'     => $request ? $request->getParams() : [],
+            'params'     => $request ? Pt_Commons_Redact::params($request->getParams()) : [],
             'ip'         => $_SERVER['REMOTE_ADDR'] ?? '',
         ];
         if ($exception instanceof Throwable) {

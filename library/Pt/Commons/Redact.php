@@ -14,13 +14,16 @@ final class Pt_Commons_Redact
     public const string MASK = '(hidden)';
 
     /** Matched against the key in snake case: "authToken" is checked as "auth_token". */
-    private const string SECRET_PATTERN = '/password|passwd|passphrase|secret|token|hash|api_?key|private_?key|authorization|cookie|dsn|download_?link|(^|_)(otp|pin|key)(_|$)/';
+    private const string SECRET_PATTERN = '/password|passwd|passphrase|secret|token|hash|api_?key|private_?key|server_?key|authorization|cookie|dsn|download_?link|(^|_)(otp|pin|key)(_|$)/';
 
     /** Names that describe a secret without holding it. */
-    private const string NOT_SECRET_PATTERN = '/^(force|is|has)_|_(at|on|date|datetime|time|expires|count|length|min|max|enabled|required|reset|days|attempts|policy|strength)$/';
+    private const string NOT_SECRET_PATTERN = '/^(force|is|has|must)_|^session_hash$|_(id|at|on|date|datetime|time|expires|count|length|min|max|enabled|required|reset|days|attempts|policy|strength)$/';
 
     /** URL paths whose next segment is a credential: signed downloads and API report links. */
-    private const string CREDENTIAL_PATH_PATTERN = '#^/(dl|api/participant/download-[a-z-]+)$#i';
+    private const string CREDENTIAL_PATH_PATTERN = '#^/(dl|api/participant/download(-[a-z-]+)?)$#i';
+
+    /** Characters that may come before a JSON document in a string. */
+    private const string LEADING_SPACE = " \t\n\r\0\x0B\xEF\xBB\xBF";
 
     private const int MAX_DEPTH = 32;
 
@@ -48,22 +51,81 @@ final class Pt_Commons_Redact
     }
 
     /**
+     * Request parameters with secrets hidden. The API report download takes
+     * its credential as a parameter name, so on that route every parameter
+     * other than module, controller and action is hidden.
+     *
+     * @param array<mixed> $params
+     * @return array<mixed>
+     */
+    public static function params(array $params): array
+    {
+        $params = self::walk($params, 0);
+        $isReportDownload = ($params['module'] ?? '') === 'api'
+            && ($params['controller'] ?? '') === 'participant'
+            && str_starts_with((string) ($params['action'] ?? ''), 'download');
+        if (!$isReportDownload) {
+            return $params;
+        }
+        $out = [];
+        foreach ($params as $key => $value) {
+            if (in_array($key, ['module', 'controller', 'action'], true)) {
+                $out[$key] = $value;
+            } else {
+                $out[self::MASK] = self::MASK;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Free text for a log line, such as an error message or a stack trace:
+     * secret "key": "value" pairs and credentials in URLs are hidden.
+     */
+    public static function logText(string $text): string
+    {
+        $text = (string) preg_replace_callback(
+            '#[a-z][a-z0-9+.-]*://[^\s"\'<>()]+|(?<![\w.~-])/[A-Za-z0-9_.~%/=+-]+(?:\?[^\s"\'<>()]*)?#i',
+            static fn (array $m): string => self::url($m[0]),
+            $text
+        );
+        return self::text($text);
+    }
+
+    /**
      * Hide "key": "value" and key=value pairs for secret keys in text that may
-     * not be valid JSON, such as a cut-off preview or a query string.
+     * not be valid JSON, such as a cut-off preview, a query string or SQL.
+     * Each key is checked on its own, so in "SQL: auth_token = 'x'" the value
+     * of auth_token is hidden even though "SQL" is not secret.
      */
     public static function text(string $text): string
     {
-        return (string) preg_replace_callback(
-            '/("?)([A-Za-z0-9_.-]+)\1(\s*[:=]\s*)("(?:[^"\\\\]|\\\\.)*"?|[^\s,&{}\[\]"]+)/',
-            static function (array $m): string {
-                if (!self::isSecretKey($m[2])) {
-                    return $m[0];
-                }
-                $quoted = str_starts_with($m[4], '"');
-                return $m[1] . $m[2] . $m[1] . $m[3] . ($quoted ? '"' . self::MASK . '"' : self::MASK);
-            },
-            $text
-        );
+        if (!preg_match_all('/("?)([A-Za-z0-9_.%-]+)\1\s*[:=]\s*/', $text, $keys, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+            return $text;
+        }
+        $out = '';
+        $pos = 0;
+        foreach ($keys as $key) {
+            $start = $key[0][1];
+            $end = $start + strlen($key[0][0]);
+            if ($start < $pos || !preg_match('/\G("(?:[^"\\\\]|\\\\.)*"?|(?:(?:Bearer|Basic|Token)\s+)?[^\s,&{}\[\]"]+)/i', $text, $value, 0, $end)) {
+                continue;
+            }
+            $quoted = str_starts_with($value[0], '"');
+            if (self::isSecretKey(rawurldecode($key[2][0]))) {
+                $replacement = $quoted ? '"' . self::MASK . '"' : self::MASK;
+            } elseif ($quoted && str_contains($value[0], '\\"')) {
+                // A quoted value can hold escaped JSON with secrets of its own.
+                $closed = strlen($value[0]) > 1 && str_ends_with($value[0], '"');
+                $inner = stripcslashes(substr($value[0], 1, $closed ? -1 : null));
+                $replacement = '"' . addcslashes(self::text($inner), '"\\') . ($closed ? '"' : '');
+            } else {
+                continue;
+            }
+            $out .= substr($text, $pos, $end - $pos) . $replacement;
+            $pos = $end + strlen($value[0]);
+        }
+        return $out . substr($text, $pos);
     }
 
     /**
@@ -73,7 +135,7 @@ final class Pt_Commons_Redact
      */
     public static function url(string $url): string
     {
-        $url = (string) preg_replace('#^([a-z][a-z0-9+.-]*://)[^/@\s]*@#i', '$1' . self::MASK . '@', $url);
+        $url = (string) preg_replace('#^([a-z][a-z0-9+.-]*://)[^/\s]*@#i', '$1' . self::MASK . '@', $url);
         $query = '';
         $cut = strcspn($url, '?#');
         if ($cut < strlen($url)) {
@@ -87,10 +149,12 @@ final class Pt_Commons_Redact
         $original = explode('/', $url);
         $segments = $original;
         for ($i = 1, $n = count($segments); $i < $n; $i++) {
-            // Look at the original segments, so "/new-password/token/ABC" hides ABC as well.
-            $before = $original[$i - 1];
+            // A Zend parameter name such as "token" holds the next segment.
+            // An action name such as "reset-password" has a hyphen and does not.
+            $before = rawurldecode($original[$i - 1]);
             $path = implode('/', array_slice($original, 0, $i));
-            if ($segments[$i] !== '' && (self::isSecretKey(rawurldecode($before)) || preg_match(self::CREDENTIAL_PATH_PATTERN, $path))) {
+            $isParamName = !str_contains($before, '-') && self::isSecretKey($before);
+            if ($segments[$i] !== '' && ($isParamName || preg_match(self::CREDENTIAL_PATH_PATTERN, $path))) {
                 $segments[$i] = self::MASK;
             }
         }
@@ -98,17 +162,18 @@ final class Pt_Commons_Redact
     }
 
     /**
-     * Redact a string when it holds JSON. Any other string is returned as is.
+     * Redact a string when it holds JSON. Text that looks like JSON but does
+     * not parse gets the text redaction. Any other string is returned as is.
      */
     private static function jsonString(string $data): string
     {
-        $trimmed = ltrim($data);
+        $trimmed = ltrim($data, self::LEADING_SPACE);
         if ($trimmed === '' || ($trimmed[0] !== '{' && $trimmed[0] !== '[')) {
             return $data;
         }
         $decoded = json_decode($trimmed, true);
         if (!is_array($decoded)) {
-            return $data;
+            return self::text($data);
         }
         return (string) json_encode(self::walk($decoded, 0), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }

@@ -191,7 +191,8 @@ class Application_Service_Common
 
         $parts = parse_url($devTrapDsn);
         if (!$parts || ($parts['scheme'] ?? '') !== 'smtp' || empty($parts['host'])) {
-            error_log("Common::buildSmtpTransport(): email.devTrapDsn='" . Pt_Commons_Redact::url((string) $devTrapDsn) . "' is not a valid smtp:// DSN; blocking mail.");
+            // The DSN is left out: a malformed one can still hold a password.
+            error_log('Common::buildSmtpTransport(): email.devTrapDsn is not a valid smtp:// DSN; blocking mail.');
             return null;
         }
 

@@ -85,6 +85,26 @@ $check('object that cannot be encoded', $R::value(['x' => $throwing]), ['x' => $
 $check('password length setting readable', $R::isSecretKey('participant_login_password_length'), false);
 $check('isPtTestNotPerformed readable', $R::isSecretKey('isPtTestNotPerformed'), false);
 
+// Review pass 2.
+$check('individual report link', $R::url('/api/participant/download/AbC123/MTI='), '/api/participant/download/' . $hidden . '/MTI=');
+$check('report credential as a parameter name', $R::params(['module' => 'api', 'controller' => 'participant', 'action' => 'download', 'AbC123' => 'MTI=']),
+    ['module' => 'api', 'controller' => 'participant', 'action' => 'download', $hidden => $hidden]);
+$check('other params kept', $R::params(['module' => 'admin', 'id' => '5', 'password' => 'x']), ['module' => 'admin', 'id' => '5', 'password' => $hidden]);
+$check('encoded query name', str_contains($R::url('/api/init/get?auth%54oken=ABC'), 'ABC'), false);
+$check('URL inside a stack trace', str_contains($R::logText('Error at https://ept.org/auth/new-password/token/ABC:12:3'), 'ABC'), false);
+$check('path inside a message', str_contains($R::logText('failed for /auth/verify/token/ABC'), 'ABC'), false);
+$check('SQL value in a message', str_contains($R::logText("UPDATE data_manager SET auth_token = 'ABC' WHERE dm_id = 3"), 'ABC'), false);
+$check('fcm_serverkey is secret', $R::isSecretKey('fcm_serverkey'), true);
+$check('BOM before JSON', str_contains((string) json_encode($R::value(['data' => "\xEF\xBB\xBF{\"password\":\"ABC\"}"])), 'ABC'), false);
+$check('malformed embedded JSON', str_contains((string) json_encode($R::value(['data' => '{"password":"ABC"'])), 'ABC'), false);
+$check('bearer header', $R::text('Authorization: Bearer ABC'), 'Authorization: ' . $hidden);
+$check('escaped JSON inside a preview', str_contains($R::text('{"data":"{\\"password\\":\\"ABC\\"}"},'), 'ABC'), false);
+$check('action names are not parameter names', $R::url('/admin/data-managers/reset-password/id/5'), '/admin/data-managers/reset-password/id/5');
+$check('token_identify_id readable', $R::isSecretKey('token_identify_id'), false);
+$check('session_hash readable', $R::isSecretKey('session_hash'), false);
+$check('must-change flag readable', $R::isSecretKey('Must change password at next login'), false);
+$check('integer secret hidden', $R::value(['OTP' => 123456]), ['OTP' => $hidden]);
+
 // Audit log changes: secret fields record only that they changed.
 $changes = Application_Model_DbTable_AuditLog::changes(
     ['password' => 'old', 'smtp' => ['password' => 'a'], 'auth_token' => 'x', 'force_password_reset' => '0', 'name' => 'A'],
@@ -101,18 +121,21 @@ $check('secret inside a list value hidden', str_contains($changes[0]['to'], 'abc
 
 $changes = Application_Model_DbTable_AuditLog::changes(['list' => [['token' => 'old']]], ['list' => [['token' => 'new']]]);
 $check('hidden change inside a list still recorded', count($changes), 1);
+$changes = Application_Model_DbTable_AuditLog::changes(['customTest' => ['token' => $hidden], 'pass' => '80'], ['customTest' => ['token' => 'real'], 'pass' => '80']);
+$check('masked snapshot secret is not a change', $changes, []);
 
 // Audit details: facts, snapshot and list rows.
 $audit = new Application_Model_DbTable_AuditLog();
 $build = new ReflectionMethod($audit, 'buildDetails');
 $details = json_decode((string) $build->invoke($audit, [
-    'facts' => ['Password' => 'p4ss', 'Passwords reset' => 3, 'Page' => '/auth/verify/token/ABC'],
+    'facts' => ['Password' => 'p4ss', 'OTP' => 123456, 'Passwords reset' => 3, 'Page' => '/auth/verify/token/ABC'],
     'snapshot' => ['customTest' => ['token' => 'snap-secret'], 'pass' => '80'],
     'list' => ['title' => 'Rows', 'rows' => ['{"authToken":"row-secret"}']],
 ], [], ''), true);
 $facts = array_column($details['facts'], 'value', 'label');
 $check('secret fact hidden', $facts['Password'], $hidden);
 $check('count fact readable', $facts['Passwords reset'], '3');
+$check('integer secret fact hidden', $facts['OTP'], $hidden);
 $check('page fact URL redacted', $facts['Page'], '/auth/verify/token/' . $hidden);
 $check('snapshot secret hidden', str_contains(json_encode($details['snapshot']), 'snap-secret'), false);
 $check('snapshot value kept', $details['snapshot']['pass'], '80');
@@ -166,13 +189,21 @@ $property->setValue(null, ['app' => $logger] + (is_array($loggers) ? $loggers : 
 $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['REQUEST_URI'] = '/auth/reset-password?token=abc123';
 $exception = new RuntimeException('boom');
+$callerPassword = 'mine';
+$referenced = ['password' => &$callerPassword];
+Pt_Commons_LoggerUtility::log('info', 'test', $referenced);
+$check('caller password variable unchanged', $callerPassword, 'mine');
+$logged = [];
 Pt_Commons_LoggerUtility::log('info', 'test', ['password' => 'p', 'params' => ['authToken' => 't', 'id' => 4], 'exception' => $exception,
-    'url' => '/auth/new-password/token/ABC', 'referrer' => 'https://x.org/dl/XYZ']);
+    'url' => '/auth/new-password/token/ABC', 'referrer' => 'https://x.org/dl/XYZ',
+    'stack' => 'at https://x.org/auth/verify/token/STACK:1:2', 'sql' => new RuntimeException("SQL: auth_token = 'MSG'")]);
 $context = $logged[0] ?? [];
 $check('context password hidden', $context['password'] ?? null, $hidden);
 $check('nested context token hidden', $context['params'] ?? null, ['authToken' => $hidden, 'id' => 4]);
-$check('exception object kept', ($context['exception'] ?? null) === $exception, true);
+$check('exception kept as class and message', [$context['exception']['class'] ?? null, $context['exception']['message'] ?? null], ['RuntimeException', 'boom']);
 $check('context url token hidden', str_contains((string) ($context['url'] ?? 'ABC'), 'ABC'), false);
+$check('stack URL hidden', str_contains((string) ($context['stack'] ?? 'STACK'), 'STACK'), false);
+$check('exception message redacted', str_contains((string) json_encode($context['sql'] ?? 'MSG'), 'MSG'), false);
 $check('context referrer link hidden', $context['referrer'] ?? null, 'https://x.org/dl/' . $hidden);
 $check('request token hidden', $context['request'] ?? null, 'GET /auth/reset-password?token=' . $hidden);
 

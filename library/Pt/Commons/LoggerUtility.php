@@ -65,23 +65,37 @@ final class Pt_Commons_LoggerUtility
             }
         }
 
-        // Hide secret values the caller passed. Objects such as exceptions stay
-        // as they are, so the log handler can still format them. A URL keeps
-        // its shape with any token hidden.
+        // Hide secret values the caller passed, at any depth. A URL keeps its
+        // shape with any token hidden. An exception becomes its class, place
+        // and redacted message and trace, since its message can quote SQL.
+        // The result is a new array, so the caller's variables never change.
         try {
+            $message = Pt_Commons_Redact::logText((string) $message);
+            $clean = [];
             foreach ($context as $key => $value) {
                 if (is_string($key) && Pt_Commons_Redact::isSecretKey($key)) {
-                    $context[$key] = ($value === null || $value === '') ? $value : Pt_Commons_Redact::MASK;
-                } elseif (is_array($value)) {
-                    $context[$key] = Pt_Commons_Redact::value($value);
+                    $clean[$key] = ($value === null || $value === '') ? $value : Pt_Commons_Redact::MASK;
+                } elseif ($value instanceof Throwable) {
+                    $clean[$key] = [
+                        'class' => get_class($value),
+                        'message' => Pt_Commons_Redact::logText($value->getMessage()),
+                        'file' => $value->getFile() . ':' . $value->getLine(),
+                        'trace' => Pt_Commons_Redact::logText(substr($value->getTraceAsString(), 0, 8000)),
+                    ];
+                } elseif (is_array($value) || is_object($value)) {
+                    $clean[$key] = Pt_Commons_Redact::value($value);
                 } elseif (is_string($value)) {
-                    $context[$key] = is_string($key) && preg_match('/url|uri|referr|request|page|link/i', $key)
+                    $clean[$key] = is_string($key) && preg_match('/url|uri|referr|request|page|link/i', $key)
                         ? Pt_Commons_Redact::url($value)
-                        : Pt_Commons_Redact::text($value);
+                        : Pt_Commons_Redact::logText($value);
+                } else {
+                    $clean[$key] = $value;
                 }
             }
+            $context = $clean;
         } catch (Throwable) {
-            $context = ['context' => 'hidden: it could not be checked for secrets'];
+            $message = 'A log entry was dropped: it could not be checked for secrets';
+            $context = [];
         }
 
         // Opportunistically attach request/session context (session hash, client
