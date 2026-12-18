@@ -177,11 +177,29 @@ try {
             'name' => 'track-api',
             'fn'   => function (bool $dry) use ($db): array {
                 // A week, so a few missed daily runs still catch every copy
-                // old code wrote after an upgrade.
-                [$redacted] = Pt_Commons_ApiTrackingFiles::redactRecent(7 * 86400, $dry);
-                $redacted += Pt_Commons_ApiTrackingFiles::redactStoredUrls($db, 7, $dry);
-                [$files, $bytes] = Pt_Commons_ApiTrackingFiles::pruneOlderThan(90, $dry);
-                return [$files + $redacted, $bytes];
+                // old code wrote after an upgrade. Each step runs even when
+                // another fails, and every failure is reported at the end.
+                $entries = 0;
+                $bytes = 0;
+                $errors = [];
+                $steps = [
+                    fn () => Pt_Commons_ApiTrackingFiles::redactRecent(7 * 86400, $dry),
+                    fn () => [Pt_Commons_ApiTrackingFiles::redactStoredUrls($db, 7, $dry), 0],
+                    fn () => Pt_Commons_ApiTrackingFiles::pruneOlderThan(90, $dry),
+                ];
+                foreach ($steps as $step) {
+                    try {
+                        [$n, $b] = $step();
+                        $entries += $n;
+                        $bytes += $b;
+                    } catch (\Throwable $e) {
+                        $errors[] = $e->getMessage();
+                    }
+                }
+                if ($errors !== []) {
+                    throw new RuntimeException(implode(' | ', $errors));
+                }
+                return [$entries, $bytes];
             },
         ],
     ];

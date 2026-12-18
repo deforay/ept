@@ -91,14 +91,20 @@ final class Pt_Commons_ApiTrackingFiles
         $cutoff = time() - $seconds;
         $count = 0;
         $bytes = 0;
+        $failed = [];
         foreach (self::folders() as $folder) {
-            self::each($folder, static function (string $path) use ($cutoff, $dryRun, &$count, &$bytes): void {
+            self::each($folder, static function (string $path) use ($cutoff, $dryRun, &$count, &$bytes, &$failed): void {
                 if ((int) @filemtime($path) < $cutoff) {
+                    return;
+                }
+                if (!is_readable($path)) {
+                    // Cannot be checked: it may still hold a secret.
+                    $failed[] = basename($path);
                     return;
                 }
                 $zip = new ZipArchive();
                 if ($zip->open($path) !== true) {
-                    // Not a readable archive: nothing in it can be shown either.
+                    // Readable but not an archive: nothing in it can be shown either.
                     return;
                 }
                 $entry = (string) $zip->getNameIndex(0);
@@ -131,12 +137,17 @@ final class Pt_Commons_ApiTrackingFiles
                         && $zip->addFromString($entry !== '' ? $entry : basename($path, '.zip'), $redacted)
                         && @$zip->close();
                     if (!$written) {
-                        throw new RuntimeException('cannot rewrite ' . basename($path) . ', its secrets are still in it');
+                        // Carry on with the rest, and report it at the end.
+                        $failed[] = basename($path);
+                        return;
                     }
                 }
                 $count++;
                 $bytes += $size;
             });
+        }
+        if ($failed !== []) {
+            throw new RuntimeException(count($failed) . ' copy(ies) could not be checked or rewritten and may still hold secrets: ' . implode(', ', array_slice($failed, 0, 5)));
         }
         return [$count, $bytes];
     }
@@ -186,8 +197,9 @@ final class Pt_Commons_ApiTrackingFiles
         $cutoff = time() - $days * 86400;
         $count = 0;
         $bytes = 0;
+        $failed = 0;
         foreach (self::folders() as $folder) {
-            self::each($folder, static function (string $path) use ($cutoff, $dryRun, &$count, &$bytes): void {
+            self::each($folder, static function (string $path) use ($cutoff, $dryRun, &$count, &$bytes, &$failed): void {
                 if ((int) @filemtime($path) >= $cutoff) {
                     return;
                 }
@@ -195,8 +207,13 @@ final class Pt_Commons_ApiTrackingFiles
                 if ($dryRun || @unlink($path)) {
                     $count++;
                     $bytes += $size;
+                } else {
+                    $failed++;
                 }
             });
+        }
+        if ($failed > 0) {
+            throw new RuntimeException("$failed old copy(ies) could not be deleted. Check the owner of uploads/track-api.");
         }
         return [$count, $bytes];
     }

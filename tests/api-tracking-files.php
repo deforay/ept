@@ -115,6 +115,25 @@ try {
         $F::redactRecent(3 * 86400, false);
         $check('next run hides it', str_contains($read($stuck), 'still-here'), false);
 
+        // An unreadable copy is reported, and the others are still rewritten.
+        $locked = $write('requests', 'locked', '{"key":"locked-secret"}', 60);
+        $other = $write('responses', 'other', '{"authToken":"other-secret"}', 60);
+        chmod($locked, 0000);
+        $check('unreadable copy raises', $raised(fn () => $F::redactRecent(3 * 86400, false)), true);
+        $check('other copies still rewritten', str_contains($read($other), 'other-secret'), false);
+        chmod($locked, 0644);
+        $F::redactRecent(3 * 86400, false);
+        $check('unlocked copy hidden next run', str_contains($read($locked), 'locked-secret'), false);
+
+        // An old copy that cannot be deleted is reported.
+        $stale = $write('requests', 'stale', '{}', 100 * 86400);
+        chmod("$root/requests", 0500);
+        clearstatcache();
+        $check('failed delete raises', $raised(fn () => $F::pruneOlderThan(90, false)), true);
+        chmod("$root/requests", 0777);
+        $check('failed delete keeps the copy', file_exists($stale), true);
+        $F::pruneOlderThan(90, false);
+
         chmod($root, 0000);
         clearstatcache();
         $check('unreadable track-api raises', $raised(fn () => $F::folders()), true);
