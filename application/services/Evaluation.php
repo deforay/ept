@@ -2327,9 +2327,10 @@ class Application_Service_Evaluation
         } elseif ((isset($shipment['final_result']) && $shipment['final_result'] == 3) || $finalResult === $translator->_('Excluded')) {
             $btnClassName = 'btn-default';
             $finalResult = $translator->_('Excluded');
-        } elseif ($finalResult === $translator->_('Not Evaluated')) {
+        } elseif (empty($shipment['final_result']) || $shipment['final_result'] == 4) {
+            // Numeric, not the translated name: in French the name never matched.
             $btnClassName = 'btn-default';
-        } elseif (isset($warnings) && count($warnings) > 0) {
+        } elseif (!empty($warnings)) {
             $btnClassName = 'btn-warning';
         }
 
@@ -2559,9 +2560,10 @@ class Application_Service_Evaluation
         } elseif (isset($shipment['final_result']) && $shipment['final_result'] == 3) {
             $btnClassName = 'btn-default';
             $finalResult = $translator->_('Excluded');
-        } elseif ($finalResult === $translator->_('Not Evaluated')) {
+        } elseif (empty($shipment['final_result']) || $shipment['final_result'] == 4) {
+            // Numeric, not the translated name: in French the name never matched.
             $btnClassName = 'btn-default';
-        } elseif (isset($warnings) && count($warnings) > 0) {
+        } elseif (!empty($warnings)) {
             $btnClassName = 'btn-warning';
         }
 
@@ -2786,11 +2788,12 @@ class Application_Service_Evaluation
         } elseif (isset($shipment['final_result']) && $shipment['final_result'] == 3) {
             $btnClassName = 'btn-default';
             $displayResult = $translator->_('Excluded');
-        } elseif (empty($shipment['final_result'])) {
+        } elseif (empty($shipment['final_result']) || $shipment['final_result'] == 4) {
             $btnClassName = 'btn-default';
         }
         $warnings = Pt_Commons_JsonUtility::safeDecode($shipment['failure_reason']);
-        if ($displayResult === '' && empty($shipment['final_result']) && !empty($warnings)) {
+        // Orange for findings on a pass, as on the Distribution and Finalized pages.
+        if ($btnClassName === 'btn-success' && !empty($warnings)) {
             $btnClassName = 'btn-warning';
         }
 
