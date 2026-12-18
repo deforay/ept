@@ -169,6 +169,13 @@ $nested = json_decode('{"a":[' . str_repeat('{"b":{"c":1}},', 60000) . '{"b":{"c
 $inputMemory = memory_get_usage() - $inputMemory;
 $check('nested objects use less memory than the input', $peakOf(fn () => $R::value(['d' => $nested])) < $inputMemory, true);
 $check('nested object secret hidden', $R::value(['o' => json_decode('{"p":{"password":"ABC"}}')]), ['o' => ['p' => ['password' => $hidden]]]);
+$check('escaped key after a dot', str_contains($R::text('a.\\u0070assword=SECRET'), 'SECRET'), false);
+$started = microtime(true);
+$R::value(['x' => str_repeat('"otp":1,', 80000) . str_repeat('x', 1000)]);
+$check('consecutive numeric secrets scan quickly', microtime(true) - $started < 0.3, true);
+$check('long camel-case key uses little memory', $peakOf(fn () => $R::value(['x' => str_repeat('aB', 1000000) . '=1'])) < 32 * 1024 * 1024, true);
+$check('long key counts as secret', $R::isSecretKey(str_repeat('a', 300)), true);
+$check('text past the size limit is hidden', str_ends_with($R::text(str_repeat('x ', 600000)), $hidden), true);
 $check('dotted names still checked', $R::text('smtp.password=ABC'), 'smtp.password=' . $hidden);
 $started = microtime(true);
 $R::text(str_repeat('token=x ', 16000));
