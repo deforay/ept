@@ -31539,3 +31539,9 @@ msgstr "Đã đóng đăng ký từ hạn chót. Hãy gia hạn hạn chót đ�
 
 msgid "You were signed out because your account changed. Please sign in again."
 msgstr "Bạn đã bị đăng xuất vì tài khoản của bạn đã thay đổi. Vui lòng đăng nhập lại."
+
+msgid "Add a comment for all participants"
+msgstr "Thêm nhận xét cho tất cả người tham gia"
+
+msgid "optional, printed on every participant's report"
+msgstr "không bắt buộc, được in trên báo cáo của mỗi người tham gia"

@@ -32578,3 +32578,9 @@ msgstr "Les inscriptions sont closes à la date limite. Prolongez la date limite
 
 msgid "You were signed out because your account changed. Please sign in again."
 msgstr "Vous avez été déconnecté car votre compte a été modifié. Veuillez vous reconnecter."
+
+msgid "Add a comment for all participants"
+msgstr "Ajouter un commentaire pour tous les participants"
+
+msgid "optional, printed on every participant's report"
+msgstr "facultatif, imprimé sur le rapport de chaque participant"

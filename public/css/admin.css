@@ -8347,6 +8347,41 @@ td.center {
 	margin-left: auto;
 }
 
+/* Shipment comment on demand. An empty comment shows only a dashed "+ Add a
+   comment" button, the same treatment as the comment on the VL phone form, so
+   admins do not read the box as a step they must fill in before generating.
+   A comment with text, or a click on the button, opens the box. */
+.shipment-comment-add {
+	display: none;
+}
+.shipment-comment-field.is-collapsed > label,
+.shipment-comment-field.is-collapsed > textarea {
+	display: none;
+}
+.shipment-comment-field.is-collapsed .shipment-comment-add {
+	display: block;
+	width: 100%;
+	padding: 9px 12px;
+	border: 1px dashed #7b8794;
+	border-radius: 6px;
+	background-color: #f7f9fb;
+	font-size: 13px;
+	font-weight: 600;
+	text-align: center;
+	color: #3d4852;
+}
+.shipment-comment-field.is-collapsed .shipment-comment-add:hover,
+.shipment-comment-field.is-collapsed .shipment-comment-add:focus-visible {
+	background-color: #eef1f5;
+}
+.shipment-comment-hint {
+	font-weight: 400;
+	color: #5f6b7a;
+}
+.shipment-panel:has(.shipment-comment-field.is-collapsed) .shipment-comment-note {
+	display: none;
+}
+
 /* Collapsed filters. Opt-in: wrap a .data-list-filters in
    .data-list-filters-collapse and add a .data-list-filterbar toggle above it.
    Eight filters is a lot of standing real estate for controls reached now and

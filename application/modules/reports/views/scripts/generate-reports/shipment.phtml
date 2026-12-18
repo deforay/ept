@@ -184,7 +184,15 @@ if (!empty($this->shipment)) {
         -->
         <div class="shipment-panel">
             <div class="shipment-panel-body">
-                <div class="shipment-panel-field">
+                <?php
+                // An empty comment starts as a "+ Add a comment" button, so the box does not
+                // read as a required step. mtbept keeps the open box: its guides show it.
+                $collapseComment = trim((string) ($this->shipment[0]['shipment_comment'] ?? '')) === ''
+                    && !Application_Service_Common::isInstance('mtbept');
+                ?>
+                <div class="shipment-panel-field shipment-comment-field<?= $collapseComment ? ' is-collapsed' : ''; ?>">
+                    <button type="button" class="shipment-comment-add"
+                        onclick="var f = this.closest('.shipment-comment-field'); f.classList.remove('is-collapsed'); f.querySelector('textarea').focus();">+ <?= $this->htmlTranslate("Add a comment for all participants"); ?> <span class="shipment-comment-hint">(<?= $this->htmlTranslate("optional, printed on every participant's report"); ?>)</span></button>
                     <label for="shipmentComment"><?= $this->htmlTranslate("Comment for all Participants of this shipment"); ?></label>
                     <textarea rows="3" class="form-control"
                         placeholder="<?= $this->htmlTranslate("Optional. Appears on every participant's report for this shipment."); ?>"
@@ -196,7 +204,7 @@ if (!empty($this->shipment)) {
                 </div>
             </div>
             <div class="shipment-panel-foot">
-                <p class="shipment-panel-note">
+                <p class="shipment-panel-note shipment-comment-note">
                     <?= $this->htmlTranslate("The comment is saved with the reports when you generate them."); ?>
                 </p>
                 <div class="shipment-panel-actions">
