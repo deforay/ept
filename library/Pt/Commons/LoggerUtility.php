@@ -66,13 +66,22 @@ final class Pt_Commons_LoggerUtility
         }
 
         // Hide secret values the caller passed. Objects such as exceptions stay
-        // as they are, so the log handler can still format them.
-        foreach ($context as $key => $value) {
-            if (is_string($key) && Pt_Commons_Redact::isSecretKey($key)) {
-                $context[$key] = ($value === null || $value === '') ? $value : Pt_Commons_Redact::MASK;
-            } elseif (is_array($value)) {
-                $context[$key] = Pt_Commons_Redact::value($value);
+        // as they are, so the log handler can still format them. A URL keeps
+        // its shape with any token hidden.
+        try {
+            foreach ($context as $key => $value) {
+                if (is_string($key) && Pt_Commons_Redact::isSecretKey($key)) {
+                    $context[$key] = ($value === null || $value === '') ? $value : Pt_Commons_Redact::MASK;
+                } elseif (is_array($value)) {
+                    $context[$key] = Pt_Commons_Redact::value($value);
+                } elseif (is_string($value)) {
+                    $context[$key] = is_string($key) && preg_match('/url|uri|referr|request|page|link/i', $key)
+                        ? Pt_Commons_Redact::url($value)
+                        : Pt_Commons_Redact::text($value);
+                }
             }
+        } catch (Throwable) {
+            $context = ['context' => 'hidden: it could not be checked for secrets'];
         }
 
         // Opportunistically attach request/session context (session hash, client
@@ -179,7 +188,7 @@ final class Pt_Commons_LoggerUtility
             }
             if (!empty($_SERVER['REQUEST_METHOD']) && !empty($_SERVER['REQUEST_URI'])) {
                 // A query string can carry a reset or sign-in token.
-                $ctx['request'] = $_SERVER['REQUEST_METHOD'] . ' ' . Pt_Commons_Redact::text((string) $_SERVER['REQUEST_URI']);
+                $ctx['request'] = $_SERVER['REQUEST_METHOD'] . ' ' . Pt_Commons_Redact::url((string) $_SERVER['REQUEST_URI']);
             }
             if (($user = self::currentUser()) !== null) {
                 $ctx['user'] = $user;

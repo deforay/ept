@@ -162,6 +162,10 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
      */
     public static function changes(?array $before, ?array $after, array $labels = [], array $ignore = []): array
     {
+        // Compare the real values, then show only the redacted ones. A list
+        // whose hidden token changed still counts as a change.
+        $oldRaw = self::flatten($before ?? [], '', false);
+        $newRaw = self::flatten($after ?? [], '', false);
         $old = self::flatten($before ?? []);
         $new = self::flatten($after ?? []);
         $ignoreSet = array_flip($ignore);
@@ -171,15 +175,15 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
             if (isset($ignoreSet[$field]) || isset($ignoreSet[strtok($field, '.')])) {
                 continue;
             }
-            $from = $old[$field] ?? '';
-            $to = $new[$field] ?? '';
-            if ($from === $to) {
+            if (($oldRaw[$field] ?? '') === ($newRaw[$field] ?? '')) {
                 continue;
             }
+            $from = $old[$field] ?? '';
+            $to = $new[$field] ?? '';
             // Secret fields (Pt_Commons_Redact::isSecretKey) record only that they changed.
             if (array_filter(explode('.', $field), Pt_Commons_Redact::isSecretKey(...)) !== []) {
-                $from = $from === '' ? '' : '(hidden)';
-                $to = $to === '' ? '' : '(hidden)';
+                $from = $from === '' ? '' : Pt_Commons_Redact::MASK;
+                $to = $to === '' ? '' : Pt_Commons_Redact::MASK;
             }
             $out[] = [
                 'field' => $field,
@@ -195,21 +199,25 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
      * @param array<mixed> $values
      * @return array<string, string>
      */
-    private static function flatten(array $values, string $prefix = ''): array
+    private static function flatten(array $values, string $prefix = '', bool $redact = true): array
     {
         $out = [];
         foreach ($values as $key => $value) {
             $name = $prefix === '' ? (string) $key : $prefix . '.' . $key;
             if (is_array($value) && $value !== [] && !array_is_list($value)) {
-                $out += self::flatten($value, $name);
+                $out += self::flatten($value, $name, $redact);
                 continue;
             }
-            $out[$name] = self::display($value);
+            $out[$name] = self::display($value, $redact);
         }
         return $out;
     }
 
-    private static function display($value): string
+    /**
+     * One value as display text. With $redact, secrets inside arrays, objects
+     * and JSON text are hidden, and so are credentials in a URL.
+     */
+    private static function display($value, bool $redact = true): string
     {
         if ($value === null) {
             return '';
@@ -217,20 +225,28 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
         if (is_bool($value)) {
             return $value ? 'yes' : 'no';
         }
-        if (is_array($value) || is_object($value)) {
+        if ($redact && (is_array($value) || is_object($value))) {
             $value = Pt_Commons_Redact::value($value);
         }
         if (is_array($value)) {
             $parts = [];
             foreach ($value as $item) {
-                $parts[] = is_array($item) ? (string) json_encode($item) : self::display($item);
+                $parts[] = is_array($item) ? (string) json_encode($item) : self::display($item, $redact);
             }
             return implode(', ', $parts);
         }
         if (is_object($value)) {
             return (string) json_encode($value);
         }
-        return trim((string) $value);
+        $text = trim((string) $value);
+        if ($redact && $text !== '') {
+            if ($text[0] === '{' || $text[0] === '[') {
+                $text = (string) Pt_Commons_Redact::value($text);
+            } elseif ($text[0] === '/' || preg_match('#^[a-z][a-z0-9+.-]*://#i', $text)) {
+                $text = Pt_Commons_Redact::url($text);
+            }
+        }
+        return $text;
     }
 
     private static function clip(string $value): string
@@ -296,7 +312,9 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
         if (!empty($extra['facts']) && is_array($extra['facts'])) {
             $facts = [];
             foreach ($extra['facts'] as $label => $value) {
-                $facts[] = ['label' => (string) $label, 'value' => self::clip(self::display($value))];
+                // A count such as "Passwords reset" stays readable.
+                $secret = !is_int($value) && Pt_Commons_Redact::isSecretKey((string) $label);
+                $facts[] = ['label' => (string) $label, 'value' => $secret ? Pt_Commons_Redact::MASK : self::clip(self::display($value))];
             }
             $details['facts'] = $facts;
         }
@@ -312,7 +330,7 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
             $details['reason'] = $reason;
         }
         if (!empty($extra['snapshot']) && is_array($extra['snapshot'])) {
-            $details['snapshot'] = array_map(static fn ($v) => self::clip(self::display($v)), $extra['snapshot']);
+            $details['snapshot'] = array_map(static fn ($v) => self::clip(self::display($v)), Pt_Commons_Redact::value($extra['snapshot']));
         }
         if ($details === []) {
             return null;
@@ -415,7 +433,7 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
                 $request->getActionName(),
             ], static fn ($part) => $part !== null && $part !== '' && $part !== 'default'));
         } else {
-            $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+            $path = Pt_Commons_Redact::url((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH));
         }
         $route = trim($method . ' ' . $path);
         return $route !== '' ? substr($route, 0, 255) : null;

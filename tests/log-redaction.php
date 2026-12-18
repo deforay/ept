@@ -58,6 +58,33 @@ $check('cut-off value', $R::text('{"password":"abc'), '{"password":"' . $hidden 
 $check('query string', $R::text('/reset?token=abc123&lang=fr'), '/reset?token=' . $hidden . '&lang=fr');
 $check('unquoted JSON value', $R::text('{"otp": 123456}'), '{"otp": ' . $hidden . '}');
 
+// URLs: query values, Zend path pairs, signed links and DSN credentials.
+$check('query token', $R::url('/api/init/get?authToken=abc&x=2'), '/api/init/get?authToken=' . $hidden . '&x=2');
+$check('path token', $R::url('/auth/verify/token/ABC'), '/auth/verify/token/' . $hidden);
+$check('path token after a secret action', str_contains($R::url('/auth/new-password/token/ABC'), 'ABC'), false);
+$check('signed download', $R::url('/dl/XYZ'), '/dl/' . $hidden);
+$check('API report link', $R::url('/api/participant/download-report/LINK/MTI='), '/api/participant/download-report/' . $hidden . '/MTI=');
+$check('full URL', $R::url('https://ept.example.org/auth/verify/token/ABC'), 'https://ept.example.org/auth/verify/token/' . $hidden);
+$check('DSN credentials', $R::url('smtps://user:pw@host:465'), 'smtps://' . $hidden . '@host:465');
+$check('ordinary path kept', $R::url('/admin/participants/edit/id/5'), '/admin/participants/edit/id/5');
+
+// Review findings.
+$check('nested JSON preview', $R::text('{"data":{"password":"abc"},'), '{"data":{"password":"' . $hidden . '"},');
+$check('JSON text after spaces', $R::value(['data' => '  {"password":"abc"}']), ['data' => '{"password":"' . $hidden . '"}']);
+$secret = 'kept';
+$withReference = ['key' => &$secret];
+$R::value($withReference);
+$check('caller variable unchanged', $secret, 'kept');
+$throwing = new class () implements JsonSerializable {
+    public function jsonSerialize(): mixed
+    {
+        throw new RuntimeException('no');
+    }
+};
+$check('object that cannot be encoded', $R::value(['x' => $throwing]), ['x' => $hidden]);
+$check('password length setting readable', $R::isSecretKey('participant_login_password_length'), false);
+$check('isPtTestNotPerformed readable', $R::isSecretKey('isPtTestNotPerformed'), false);
+
 // Audit log changes: secret fields record only that they changed.
 $changes = Application_Model_DbTable_AuditLog::changes(
     ['password' => 'old', 'smtp' => ['password' => 'a'], 'auth_token' => 'x', 'force_password_reset' => '0', 'name' => 'A'],
@@ -72,11 +99,30 @@ $check('name readable', $byField['name']['to'], 'B');
 $changes = Application_Model_DbTable_AuditLog::changes(['list' => []], ['list' => [['authToken' => 'abc']]]);
 $check('secret inside a list value hidden', str_contains($changes[0]['to'], 'abc'), false);
 
+$changes = Application_Model_DbTable_AuditLog::changes(['list' => [['token' => 'old']]], ['list' => [['token' => 'new']]]);
+$check('hidden change inside a list still recorded', count($changes), 1);
+
+// Audit details: facts, snapshot and list rows.
+$audit = new Application_Model_DbTable_AuditLog();
+$build = new ReflectionMethod($audit, 'buildDetails');
+$details = json_decode((string) $build->invoke($audit, [
+    'facts' => ['Password' => 'p4ss', 'Passwords reset' => 3, 'Page' => '/auth/verify/token/ABC'],
+    'snapshot' => ['customTest' => ['token' => 'snap-secret'], 'pass' => '80'],
+    'list' => ['title' => 'Rows', 'rows' => ['{"authToken":"row-secret"}']],
+], [], ''), true);
+$facts = array_column($details['facts'], 'value', 'label');
+$check('secret fact hidden', $facts['Password'], $hidden);
+$check('count fact readable', $facts['Passwords reset'], '3');
+$check('page fact URL redacted', $facts['Page'], '/auth/verify/token/' . $hidden);
+$check('snapshot secret hidden', str_contains(json_encode($details['snapshot']), 'snap-secret'), false);
+$check('snapshot value kept', $details['snapshot']['pass'], '80');
+$check('list row JSON redacted', str_contains($details['list']['rows'][0], 'row-secret'), false);
+
 // API request copies: the sign-in password and the new token never reach disk.
 $pdo->exec('CREATE TABLE track_api_requests (api_track_id INTEGER PRIMARY KEY AUTOINCREMENT, transaction_id TEXT, requested_by TEXT,
     requested_on TEXT, number_of_records INTEGER, request_type TEXT, test_type TEXT, api_url TEXT, data_format TEXT)');
 $transactionId = 'redaction-test-' . bin2hex(random_bytes(6));
-(new Application_Service_ApiServices())->addApiTracking($transactionId, 1, 1, 'login', 'common', '/api/login',
+(new Application_Service_ApiServices())->addApiTracking($transactionId, 1, 1, 'login', 'common', '/api/login?authToken=url-secret',
     ['userId' => 'lab@example.org', 'key' => 'hunter2', 'appVersion' => '2.1'],
     ['status' => 'success', 'data' => ['authToken' => 'tok-123', 'name' => 'Lab']], 'json');
 $folder = realpath(UPLOAD_PATH) . '/track-api';
@@ -97,6 +143,7 @@ $check('request copy written', str_contains($request, 'lab@example.org'), true);
 $check('request copy has no password', str_contains($request, 'hunter2'), false);
 $check('response copy written', str_contains($response, 'Lab'), true);
 $check('response copy has no token', str_contains($response, 'tok-123'), false);
+$check('stored API URL has no token', $db->fetchOne('SELECT api_url FROM track_api_requests WHERE transaction_id = ?', [$transactionId]), '/api/login?authToken=' . $hidden);
 
 // App log context.
 $logged = [];
@@ -119,11 +166,14 @@ $property->setValue(null, ['app' => $logger] + (is_array($loggers) ? $loggers : 
 $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['REQUEST_URI'] = '/auth/reset-password?token=abc123';
 $exception = new RuntimeException('boom');
-Pt_Commons_LoggerUtility::log('info', 'test', ['password' => 'p', 'params' => ['authToken' => 't', 'id' => 4], 'exception' => $exception]);
+Pt_Commons_LoggerUtility::log('info', 'test', ['password' => 'p', 'params' => ['authToken' => 't', 'id' => 4], 'exception' => $exception,
+    'url' => '/auth/new-password/token/ABC', 'referrer' => 'https://x.org/dl/XYZ']);
 $context = $logged[0] ?? [];
 $check('context password hidden', $context['password'] ?? null, $hidden);
 $check('nested context token hidden', $context['params'] ?? null, ['authToken' => $hidden, 'id' => 4]);
 $check('exception object kept', ($context['exception'] ?? null) === $exception, true);
+$check('context url token hidden', str_contains((string) ($context['url'] ?? 'ABC'), 'ABC'), false);
+$check('context referrer link hidden', $context['referrer'] ?? null, 'https://x.org/dl/' . $hidden);
 $check('request token hidden', $context['request'] ?? null, 'GET /auth/reset-password?token=' . $hidden);
 
 if ($failures > 0) {
