@@ -309,6 +309,7 @@
             "$mergeDescriptions[$key]": 1,
             "$mergeLabels[$key] ?? $key": 2,
             "$templateNames[$purpose] ?? $this->escape(ucwords(str_replace(\"_\", \" \", $purpose)))": 1,
+            "$this->escape($this->tab ?? 'compose')": 1,
             "Application_Service_Participants::LAB_FILTER_ALL": 1,
             "Application_Service_Participants::MANAGER_DELIVERY_COMBINED": 1,
             "json_encode(array_keys(Application_Service_Participants::MAIL_MERGE_FIELDS))": 1,
@@ -363,7 +364,8 @@
             "$sampleId": 3,
             "$sysVal": 3,
             "$this->translate->_($col['label'])": 1,
-            "count($cols) + 1": 1
+            "count($cols) + 1": 1,
+            "htmlspecialchars($this->updatedResult, ENT_QUOTES)": 1
         },
         "application/modules/admin/views/scripts/evaluate/delete-dts-response.ajax.phtml": {
             "$this->result": 1
@@ -687,6 +689,9 @@
             "implode(\"','\", array_keys($dataScheme))": 1,
             "implode(\",\", array_values($dataScheme))": 1
         },
+        "application/modules/admin/views/scripts/log-viewer/index.phtml": {
+            "htmlspecialchars($this->channel, ENT_QUOTES)": 1
+        },
         "application/modules/admin/views/scripts/login/index.phtml": {
             "$alertClass": 1,
             "$eptLogo": 1,
@@ -697,6 +702,7 @@
         },
         "application/modules/admin/views/scripts/mail-template/get-mail-template.ajax.phtml": {
             "$label": 1,
+            "$this->escape($this->mailPurpose)": 1,
             "$this->mailPurpose": 15,
             "$this->mailTemplateDetails[\"from_name\"]": 1,
             "$this->mailTemplateDetails[\"mail_bcc\"]": 1,
@@ -1100,7 +1106,8 @@
             "$eiaChoices": 1,
             "$selected": 1,
             "$testResultsOptions": 2,
-            "$wbChoices": 1
+            "$wbChoices": 1,
+            "htmlspecialchars($sampleId)": 10
         },
         "application/modules/admin/views/scripts/shipment/partials/schemes/covid19.phtml": {
             "$dtFormat": 4,
@@ -1108,7 +1115,8 @@
             "$possibleResultsHtml": 1,
             "$possibleResultsJs": 1,
             "$testKitHtml": 2,
-            "$testResultsHtml": 2
+            "$testResultsHtml": 2,
+            "htmlspecialchars($sampleId)": 1
         },
         "application/modules/admin/views/scripts/shipment/partials/schemes/dts.phtml": {
             "$dtFormat": 7,
@@ -1123,6 +1131,7 @@
             "$syphilisResultsOptions": 1,
             "$testResultsOptionsJs": 6,
             "$wbChoicesJs": 2,
+            "htmlspecialchars($sampleId)": 1,
             "json_encode($configSettings)": 1,
             "json_encode($savedSettings)": 1
         },
@@ -1145,7 +1154,9 @@
             "$possibleResultsJs": 1,
             "$testResultsHtml": 1,
             "$testResultsJs": 2,
-            "$testSelectedResults": 1
+            "$testSelectedResults": 1,
+            "htmlspecialchars($recencyAssay['sample_id'])": 2,
+            "htmlspecialchars($sampleId)": 3
         },
         "application/modules/admin/views/scripts/shipment/partials/schemes/tb.phtml": {
             "$dtFormat": 2,
@@ -1155,6 +1166,7 @@
             "$rifFilled": 1,
             "$rowNo": 27,
             "$ultraFilled": 1,
+            "htmlspecialchars($currentTbTestType)": 1,
             "sprintf($this->translate->_(\"Feedback form ready — %d questions.\"), $feedbackQuestionCount)": 1,
             "sprintf($this->translate->_(\"Feedback is off — participants won't see this %d-question form.\"), $feedbackQuestionCount)": 1
         },
