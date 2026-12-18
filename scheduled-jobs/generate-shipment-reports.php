@@ -1413,6 +1413,22 @@ class ReportGenerator
     }
 
     /**
+     * Layouts that only replace some template files and otherwise behave like another
+     * layout. The PDF classes and the templates branch on the layout name (title,
+     * footer position, header spacing), so these layouts pass the name they copy.
+     */
+    private const LAYOUT_BEHAVES_AS = [
+        'iressef' => 'default',
+    ];
+
+    /** The layout name handed to templates and the PDF classes. */
+    private function templateLayout(): ?string
+    {
+        $layout = $this->config->layout;
+        return self::LAYOUT_BEHAVES_AS[(string) $layout] ?? $layout;
+    }
+
+    /**
      * Build context array for participant layout templates.
      */
     private function buildParticipantLayoutContext(
@@ -1435,7 +1451,7 @@ class ReportGenerator
             'totParticipantsRes' => $totParticipantsRes,
             'reportsPath' => $this->outputRoot(),
             'resultStatus' => $resultStatus,
-            'layout' => $this->config->layout,
+            'layout' => $this->templateLayout(),
             'header' => $this->config->header,
             'instituteAddressPosition' => $this->config->instituteAddressPosition,
             'reportComment' => $this->config->reportComment,
@@ -1466,7 +1482,7 @@ class ReportGenerator
             'evalRow' => $evalRow,
             'reportsPath' => $this->outputRoot(),
             'resultStatus' => $resultStatus,
-            'layout' => $this->config->layout,
+            'layout' => $this->templateLayout(),
             'header' => $this->config->header,
             'instituteAddressPosition' => $this->config->instituteAddressPosition,
             'reportComment' => $this->config->reportComment,
