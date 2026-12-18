@@ -4,8 +4,8 @@
 # sudo wget -O /usr/local/bin/ept-update https://raw.githubusercontent.com/deforay/ept/master/bin/upgrade.sh && sudo chmod +x /usr/local/bin/ept-update
 # sudo ept-update
 #
-# After each upgrade that updates an instance, ept-update replaces itself with that
-# instance's bin/upgrade.sh, so the wget above is needed only once.
+# After each upgrade that updates an instance, ept-update replaces itself with the
+# upgrade.sh it just deployed, so the wget above is needed only once.
 #
 # Options:
 #   -p PATH   Specify the EPT installation path (e.g., -p /var/www/ept)
@@ -1395,6 +1395,15 @@ fi
 # rsync, so VERSION.txt is how a deployed instance knows which commit it is on.
 capture_commit_sha "$ept_src_dir"
 
+# Keep a root-only copy of the upgrade.sh being deployed, taken before the tree
+# is handed to www-data below. ept-update is replaced with this copy at the end,
+# never with the instance's own bin/upgrade.sh, which the web user can write.
+ept_update_snapshot="$(mktemp 2>/dev/null)" || ept_update_snapshot=""
+if [ -n "$ept_update_snapshot" ] && ! cp "$ept_src_dir/bin/upgrade.sh" "$ept_update_snapshot" 2>/dev/null; then
+    rm -f "$ept_update_snapshot"
+    ept_update_snapshot=""
+fi
+
 # Own the source tree as www-data so the deploy rsync (-a preserves owner) lands
 # instance files writable by the web user. The mirror is cloned as root, and a
 # root-owned composer.json is unwritable by www-data (the composer config error).
@@ -1471,17 +1480,20 @@ if [ "$(running_php_branch)" = "8.4" ]; then
     print info "  Move this server to PHP 8.5 with: sudo ept-update --php 8.5"
 fi
 
-# Replace the installed ept-update with the upgrade.sh of the code just deployed,
-# so the command that deploys always matches the app it deploys. setup.sh
+# Replace the installed ept-update with the upgrade.sh of the code just deployed
+# (the root-only snapshot taken before the tree went to www-data), so the command
+# that deploys always matches the app it deploys. setup.sh
 # installs it once and nothing else updates it: a copy from before PHP-FPM
 # support kept deploying without reloading PHP-FPM, so the sites served the old
 # code. Only a working copy that differs is installed. It is written beside the
 # target and moved into place, so this run, which bash reads from the old file
 # as it goes, finishes on the old copy. The new one runs next time.
-# Usage: refresh_installed_ept_update <deployed upgrade.sh> [installed command]
+# Usage: refresh_installed_ept_update <root-owned upgrade.sh> [installed command]
 refresh_installed_ept_update() {
     local src="$1" dest="${2:-/usr/local/bin/ept-update}" tmp
     [ -f "$src" ] && [ -f "$dest" ] || return 0
+    # A symlink is an admin's own setup: replacing it with a file would undo it.
+    [ -L "$dest" ] && return 0
     cmp -s "$src" "$dest" && return 0
     if ! bash -n "$src" 2>/dev/null; then
         print warning "The deployed ${src} does not parse, so ${dest} was left as it was."
@@ -1503,9 +1515,10 @@ refresh_installed_ept_update() {
     return 0
 }
 
-if [ ${#updated_instances[@]} -gt 0 ]; then
-    refresh_installed_ept_update "${updated_instances[0]}/bin/upgrade.sh"
+if [ ${#updated_instances[@]} -gt 0 ] && [ -n "$ept_update_snapshot" ]; then
+    refresh_installed_ept_update "$ept_update_snapshot"
 fi
+[ -n "$ept_update_snapshot" ] && rm -f "$ept_update_snapshot"
 
 log_action "Upgrade complete. Updated: ${#updated_instances[@]}, Failed: ${#failed_instances[@]}"
 if [ "$fpm_reload_failed" = true ]; then
