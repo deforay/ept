@@ -4,6 +4,9 @@
 # sudo wget -O /usr/local/bin/ept-update https://raw.githubusercontent.com/deforay/ept/master/bin/upgrade.sh && sudo chmod +x /usr/local/bin/ept-update
 # sudo ept-update
 #
+# After each upgrade that updates an instance, ept-update replaces itself with that
+# instance's bin/upgrade.sh, so the wget above is needed only once.
+#
 # Options:
 #   -p PATH   Specify the EPT installation path (e.g., -p /var/www/ept)
 #   -A        Auto-detect and update ALL EPT installations in /var/www
@@ -1466,6 +1469,42 @@ if [ "$(running_php_branch)" = "8.4" ]; then
         print info "This server runs PHP 8.4. PHP 8.4 gets no more fixes since 31 December 2028."
     fi
     print info "  Move this server to PHP 8.5 with: sudo ept-update --php 8.5"
+fi
+
+# Replace the installed ept-update with the upgrade.sh of the code just deployed,
+# so the command that deploys always matches the app it deploys. setup.sh
+# installs it once and nothing else updates it: a copy from before PHP-FPM
+# support kept deploying without reloading PHP-FPM, so the sites served the old
+# code. Only a working copy that differs is installed. It is written beside the
+# target and moved into place, so this run, which bash reads from the old file
+# as it goes, finishes on the old copy. The new one runs next time.
+# Usage: refresh_installed_ept_update <deployed upgrade.sh> [installed command]
+refresh_installed_ept_update() {
+    local src="$1" dest="${2:-/usr/local/bin/ept-update}" tmp
+    [ -f "$src" ] && [ -f "$dest" ] || return 0
+    cmp -s "$src" "$dest" && return 0
+    if ! bash -n "$src" 2>/dev/null; then
+        print warning "The deployed ${src} does not parse, so ${dest} was left as it was."
+        log_action "Skipped refreshing ${dest}: ${src} does not parse"
+        return 0
+    fi
+    tmp="$(mktemp "${dest}.new.XXXXXX" 2>/dev/null)" || {
+        print warning "Could not write beside ${dest}, so it was left as it was."
+        return 0
+    }
+    if cp "$src" "$tmp" && chmod 755 "$tmp" && mv -f "$tmp" "$dest"; then
+        print info "Updated ${dest} to the deployed version. It is used from the next run."
+        log_action "Refreshed ${dest} from ${src}"
+    else
+        rm -f "$tmp"
+        print warning "Could not update ${dest}, so it was left as it was."
+        log_action "Refreshing ${dest} from ${src} failed"
+    fi
+    return 0
+}
+
+if [ ${#updated_instances[@]} -gt 0 ]; then
+    refresh_installed_ept_update "${updated_instances[0]}/bin/upgrade.sh"
 fi
 
 log_action "Upgrade complete. Updated: ${#updated_instances[@]}, Failed: ${#failed_instances[@]}"
