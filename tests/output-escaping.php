@@ -7,38 +7,57 @@
  * The test reads the source, with no browser and no database. It finds two
  * kinds of unescaped output:
  *
- * - PHP output in .phtml views (`<?= ... ?>`, `echo`, `print`) that does not
- *   go through an escape helper ($this->escape(), htmlspecialchars(), the
- *   translate helpers, json_encode(), a number cast).
- * - HTML sinks in page scripts (.phtml and first-party public/js):
+ * - PHP output in .phtml views and .js.php scripts (`<?= ... ?>`, `echo`,
+ *   `print`) that does not go through an escape helper.
+ * - HTML sinks in page scripts (.phtml, .js.php and first-party public/js):
  *   jQuery .html(...), innerHTML, outerHTML, insertAdjacentHTML and
- *   document.write with anything other than fixed text.
+ *   document.write with anything other than fixed text or an escaped value.
  *
- * The decade-old views hold many such outputs. They are frozen in
+ * A value counts as escaped only when a helper call covers the whole value:
+ * - PHP: $this->escape(), htmlspecialchars(), htmlentities(),
+ *   $this->htmlTranslate(), Pt_Commons_MiscUtility::escapeHtml(), a number
+ *   function or cast, json_encode() with JSON_HEX_TAG, JSON_HEX_AMP,
+ *   JSON_HEX_APOS and JSON_HEX_QUOT, or a translate helper given a fixed key.
+ * - JS: a helper that the same file defines and that escapes & < > " and '.
+ *
+ * The PDF report templates in scheduled-jobs/report-layouts are not scanned:
+ * they feed TCPDF, not a browser.
+ *
+ * The decade-old views hold many unescaped outputs. They are listed in
  * tests/baselines/output-escaping.json, counted per file and expression.
  * A new one fails the test: escape it, or check that it is safe and run
  *   php tests/output-escaping.php --update
- * to list it. An escaped or removed one also fails until the baseline is
- * updated, so the list only shrinks.
+ * An escaped or removed one also fails until the baseline is updated, so
+ * a fix cannot leave a stale entry for a later regression to hide behind.
  */
 
 declare(strict_types=1);
 
 final class OutputEscapingScan
 {
-    /** PHP output that is escaped, or cannot hold markup. */
-    private const SAFE_PHP = '/^(?:'
-        . '\$this->(?:escape|htmlTranslate|jsTranslate|safeTranslate|translate->_|translate->translate|url|baseUrl|assetUrl|partial|partialLoop|render|headTitle|headMeta|headLink|headScript|headStyle|inlineScript|doctype|placeholder|formatDate|dateFormat|humanDate|layout\(\)->content)\b'
-        . '|(?:htmlspecialchars|htmlentities|json_encode|base64_encode|intval|floatval|count|number_format|round|floor|ceil|abs|max|min|urlencode|rawurlencode|http_build_query|date|strlen|mb_strlen|array_sum|sizeof)\s*\('
-        . '|\\\\?Pt_Commons_(?:MiscUtility::escapeHtml|TranslateUtility::(?:htmlTranslate|jsTranslate|safeTranslate))\s*\('
-        . '|\((?:int|float|bool)\)'
-        . '|[0-9]'
-        . '|[A-Z][A-Z0-9_]*$'
-        . '|(?:true|false|null)$'
-        . ')/i';
+    /** Calls that escape whatever they are given (the call must be the whole value). */
+    private const ESCAPING_CALLS = [
+        '$this->escape', '$this->htmlTranslate', 'htmlspecialchars', 'htmlentities',
+        'Pt_Commons_MiscUtility::escapeHtml', '\Pt_Commons_MiscUtility::escapeHtml',
+        'Pt_Commons_TranslateUtility::htmlTranslate', '\Pt_Commons_TranslateUtility::htmlTranslate',
+        // Numbers, and encodings whose alphabet holds no markup character.
+        'intval', 'floatval', 'count', 'sizeof', 'number_format', 'round', 'floor', 'ceil', 'abs',
+        'strlen', 'mb_strlen', 'array_sum', 'base64_encode', 'md5', 'sha1', 'crc32', 'urlencode', 'rawurlencode',
+    ];
 
-    /** Page-script sink arguments that are escaped or hold no data. */
-    private const SAFE_JS = '/^(?:this\.)?(?:escapeHtml|escapeText|esc|escapeReportText|vsaEscape|vadEscape|tkEscape|tbcEscape|prrEscape|caEscape|encodeURIComponent|DOMPurify\.sanitize)\s*\(/';
+    /** Calls that are safe only when every argument is fixed text. */
+    private const FIXED_ARG_CALLS = [
+        '$this->translate->_', '$this->translate->translate', '$this->jsTranslate', '$this->safeTranslate',
+        'Pt_Commons_TranslateUtility::jsTranslate', '\Pt_Commons_TranslateUtility::jsTranslate',
+        '$this->baseUrl', '$this->assetUrl', 'date',
+    ];
+
+    /** View helpers that render a template or a page part, not a value. */
+    private const RENDER_CALLS = [
+        '$this->partial', '$this->partialLoop', '$this->render', '$this->headTitle', '$this->headMeta',
+        '$this->headLink', '$this->headScript', '$this->headStyle', '$this->inlineScript', '$this->doctype',
+        '$this->layout()->content', '$this->url',
+    ];
 
     /** Third-party files in public/js: not page code. */
     private const THIRD_PARTY_JS = [
@@ -51,7 +70,11 @@ final class OutputEscapingScan
         'jquery-1.4.2.js', 'jquery-1.6.4.js', 'jquery.blockUI.js', 'jquery.multi-select.js', 'jquery.quicksearch.js',
         'jquery.validate.js', 'jquery_10.2.js', 'jquery_10.3.js', 'loopedcarousel.js', 'loopedslider.js',
         'morris_0.4.3.js', 'respond_1.3.js', 'superfish.js', 'supersubs.js', 'toastify-js.js',
+        'bootstrap-wysihtml5/bootstrap3-wysihtml5.js',
     ];
+
+    /** Longest sink argument read. A longer one is reported whole as unsafe. */
+    private const MAX_ARG = 20000;
 
     public function __construct(private string $root)
     {
@@ -64,7 +87,7 @@ final class OutputEscapingScan
     {
         $found = ['php' => [], 'js' => []];
         foreach ($this->files() as $rel => $source) {
-            if (str_ends_with($rel, '.phtml')) {
+            if (str_ends_with($rel, '.phtml') || str_ends_with($rel, '.php')) {
                 foreach (self::phpOutputs($source) as $expr) {
                     $found['php'][$rel][$expr] = ($found['php'][$rel][$expr] ?? 0) + 1;
                 }
@@ -87,20 +110,25 @@ final class OutputEscapingScan
     /** @return iterable<string, string> repo-relative path => source */
     private function files(): iterable
     {
-        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->root . '/application', FilesystemIterator::SKIP_DOTS));
         $paths = [];
-        foreach ($it as $file) {
-            if ($file->isFile() && str_ends_with($file->getFilename(), '.phtml')) {
-                $paths[] = $file->getPathname();
-            }
-        }
-        foreach (new DirectoryIterator($this->root . '/public/js') as $file) {
-            $name = $file->getFilename();
-            if (!$file->isFile() || in_array($name, self::THIRD_PARTY_JS, true) || str_contains($name, '.min.')) {
-                continue;
-            }
-            if (str_ends_with($name, '.js') || str_ends_with($name, '.js.php')) {
-                $paths[] = $file->getPathname();
+        foreach (['application' => ['.phtml'], 'public/js' => ['.js', '.mjs', '.js.php']] as $dir => $suffixes) {
+            $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->root . '/' . $dir, FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $file) {
+                $path = $file->getPathname();
+                $rel = substr($path, strlen($this->root) + 1);
+                $inJs = substr($rel, strlen('public/js/'));
+                if (!$file->isFile() || str_contains($file->getFilename(), '.min.')) {
+                    continue;
+                }
+                if ($dir === 'public/js' && in_array($inJs, self::THIRD_PARTY_JS, true)) {
+                    continue;
+                }
+                foreach ($suffixes as $suffix) {
+                    if (str_ends_with($rel, $suffix)) {
+                        $paths[] = $path;
+                        break;
+                    }
+                }
             }
         }
         sort($paths);
@@ -109,9 +137,12 @@ final class OutputEscapingScan
         }
     }
 
+    // ---------------------------------------------------------------- PHP
+
     /**
-     * The parts of each PHP output that are not escaped. `echo '<td>' . $x`
-     * gives `$x`: each operand of a top-level `.` or `,` is checked alone.
+     * The unescaped parts of each PHP output. Each top-level argument of an
+     * echo is checked alone, and inside it each operand of a `.` join and
+     * each result of a ternary.
      *
      * @return list<string>
      */
@@ -126,73 +157,130 @@ final class OutputEscapingScan
                 continue;
             }
             $depth = 0;
-            $parts = [];
-            $part = '';
-            $ternary = false;
+            $args = [''];
             for ($i++; $i < $n; $i++) {
                 $tok = $tokens[$i];
-                $text = is_array($tok) ? $tok[1] : $tok;
-                if (is_array($tok) && $tok[0] === T_CLOSE_TAG) {
-                    break;
+                if (is_array($tok)) {
+                    if ($tok[0] === T_CLOSE_TAG || in_array($tok[0], [T_ECHO, T_PRINT, T_OPEN_TAG_WITH_ECHO], true)) {
+                        // A nested output starts its own scan.
+                        if ($tok[0] !== T_CLOSE_TAG) {
+                            $i--;
+                        }
+                        break;
+                    }
+                    if (in_array($tok[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                        continue;
+                    }
+                    if (in_array($tok[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
+                        $depth++;
+                    }
+                    $args[count($args) - 1] .= $tok[1];
+                    continue;
                 }
-                if ($depth === 0 && $text === ';') {
-                    break;
-                }
-                if (in_array($text, ['(', '[', '{'], true) || (is_array($tok) && in_array($tok[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true))) {
+                if ($tok === '(' || $tok === '[' || $tok === '{') {
                     $depth++;
-                } elseif (in_array($text, [')', ']', '}'], true)) {
+                } elseif ($tok === ')' || $tok === ']' || $tok === '}') {
                     $depth--;
-                } elseif ($depth === 0 && $text === '?') {
-                    $ternary = true;
-                } elseif ($depth === 0 && !$ternary && ($text === '.' || $text === ',')) {
-                    $parts[] = $part;
-                    $part = '';
+                    if ($depth < 0) {
+                        // `if (print $x)`: the output ended inside an expression.
+                        break;
+                    }
+                } elseif ($depth === 0 && $tok === ';') {
+                    break;
+                } elseif ($depth === 0 && $tok === ',') {
+                    $args[] = '';
                     continue;
                 }
-                if (is_array($tok) && in_array($tok[0], [T_COMMENT, T_DOC_COMMENT], true)) {
-                    continue;
-                }
-                $part .= $text;
+                $args[count($args) - 1] .= $tok;
             }
-            $parts[] = $part;
-            foreach ($parts as $p) {
-                $p = trim((string) preg_replace('/\s+/', ' ', $p));
-                if ($p !== '' && !self::isSafePhp($p)) {
-                    $out[] = $p;
+            foreach ($args as $arg) {
+                foreach (self::unsafePhpParts(trim($arg)) as $p) {
+                    $out[] = self::norm($p);
                 }
             }
         }
         return $out;
     }
 
-    private static function isSafePhp(string $expr): bool
+    /** @return list<string> */
+    private static function unsafePhpParts(string $expr): array
     {
-        // Strip wrapping parentheses that hold the whole expression.
-        while (str_starts_with($expr, '(') && str_ends_with($expr, ')') && self::closesAtEnd($expr)) {
-            $expr = trim(substr($expr, 1, -1));
+        if ($expr === '') {
+            return [];
         }
-        if (preg_match(self::SAFE_PHP, $expr)) {
+        $expr = self::stripParens($expr);
+        $split = self::splitPhp($expr);
+        if ($split['kind'] === 'ternary') {
+            // The condition is not written. Each result is checked.
+            $unsafe = [];
+            foreach ($split['parts'] as $branch) {
+                if (self::unsafePhpParts($branch) !== []) {
+                    return [$expr];
+                }
+            }
+            return $unsafe;
+        }
+        if ($split['kind'] === 'join') {
+            $unsafe = [];
+            foreach ($split['parts'] as $part) {
+                foreach (self::unsafePhpParts($part) as $p) {
+                    $unsafe[] = $p;
+                }
+            }
+            return $unsafe;
+        }
+        return self::isSafePhpAtom($expr) ? [] : [$expr];
+    }
+
+    private static function isSafePhpAtom(string $expr): bool
+    {
+        $tokens = self::phpTokens($expr);
+        if ($tokens === []) {
             return true;
         }
-        // A join is safe when every part is.
-        $joined = self::splitTopLevel('<?php ' . $expr . ';', ['.']);
-        if (count($joined) > 1) {
-            foreach ($joined as $part) {
-                if (!self::isSafePhp($part)) {
+        // One token: fixed text, a number, a constant or true/false/null.
+        if (count($tokens) === 1) {
+            $tok = $tokens[0];
+            if (!is_array($tok)) {
+                return false;
+            }
+            if (in_array($tok[0], [T_LNUMBER, T_DNUMBER, T_CONSTANT_ENCAPSED_STRING], true)) {
+                return true;
+            }
+            return $tok[0] === T_STRING && (preg_match('/^[A-Z][A-Z0-9_]*$/', $tok[1]) || in_array(strtolower($tok[1]), ['true', 'false', 'null'], true));
+        }
+        // A fixed heredoc or nowdoc.
+        if (is_array($tokens[0]) && $tokens[0][0] === T_START_HEREDOC) {
+            foreach ($tokens as $tok) {
+                if (is_array($tok) && in_array($tok[0], [T_VARIABLE, T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
                     return false;
                 }
             }
             return true;
         }
-        // Fixed text: a single-quoted string, or a double-quoted one with no $.
-        if (preg_match("/^'(?:[^'\\\\]|\\\\.)*'$/s", $expr) || preg_match('/^"[^"$\\\\]*"$/', $expr)) {
+        // A number cast covers everything after it: `.` and ternaries were split off above.
+        if (is_array($tokens[0]) && in_array($tokens[0][0], [T_INT_CAST, T_DOUBLE_CAST, T_BOOL_CAST], true)) {
             return true;
         }
-        // A ternary or ?? whose results are all safe.
-        $branches = self::ternaryBranches($expr);
-        if ($branches !== null) {
-            foreach ($branches as $b) {
-                if (!self::isSafePhp($b)) {
+        $call = self::wholeCall($expr);
+        if ($call === null) {
+            return false;
+        }
+        [$name, $args] = $call;
+        if (in_array($name, self::ESCAPING_CALLS, true) || in_array($name, self::RENDER_CALLS, true)) {
+            return true;
+        }
+        if ($name === 'json_encode') {
+            foreach (['JSON_HEX_TAG', 'JSON_HEX_AMP', 'JSON_HEX_APOS', 'JSON_HEX_QUOT'] as $flag) {
+                if (!str_contains($args, $flag)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (in_array($name, self::FIXED_ARG_CALLS, true)) {
+            foreach (self::splitPhpArgs($args) as $arg) {
+                if (!self::isFixedPhpText($arg)) {
                     return false;
                 }
             }
@@ -201,165 +289,386 @@ final class OutputEscapingScan
         return false;
     }
 
-    /**
-     * Split PHP source on top-level operator tokens (outside brackets and any ternary).
-     *
-     * @param list<string> $ops
-     * @return list<string>
-     */
-    private static function splitTopLevel(string $php, array $ops): array
+    private static function isFixedPhpText(string $arg): bool
     {
-        $tokens = token_get_all($php);
-        array_shift($tokens);
-        array_pop($tokens);
+        $tokens = self::phpTokens($arg);
+        return count($tokens) === 1 && is_array($tokens[0]) && in_array($tokens[0][0], [T_CONSTANT_ENCAPSED_STRING, T_LNUMBER], true);
+    }
+
+    /**
+     * `name(args)` where the call's closing parenthesis ends the expression.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    private static function wholeCall(string $expr): ?array
+    {
+        if (!preg_match('/^(\\\\?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)?|\$this(?:->[A-Za-z_][A-Za-z0-9_]*(?:\(\))?)+)\s*\(/', $expr, $m)) {
+            return null;
+        }
+        $name = $m[1];
+        // `$this->layout()->content` style chains end without a call.
+        $open = strlen($m[0]) - 1;
+        $tokens = self::phpTokens(substr($expr, $open));
         $depth = 0;
-        $parts = [''];
-        foreach ($tokens as $tok) {
-            $text = is_array($tok) ? $tok[1] : $tok;
-            if (in_array($text, ['(', '[', '{'], true) || (is_array($tok) && in_array($tok[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true))) {
-                $depth++;
-            } elseif (in_array($text, [')', ']', '}'], true)) {
-                $depth--;
-            } elseif ($depth === 0 && ($text === '?' || (is_array($tok) && $tok[0] === T_COALESCE))) {
-                return [trim(substr($php, 6, -1))];
-            } elseif ($depth === 0 && in_array($text, $ops, true)) {
-                $parts[] = '';
-                continue;
+        $args = '';
+        $closed = false;
+        foreach ($tokens as $k => $tok) {
+            if ($closed) {
+                return null;
             }
-            $parts[count($parts) - 1] .= $text;
+            $text = is_array($tok) ? $tok[1] : $tok;
+            if (!is_array($tok) && ($tok === '(' || $tok === '[' || $tok === '{')) {
+                $depth++;
+                if ($k === 0) {
+                    continue;
+                }
+            } elseif (is_array($tok) && in_array($tok[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
+                $depth++;
+            } elseif (!is_array($tok) && ($tok === ')' || $tok === ']' || $tok === '}')) {
+                $depth--;
+                if ($depth === 0) {
+                    $closed = true;
+                    continue;
+                }
+            }
+            $args .= $text;
+        }
+        return $closed ? [$name, trim($args)] : null;
+    }
+
+    /** @return list<string> */
+    private static function splitPhpArgs(string $args): array
+    {
+        if (trim($args) === '') {
+            return [];
+        }
+        $parts = [''];
+        $depth = 0;
+        foreach (self::phpTokens($args) as $tok) {
+            if (!is_array($tok)) {
+                if ($tok === '(' || $tok === '[' || $tok === '{') {
+                    $depth++;
+                } elseif ($tok === ')' || $tok === ']' || $tok === '}') {
+                    $depth--;
+                } elseif ($depth === 0 && $tok === ',') {
+                    $parts[] = '';
+                    continue;
+                }
+            } elseif (in_array($tok[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
+                $depth++;
+            }
+            $parts[count($parts) - 1] .= is_array($tok) ? $tok[1] : $tok;
         }
         return array_map('trim', $parts);
     }
 
-    private static function closesAtEnd(string $expr): bool
+    /**
+     * Split on the loosest top-level operator: a ternary or `??` first
+     * (results), then `.` (joined parts).
+     *
+     * @return array{kind: string, parts: list<string>}
+     */
+    private static function splitPhp(string $expr): array
     {
+        $tokens = self::phpTokens($expr, true);
         $depth = 0;
-        $len = strlen($expr);
-        for ($k = 0; $k < $len; $k++) {
-            if ($expr[$k] === '(') {
-                $depth++;
-            } elseif ($expr[$k] === ')') {
-                $depth--;
-                if ($depth === 0 && $k < $len - 1) {
-                    return false;
+        $q = null;
+        $colon = null;
+        $coalesce = null;
+        $dots = [];
+        foreach ($tokens as $k => $tok) {
+            if (!is_array($tok)) {
+                if ($tok === '(' || $tok === '[' || $tok === '{') {
+                    $depth++;
+                } elseif ($tok === ')' || $tok === ']' || $tok === '}') {
+                    $depth--;
+                } elseif ($depth === 0 && $tok === '?' && $q === null) {
+                    $q = $k;
+                } elseif ($depth === 0 && $tok === ':' && $q !== null && $colon === null) {
+                    $colon = $k;
+                } elseif ($depth === 0 && $tok === '.') {
+                    $dots[] = $k;
                 }
+            } elseif (in_array($tok[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
+                $depth++;
+            } elseif ($depth === 0 && $tok[0] === T_COALESCE && $coalesce === null) {
+                $coalesce = $k;
             }
         }
-        return true;
+        $slice = static fn (int $from, int $to): string => trim(implode('', array_map(
+            static fn ($t) => is_array($t) ? $t[1] : $t,
+            array_slice($tokens, $from, $to - $from)
+        )));
+        if ($q !== null && $colon !== null) {
+            $then = $slice($q + 1, $colon);
+            $else = $slice($colon + 1, count($tokens));
+            // `a ?: b` writes a itself.
+            return ['kind' => 'ternary', 'parts' => [$then === '' ? $slice(0, $q) : $then, $else]];
+        }
+        if ($coalesce !== null) {
+            return ['kind' => 'ternary', 'parts' => [$slice(0, $coalesce), $slice($coalesce + 1, count($tokens))]];
+        }
+        if ($dots !== []) {
+            $parts = [];
+            $from = 0;
+            foreach ($dots as $d) {
+                $parts[] = $slice($from, $d);
+                $from = $d + 1;
+            }
+            $parts[] = $slice($from, count($tokens));
+            return ['kind' => 'join', 'parts' => $parts];
+        }
+        return ['kind' => 'atom', 'parts' => [$expr]];
     }
 
-    /**
-     * The result branches of a top-level `a ? b : c`, `a ?: c` or `a ?? c`.
-     * For `??` and `?:` the left side is a result too.
-     *
-     * @return list<string>|null
-     */
-    private static function ternaryBranches(string $expr): ?array
+    /** @return list<array{0: int, 1: string, 2: int}|string> */
+    private static function phpTokens(string $expr, bool $keepSpace = false): array
     {
         $tokens = token_get_all('<?php ' . $expr . ';');
         array_shift($tokens);
         array_pop($tokens);
-        $depth = 0;
-        $seg = [''];
-        $kind = null;
-        foreach ($tokens as $tok) {
-            $text = is_array($tok) ? $tok[1] : $tok;
-            if (in_array($text, ['(', '[', '{'], true)) {
-                $depth++;
-            } elseif (in_array($text, [')', ']', '}'], true)) {
-                $depth--;
-            } elseif ($depth === 0 && $kind === null && (is_array($tok) && $tok[0] === T_COALESCE)) {
-                $kind = '??';
-                $seg[] = '';
-                continue;
-            } elseif ($depth === 0 && $kind === null && $text === '?') {
-                $kind = '?';
-                $seg[] = '';
-                continue;
-            } elseif ($depth === 0 && $kind === '?' && $text === ':') {
-                $seg[] = '';
-                continue;
-            }
-            $seg[count($seg) - 1] .= $text;
-        }
-        if ($kind === null) {
-            return null;
-        }
-        $seg = array_map('trim', $seg);
-        if ($kind === '??') {
-            return [$seg[0], $seg[1]];
-        }
-        // a ?: c has an empty middle: a itself is the result.
-        if (count($seg) === 3) {
-            return $seg[1] === '' ? [$seg[0], $seg[2]] : [$seg[1], $seg[2]];
-        }
-        return null;
+        return $keepSpace ? $tokens : array_values(array_filter($tokens, static fn ($t) => !is_array($t) || $t[0] !== T_WHITESPACE));
     }
 
+    private static function stripParens(string $expr): string
+    {
+        while (str_starts_with($expr, '(') && str_ends_with($expr, ')')) {
+            $tokens = self::phpTokens($expr);
+            $depth = 0;
+            $last = count($tokens) - 1;
+            foreach ($tokens as $k => $tok) {
+                if ($tok === '(') {
+                    $depth++;
+                } elseif ($tok === ')') {
+                    $depth--;
+                    if ($depth === 0 && $k < $last) {
+                        return $expr;
+                    }
+                }
+            }
+            $expr = trim(substr($expr, 1, -1));
+        }
+        return $expr;
+    }
+
+    private static function norm(string $s): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', $s));
+    }
+
+    // ----------------------------------------------------------------- JS
+
     /**
-     * HTML sinks in page scripts whose argument is not fixed text or escaped.
+     * HTML sinks in page scripts whose value is not fixed text or escaped.
      *
      * @return list<string>
      */
     public static function jsSinks(string $source): array
     {
         $out = [];
-        $re = '/\.(?:html|insertAdjacentHTML)\s*\(|\.(?:innerHTML|outerHTML)\s*\+?=(?!=)|\bdocument\.write(?:ln)?\s*\(/';
+        $helpers = self::jsEscapeHelpers($source);
+        $re = '/\.(?:html|insertAdjacentHTML)\s*\(|(?:\.(?:innerHTML|outerHTML)|\[\s*[\'"](?:innerHTML|outerHTML)[\'"]\s*\])\s*(?:\+|\|\||&&|\?\?)?=(?!=)|\bdocument\s*\.\s*write(?:ln)?\s*\(/';
         if (!preg_match_all($re, $source, $m, PREG_OFFSET_CAPTURE)) {
             return [];
         }
         foreach ($m[0] as [$hit, $offset]) {
             $start = $offset + strlen($hit);
             $isCall = str_ends_with($hit, '(');
-            $arg = $isCall ? self::callArgument($source, $start) : self::assignedValue($source, $start);
-            if (str_contains($hit, 'insertAdjacentHTML')) {
-                // Skip the position argument.
-                $arg = trim((string) preg_replace('/^\s*([\'"])[a-z]+\1\s*,/i', '', $arg));
+            $value = $isCall ? self::callArgument($source, $start) : self::assignedValue($source, $start);
+            $args = $isCall ? self::splitJsTop($value, [',']) : [$value];
+            if ($args === null) {
+                $args = [$value];
             }
-            $arg = trim((string) preg_replace('/\s+/', ' ', $arg));
-            if ($arg === '' || self::isSafeJs($arg)) {
+            if (str_contains($hit, 'insertAdjacentHTML') && count($args) > 1 && preg_match('/^\s*([\'"])[a-z]+\1\s*$/i', $args[0])) {
+                array_shift($args);
+            }
+            $unsafe = false;
+            foreach ($args as $arg) {
+                if (!self::isSafeJs(self::norm($arg), $helpers)) {
+                    $unsafe = true;
+                    break;
+                }
+            }
+            $value = self::norm($value);
+            if ($value === '' || !$unsafe) {
                 continue;
             }
-            $label = trim((string) preg_replace('/\s+/', '', $hit), '(=+');
-            $out[] = $label . ' ' . (strlen($arg) > 160 ? substr($arg, 0, 160) . '…' : $arg);
+            $label = trim((string) preg_replace('/[\s\'"\[\]]+/', '', $hit), '(=+|&?');
+            $label = str_starts_with($label, '.') || str_starts_with($label, 'document') ? $label : '.' . $label;
+            $out[] = $label . ' ' . $value;
         }
         return $out;
     }
 
-    private static function isSafeJs(string $arg): bool
+    /**
+     * Functions this file defines that escape & < > " and '.
+     *
+     * @return list<string>
+     */
+    private static function jsEscapeHelpers(string $source): array
     {
-        // `cond ? a : b`: only the results are written.
-        $parts = self::splitJs($arg);
+        $helpers = [];
+        $def = '/(?:function\s+([A-Za-z_$][\w$]*)\s*\(|([A-Za-z_$][\w$]*)\s*[:=]\s*function\s*\(|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>|^\s*([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{)/m';
+        if (!preg_match_all($def, $source, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+            return [];
+        }
+        foreach ($m as $hit) {
+            $name = '';
+            foreach ([1, 2, 3, 4] as $g) {
+                if (($hit[$g][0] ?? '') !== '' && ($hit[$g][1] ?? -1) >= 0) {
+                    $name = $hit[$g][0];
+                    break;
+                }
+            }
+            if ($name === '' || !preg_match('/esc/i', $name)) {
+                continue;
+            }
+            $body = substr($source, $hit[0][1], 700);
+            $quotes = preg_match('/&quot;|&#0*34;|&#x0*22;/i', $body) && preg_match('/&#0*39;|&#x0*27;|&apos;/i', $body);
+            if ($quotes && str_contains($body, '&lt;') && str_contains($body, '&amp;')) {
+                $helpers[] = $name;
+            }
+        }
+        return array_values(array_unique($helpers));
+    }
+
+    /** @param list<string> $helpers */
+    private static function isSafeJs(string $expr, array $helpers): bool
+    {
+        if ($expr === '') {
+            return true;
+        }
+        $expr = self::stripJsParens($expr);
+        // A ternary writes one of its results, never the condition.
+        $ternary = self::jsTernary($expr);
+        if ($ternary !== null) {
+            return self::isSafeJs($ternary[0], $helpers) && self::isSafeJs($ternary[1], $helpers);
+        }
+        $parts = self::splitJsTop($expr, ['+', '||', '&&', '??']);
         if ($parts === null) {
             return false;
         }
-        foreach ($parts as $part) {
-            if (preg_match(self::SAFE_JS, $part)) {
-                continue;
+        if (count($parts) > 1) {
+            foreach ($parts as $part) {
+                if (!self::isSafeJs($part, $helpers)) {
+                    return false;
+                }
             }
-            // Fixed text: a quoted string with no ${...}. PHP inside it must be safe output.
-            if (!preg_match('/^(?:\'[^\'\\\\]*\'|"[^"\\\\]*"|`[^`$\\\\]*`)$/s', $part)) {
-                return false;
-            }
-            if (str_contains($part, '<?') && self::phpOutputs(substr($part, 1, -1)) !== []) {
+            return true;
+        }
+        // Fixed text: one quoted string with no ${...}. PHP inside it must be HTML-safe output.
+        if (preg_match('/^(?:\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\]|\\\\.)*"|`(?:[^`$\\\\]|\\\\.)*`)$/s', self::maskPhp($expr))) {
+            return !str_contains($expr, '<?') || self::jsEmbeddedPhpIsHtmlSafe($expr);
+        }
+        if (preg_match('/^-?\d+(?:\.\d+)?$/', $expr)) {
+            return true;
+        }
+        // A whole call of an escape helper defined in this file.
+        if (preg_match('/^(?:this\.)?([A-Za-z_$][\w$]*)\s*\(/', $expr, $m) && in_array($m[1], $helpers, true)) {
+            $inner = self::callArgument($expr, strlen($m[0]));
+            return strlen($m[0]) + strlen($inner) + 1 === strlen($expr);
+        }
+        return false;
+    }
+
+    /**
+     * PHP inside a JS string that a sink parses as HTML. JS-string escaping
+     * (jsTranslate) does not count unless its key is fixed text.
+     */
+    private static function jsEmbeddedPhpIsHtmlSafe(string $expr): bool
+    {
+        if (!preg_match_all('/<\?(?:=|php\b)(.*?)\?>/s', $expr, $m)) {
+            return false;
+        }
+        foreach ($m[0] as $php) {
+            if (self::phpOutputs($php) !== []) {
                 return false;
             }
         }
         return true;
     }
 
+    /** Replace PHP tags inside JS text with a neutral placeholder. */
+    private static function maskPhp(string $s): string
+    {
+        return (string) preg_replace('/<\?(?:=|php\b).*?\?>/s', 'PHP', $s);
+    }
+
+    private static function stripJsParens(string $expr): string
+    {
+        while (str_starts_with($expr, '(') && str_ends_with($expr, ')')) {
+            $inner = self::callArgument($expr, 1);
+            if (strlen($inner) + 2 !== strlen($expr)) {
+                return $expr;
+            }
+            $expr = self::norm($inner);
+        }
+        return $expr;
+    }
+
     /**
-     * The written parts of a JS expression: top-level `+` operands, and the
-     * results of a top-level ternary. Null when the text cannot be split.
+     * The two results of a top-level `cond ? a : b`, or null.
      *
+     * @return array{0: string, 1: string}|null
+     */
+    private static function jsTernary(string $expr): ?array
+    {
+        $q = self::topLevelIndex($expr, '?');
+        if ($q === null) {
+            return null;
+        }
+        $rest = substr($expr, $q + 1);
+        $c = self::topLevelIndex($rest, ':');
+        if ($c === null) {
+            return null;
+        }
+        return [self::norm(substr($rest, 0, $c)), self::norm(substr($rest, $c + 1))];
+    }
+
+    private static function topLevelIndex(string $s, string $char): ?int
+    {
+        $depth = 0;
+        $len = strlen($s);
+        for ($i = 0; $i < $len; $i++) {
+            $c = $s[$i];
+            if ($c === '<' && substr($s, $i, 2) === '<?') {
+                $end = strpos($s, '?>', $i);
+                if ($end === false) {
+                    return null;
+                }
+                $i = $end + 1;
+                continue;
+            }
+            if ($c === '"' || $c === "'" || $c === '`') {
+                $i = self::skipString($s, $i, $len);
+                continue;
+            }
+            if ($c === '(' || $c === '[' || $c === '{') {
+                $depth++;
+            } elseif ($c === ')' || $c === ']' || $c === '}') {
+                $depth--;
+            } elseif ($depth === 0 && $c === $char) {
+                // `?.` and `??` are not a ternary.
+                if ($char === '?' && (($s[$i + 1] ?? '') === '.' || ($s[$i + 1] ?? '') === '?' || ($i > 0 && $s[$i - 1] === '?'))) {
+                    continue;
+                }
+                return $i;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Split on top-level operators. Null when brackets do not balance.
+     *
+     * @param list<string> $ops
      * @return list<string>|null
      */
-    private static function splitJs(string $expr): ?array
+    private static function splitJsTop(string $expr, array $ops): ?array
     {
         $parts = [''];
         $depth = 0;
         $len = strlen($expr);
-        $sawTernary = false;
         for ($i = 0; $i < $len; $i++) {
             $c = $expr[$i];
             if ($c === '<' && substr($expr, $i, 2) === '<?') {
@@ -381,33 +690,38 @@ final class OutputEscapingScan
                 $depth++;
             } elseif ($c === ')' || $c === ']' || $c === '}') {
                 $depth--;
-            } elseif ($depth === 0 && $c === '+') {
-                $parts[] = '';
-                continue;
-            } elseif ($depth === 0 && $c === '?' && !$sawTernary) {
-                // Drop the condition: it is not written.
-                $sawTernary = true;
-                $parts = [''];
-                continue;
-            } elseif ($depth === 0 && $c === ':' && $sawTernary) {
-                $parts[] = '';
-                continue;
+            } elseif ($depth === 0) {
+                foreach ($ops as $op) {
+                    if (substr($expr, $i, strlen($op)) === $op && !($op === '+' && (($expr[$i + 1] ?? '') === '+' || ($expr[$i + 1] ?? '') === '='))) {
+                        $parts[] = '';
+                        $i += strlen($op) - 1;
+                        continue 2;
+                    }
+                }
             }
             $parts[count($parts) - 1] .= $c;
         }
-        $parts = array_map('trim', $parts);
-        return in_array('', $parts, true) ? null : $parts;
+        if ($depth !== 0) {
+            return null;
+        }
+        $parts = array_map([self::class, 'norm'], $parts);
+        return in_array('', $parts, true) && count($parts) > 1 ? null : $parts;
     }
 
-    /** Text up to the parenthesis that closes the call, skipping quoted text. */
+    /** Text up to the parenthesis that closes the call, skipping quoted text and PHP. */
     private static function callArgument(string $s, int $i): string
     {
         $depth = 1;
         $len = strlen($s);
         $start = $i;
-        $limit = min($len, $i + 4000);
+        $limit = min($len, $i + self::MAX_ARG);
         for (; $i < $limit; $i++) {
             $c = $s[$i];
+            if ($c === '<' && substr($s, $i, 2) === '<?') {
+                $end = strpos($s, '?>', $i);
+                $i = $end === false ? $limit : $end + 1;
+                continue;
+            }
             if ($c === '"' || $c === "'" || $c === '`') {
                 $i = self::skipString($s, $i, $limit);
                 continue;
@@ -421,18 +735,27 @@ final class OutputEscapingScan
                 }
             }
         }
-        return substr($s, $start, $limit - $start);
+        // Unterminated: report it whole so it cannot pass as safe.
+        return substr($s, $start, $limit - $start) . ' (unterminated)';
     }
 
-    /** Text up to the semicolon or line end that ends an assignment. */
+    /**
+     * The assigned value: up to a top-level `;`, a closing bracket, or a line
+     * end that does not continue the expression.
+     */
     private static function assignedValue(string $s, int $i): string
     {
         $len = strlen($s);
         $start = $i;
         $depth = 0;
-        $limit = min($len, $i + 4000);
+        $limit = min($len, $i + self::MAX_ARG);
         for (; $i < $limit; $i++) {
             $c = $s[$i];
+            if ($c === '<' && substr($s, $i, 2) === '<?') {
+                $end = strpos($s, '?>', $i);
+                $i = $end === false ? $limit : $end + 1;
+                continue;
+            }
             if ($c === '"' || $c === "'" || $c === '`') {
                 $i = self::skipString($s, $i, $limit);
                 continue;
@@ -444,11 +767,20 @@ final class OutputEscapingScan
                     break;
                 }
                 $depth--;
-            } elseif ($depth === 0 && ($c === ';' || $c === "\n")) {
+            } elseif ($depth === 0 && $c === ';') {
                 break;
+            } elseif ($depth === 0 && $c === "\n") {
+                $before = rtrim(substr($s, $start, $i - $start));
+                $after = ltrim(substr($s, $i, 200));
+                $continues = $before === ''
+                    || preg_match('/(?:[+\-*\/%=,?:(\[{.]|\|\||&&|\?\?)$/', $before)
+                    || preg_match('/^(?:[+\-*\/%?:.,]|\|\||&&|\?\?)/', $after);
+                if (!$continues) {
+                    break;
+                }
             }
         }
-        return substr($s, $start, $i - $start);
+        return substr($s, $start, $i - $start) . ($i >= $limit && $limit < $len ? ' (unterminated)' : '');
     }
 
     private static function skipString(string $s, int $i, int $limit): int
@@ -458,6 +790,14 @@ final class OutputEscapingScan
             if ($s[$i] === '\\') {
                 $i++;
                 continue;
+            }
+            if ($s[$i] === '<' && substr($s, $i, 2) === '<?') {
+                // PHP inside a JS string may use the same quote.
+                $end = strpos($s, '?>', $i);
+                if ($end !== false && $end < $limit) {
+                    $i = $end + 1;
+                    continue;
+                }
             }
             if ($s[$i] === $q || ($q !== '`' && $s[$i] === "\n")) {
                 return $i;
@@ -476,39 +816,83 @@ $check = function (string $name, $got, $want) use (&$failures): void {
         fwrite(STDERR, "FAIL: $name\n  got:  " . var_export($got, true) . "\n  want: " . var_export($want, true) . "\n");
     }
 };
+$php = [OutputEscapingScan::class, 'phpOutputs'];
+$js = [OutputEscapingScan::class, 'jsSinks'];
+$esc = "function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;'); }\n";
 
-// The scanner itself.
-$check('raw echo found', OutputEscapingScan::phpOutputs('<td><?= $row["name"] ?></td>'), ['$row["name"]']);
-$check('escaped echo passes', OutputEscapingScan::phpOutputs('<td><?= $this->escape($row["name"]) ?></td>'), []);
-$check('joined echo splits', OutputEscapingScan::phpOutputs('<?php echo "<td>" . $name . "</td>"; ?>'), ['$name']);
-$check('interpolated string flagged', OutputEscapingScan::phpOutputs('<?php echo "<td>$name</td>"; ?>'), ['"<td>$name</td>"']);
-$check('fixed ternary passes', OutputEscapingScan::phpOutputs("<?= \$on ? 'checked' : '' ?>"), []);
-$check('data ternary flagged', OutputEscapingScan::phpOutputs("<?= \$on ? \$label : '' ?>"), ["\$on ? \$label : ''"]);
-$check('escaped coalesce passes', OutputEscapingScan::phpOutputs('<?= $this->escape($a ?? "") ?>'), []);
-$check('int cast passes', OutputEscapingScan::phpOutputs('<?= (int) $id ?>'), []);
-$check('translation passes', OutputEscapingScan::phpOutputs('<?= $this->translate->_("Save") ?>'), []);
-$check('sprintf with data flagged', OutputEscapingScan::phpOutputs('<?= sprintf($this->translate->_("Hi %s"), $name) ?>'), ['sprintf($this->translate->_("Hi %s"), $name)']);
-$check('jquery html found', OutputEscapingScan::jsSinks('$("#x").html(row.name);'), ['.html row.name']);
-$check('jquery html joined found', OutputEscapingScan::jsSinks("\$('#x').html('<b>' + row.name + '</b>');"), [".html '<b>' + row.name + '</b>'"]);
-$check('jquery getter passes', OutputEscapingScan::jsSinks('var h = $("#x").html();'), []);
-$check('fixed html passes', OutputEscapingScan::jsSinks("\$('#x').html('<i>loading</i>');"), []);
-$check('innerHTML found', OutputEscapingScan::jsSinks('el.innerHTML = msg;'), ['.innerHTML msg']);
-$check('innerHTML compare passes', OutputEscapingScan::jsSinks('if (el.innerHTML == "") {}'), []);
-$check('escaped html passes', OutputEscapingScan::jsSinks('$("#x").html(escapeHtml(row.name));'), []);
-$check('escaped join passes', OutputEscapingScan::jsSinks("\$('#x').html('<b>' + escapeHtml(n) + '</b>');"), []);
-$check('translated text passes', OutputEscapingScan::jsSinks("\$('#x').html('<i></i> <?= \$this->jsTranslate(\"Wait\") ?>');"), []);
-$check('fixed ternary html passes', OutputEscapingScan::jsSinks("\$('#x').html(on ? '<b>a</b>' : '<i>b</i>');"), []);
-$check('data ternary html flagged', OutputEscapingScan::jsSinks("\$('#x').html(on ? row.name : '');"), [".html on ? row.name : ''"]);
-$check('safe php join passes', OutputEscapingScan::phpOutputs("<?= \$x ? '<b>' . \$this->escape(\$y) . '</b>' : '' ?>"), []);
-$check('php inside html flagged', OutputEscapingScan::jsSinks("\$('#x').html('<?= \$msg ?>');"), [".html '<?= \$msg ?>'"]);
+// PHP: found.
+$check('raw echo', $php('<td><?= $row["name"] ?></td>'), ['$row["name"]']);
+$check('joined echo', $php('<?php echo "<td>" . $name . "</td>"; ?>'), ['$name']);
+$check('interpolated string', $php('<?php echo "<td>$name</td>"; ?>'), ['"<td>$name</td>"']);
+$check('data ternary', $php("<?= \$on ? \$label : '' ?>"), ["\$on ? \$label : ''"]);
+$check('sprintf with data', $php('<?= sprintf($this->translate->_("Hi %s"), $name) ?>'), ['sprintf($this->translate->_("Hi %s"), $name)']);
+$check('escape then raw', $php('<?= ($this->escape($a) . $raw) ?>'), ['$raw']);
+$check('count as condition', $php('<?= count($rows) ? $raw : "" ?>'), ['count($rows) ? $raw : ""']);
+$check('escape in branch then raw', $php('<?= $ok ? htmlspecialchars($a) . $raw : "" ?>'), ['$ok ? htmlspecialchars($a) . $raw : ""']);
+$check('escape property not a call', $php('<?= $this->escape ?>'), ['$this->escape']);
+$check('translate with data', $php('<?= $this->translate->_($raw) ?>'), ['$this->translate->_($raw)']);
+$check('safeTranslate with data', $php('<?= $this->safeTranslate($raw) ?>'), ['$this->safeTranslate($raw)']);
+$check('assetUrl with data', $php('<?= $this->assetUrl($raw) ?>'), ['$this->assetUrl($raw)']);
+$check('max with data', $php('<?= max([$raw]) ?>'), ['max([$raw])']);
+$check('plain json_encode', $php('<?= json_encode($raw) ?>'), ['json_encode($raw)']);
+$check('date with data', $php('<?= date($raw) ?>'), ['date($raw)']);
+$check('comma after ternary', $php('<?php echo $ok ? "a" : 0, $raw; ?>'), ['$raw']);
+$check('echo after print in if', $php('<?php if (print htmlspecialchars($x)) { echo $raw; } ?>'), ['$raw']);
+$check('paren inside string', $php('<?php echo htmlspecialchars("$x("); echo $raw; ?>'), ['$raw']);
+// PHP: passes.
+$check('escaped echo', $php('<td><?= $this->escape($row["name"]) ?></td>'), []);
+$check('fixed ternary', $php("<?= \$on ? 'checked' : '' ?>"), []);
+$check('escaped coalesce', $php('<?= $this->escape($a ?? "") ?>'), []);
+$check('int cast', $php('<?= (int) $id ?>'), []);
+$check('fixed translation', $php('<?= $this->translate->_("Save") ?>'), []);
+$check('htmlTranslate with data', $php('<?= $this->htmlTranslate($label) ?>'), []);
+$check('safe json_encode', $php('<?= json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>'), []);
+$check('safe join in branch', $php("<?= \$x ? '<b>' . \$this->escape(\$y) . '</b>' : '' ?>"), []);
+$check('join in condition', $php('<?= $x . $y ? "a" : "b" ?>'), []);
+$check('nested fixed ternary', $php('<?= $a ? "x" : ($b ? "y" : "z") ?>'), []);
+$check('fixed heredoc', $php("<?php echo <<<EOT\n<b>fixed</b>\nEOT;\n?>"), []);
+// JS: found.
+$check('html', $js('$("#x").html(row.name);'), ['.html row.name']);
+$check('html joined', $js("\$('#x').html('<b>' + row.name + '</b>');"), [".html '<b>' + row.name + '</b>'"]);
+$check('innerHTML', $js('el.innerHTML = msg;'), ['.innerHTML msg']);
+$check('data ternary html', $js("\$('#x').html(on ? row.name : '');"), [".html on ? row.name : ''"]);
+$check('php inside html', $js("\$('#x').html('<?= \$msg ?>');"), [".html '<?= \$msg ?>'"]);
+$check('helper or raw', $js($esc . 'x.html(escapeHtml(a) || raw);'), ['.html escapeHtml(a) || raw']);
+$check('write two args', $js($esc . 'document.write(escapeHtml(a), raw);'), ['document.write escapeHtml(a), raw']);
+$check('write raw then ternary', $js('document.write(raw, ok ? "a" : "b");'), ['document.write raw, ok ? "a" : "b"']);
+$check('text-only helper in attribute', $js("function vsaEscape(s) { return \$('<div/>').text(s).html(); }\nx.html('<a title=\"' + vsaEscape(raw) + '\">');"), ['.html \'<a title="\' + vsaEscape(raw) + \'">\'']);
+$check('helper not defined here', $js('x.html(escapeHtml(raw));'), ['.html escapeHtml(raw)']);
+$check('jsTranslate with data', $js("x.html(\"<?= \$this->jsTranslate(\$raw) ?>\");"), ['.html "<?= $this->jsTranslate($raw) ?>"']);
+$check('innerHTML next line', $js("el.innerHTML =\n    raw;"), ['.innerHTML raw']);
+$check('innerHTML continued', $js("el.innerHTML = \"prefix\"\n    + raw;"), ['.innerHTML "prefix" + raw']);
+$check('innerHTML ||=', $js('el.innerHTML ||= raw;'), ['.innerHTML raw']);
+$check('innerHTML bracket', $js('el["innerHTML"] = raw;'), ['.innerHTML raw']);
+// JS: passes.
+$check('getter', $js('var h = $("#x").html();'), []);
+$check('fixed html', $js("\$('#x').html('<i>loading</i>');"), []);
+$check('innerHTML compare', $js('if (el.innerHTML == "") {}'), []);
+$check('escaped html', $js($esc . '$("#x").html(escapeHtml(row.name));'), []);
+$check('escaped join', $js($esc . "\$('#x').html('<b>' + escapeHtml(n) + '</b>');"), []);
+$check('fixed translation', $js("\$('#x').html('<i></i> <?= \$this->jsTranslate(\"Wait\") ?>');"), []);
+$check('fixed ternary html', $js("\$('#x').html(on ? '<b>a</b>' : '<i>b</i>');"), []);
+$check('same-quote php in string', $js("\$('#x').html('<b><?= \$this->translate->_('Save') ?></b>');"), []);
 
 $found = (new OutputEscapingScan($root))->scan();
 
 if (in_array('--update', $argv ?? [], true)) {
-    if (!is_dir(dirname($baselineFile))) {
-        mkdir(dirname($baselineFile), 0775, true);
+    if ($failures > 0) {
+        fwrite(STDERR, "Self-checks failed: baseline not written.\n");
+        exit(1);
     }
-    file_put_contents($baselineFile, json_encode($found, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
+    $json = json_encode($found, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    if (!is_dir(dirname($baselineFile)) && !mkdir(dirname($baselineFile), 0775, true)) {
+        fwrite(STDERR, "Cannot create " . dirname($baselineFile) . "\n");
+        exit(1);
+    }
+    if (file_put_contents($baselineFile, $json . "\n") === false) {
+        fwrite(STDERR, "Cannot write $baselineFile\n");
+        exit(1);
+    }
     $total = 0;
     foreach ($found as $kind) {
         foreach ($kind as $exprs) {
@@ -516,15 +900,16 @@ if (in_array('--update', $argv ?? [], true)) {
         }
     }
     echo "output-escaping: baseline written ($total entries)\n";
-    exit($failures === 0 ? 0 : 1);
+    exit(0);
 }
 
 $baseline = is_file($baselineFile) ? json_decode((string) file_get_contents($baselineFile), true) : null;
 if (!is_array($baseline)) {
-    fwrite(STDERR, "FAIL: baseline missing. Run: php tests/output-escaping.php --update\n");
+    fwrite(STDERR, "FAIL: baseline missing or unreadable. Run: php tests/output-escaping.php --update\n");
     exit(1);
 }
 
+$short = static fn (string $s): string => mb_strlen($s) > 160 ? mb_substr($s, 0, 160) . '…' : $s;
 $new = [];
 $gone = [];
 foreach (['php', 'js'] as $kind) {
@@ -532,14 +917,14 @@ foreach (['php', 'js'] as $kind) {
         foreach ($exprs as $expr => $count) {
             $was = $baseline[$kind][$file][$expr] ?? 0;
             if ($count > $was) {
-                $new[] = "$file: $expr" . ($count - $was > 1 ? ' (x' . ($count - $was) . ')' : '');
+                $new[] = "$file: " . $short((string) $expr) . ($count - $was > 1 ? ' (x' . ($count - $was) . ')' : '');
             }
         }
     }
     foreach ($baseline[$kind] ?? [] as $file => $exprs) {
         foreach ($exprs as $expr => $count) {
             if (($found[$kind][$file][$expr] ?? 0) < $count) {
-                $gone[] = "$file: $expr";
+                $gone[] = "$file: " . $short((string) $expr);
             }
         }
     }
@@ -547,7 +932,7 @@ foreach (['php', 'js'] as $kind) {
 
 if ($new !== []) {
     $failures++;
-    fwrite(STDERR, "FAIL: unescaped output not in the baseline. Escape it (\$this->escape(), htmlspecialchars(), escapeHtml() in JS),\n"
+    fwrite(STDERR, "FAIL: unescaped output not in the baseline. Escape it (\$this->escape(), htmlspecialchars(), or a JS helper that escapes & < > \" '),\n"
         . "or check it is safe and run: php tests/output-escaping.php --update\n  " . implode("\n  ", array_slice($new, 0, 50)) . "\n");
 }
 if ($gone !== []) {
