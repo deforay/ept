@@ -465,8 +465,10 @@ class Application_Service_ApiServices
         $db = Zend_Db_Table_Abstract::getDefaultAdapter();
         try {
 
-            $requestData = Pt_Commons_JsonUtility::encodeUtf8Json($requestData ?? '{}');
-            $responseData = Pt_Commons_JsonUtility::encodeUtf8Json($responseData ?? '{}');
+            // Requests carry passwords and auth tokens, and sign-in replies carry
+            // new tokens. Hide them before the copies are written to disk.
+            $requestData = Pt_Commons_JsonUtility::encodeUtf8Json(Pt_Commons_Redact::value($requestData ?? '{}'));
+            $responseData = Pt_Commons_JsonUtility::encodeUtf8Json(Pt_Commons_Redact::value($responseData ?? '{}'));
 
             $folderPath = realpath(UPLOAD_PATH) . DIRECTORY_SEPARATOR . 'track-api';
             if (!empty($requestData) && $requestData != '[]') {
