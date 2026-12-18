@@ -1558,6 +1558,12 @@ class Application_Model_Tb
         return $config;
     }
 
+    /** The folder under TEMP_UPLOAD_PATH that generateFormPDF() writes a shipment's forms to */
+    public static function formFolder(string $shipmentCode): string
+    {
+        return (string) preg_replace('/[^a-zA-Z0-9-_]/', '', $shipmentCode);
+    }
+
     public function generateFormPDF($shipmentId, $participantId = null, $showCredentials = false, $bulkGeneration = false, $resetPasswordInDb = true)
     {
 
@@ -1759,7 +1765,7 @@ class Application_Model_Tb
             mkdir($mpdfTempDir, 0777, true);
         }
         $writer->setTempDir($mpdfTempDir);
-        $schemeCode = preg_replace('/[^a-zA-Z0-9-_]/', '', $result[0]['shipment_code']);
+        $schemeCode = self::formFolder((string) $result[0]['shipment_code']);
         $tempUploadFolder = realpath(TEMP_UPLOAD_PATH);
         if (!file_exists($tempUploadFolder . DIRECTORY_SEPARATOR . $schemeCode)) {
             mkdir($tempUploadFolder . DIRECTORY_SEPARATOR . $schemeCode);

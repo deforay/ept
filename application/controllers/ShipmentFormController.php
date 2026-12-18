@@ -57,6 +57,9 @@ class ShipmentFormController extends Zend_Controller_Action
 
         $tbModel = new Application_Model_Tb();
         $fileName = $tbModel->generateFormPDF($sID, $pID, false, false);
-        $this->redirect('/temporary/' . $fileName);
+        $shipment = (new Application_Service_Shipments())->getShipmentRowData($sID);
+        // generateFormPDF() writes into the shipment's own folder
+        $file = Application_Model_Tb::formFolder((string) ($shipment['shipment_code'] ?? '')) . '/' . $fileName;
+        $this->redirect('/temporary/' . implode('/', array_map('rawurlencode', explode('/', $file))));
     }
 }
