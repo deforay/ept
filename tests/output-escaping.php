@@ -29,7 +29,9 @@
  * browser). jQuery .append() and similar are not checked. A sink named in a
  * comment counts as a sink. The baseline counts each expression per file,
  * so removing one and adding the same expression elsewhere in that file
- * goes unnoticed.
+ * goes unnoticed. Markup inside an earlier attribute value
+ * (title="<b>x</b>") and a template literal longer than 2,000 characters
+ * can hide the context of a later value.
  *
  * The decade-old views hold many unescaped outputs. They are listed in
  * tests/baselines/output-escaping.json, counted per file and expression.
@@ -171,6 +173,7 @@ final class OutputEscapingScan
             }
             $depth = 0;
             $args = [''];
+            $closed = false;
             for ($i++; $i < $n; $i++) {
                 $tok = $tokens[$i];
                 if (is_array($tok)) {
@@ -179,7 +182,7 @@ final class OutputEscapingScan
                         if ($tok[0] !== T_CLOSE_TAG) {
                             $i--;
                         } else {
-                            $tail .= 'X';
+                            $closed = true;
                         }
                         break;
                     }
@@ -216,6 +219,9 @@ final class OutputEscapingScan
                 foreach (self::unsafePhpParts(trim($arg), $tail, $inScript, $forced) as $p) {
                     $out[] = self::norm($p);
                 }
+            }
+            if ($closed) {
+                $tail .= 'X';
             }
         }
         return $out;
@@ -270,6 +276,10 @@ final class OutputEscapingScan
                 break;
             }
             $m = null;
+            if (preg_match('/^<[a-zA-Z][^\s>\/]*' . $attr . '*\s+$/s', $tag)) {
+                // Between attributes: a value here can add its own attributes.
+                return 'tag';
+            }
             if (preg_match('/^<[a-zA-Z][^\s>\/]*' . $attr . '*\s*\/?>/s', $tag)) {
                 // That tag is closed: the output is in text.
                 return 'html';
@@ -280,16 +290,18 @@ final class OutputEscapingScan
         }
         $quote = $m[2] !== null ? 'dq' : ($m[3] !== null ? 'sq' : 'uq');
         $value = (string) ($m[2] ?? $m[3] ?? $m[4]);
-        $isCode = str_starts_with(strtolower((string) $m[1]), 'on') || preg_match('/^\s*javascript:/i', html_entity_decode($value));
-        if (!$isCode) {
+        $isHandler = str_starts_with(strtolower((string) $m[1]), 'on');
+        $isJsUrl = !$isHandler && preg_match('/^\s*javascript:/i', html_entity_decode($value));
+        if (!$isHandler && !$isJsUrl) {
             return $quote;
         }
         // Inside a JS string in the handler, even JSON is not enough.
         $code = (string) preg_replace('/\\\\./', '', html_entity_decode($value, ENT_QUOTES));
         if (substr_count($code, "'") % 2 === 1 || substr_count($code, '"') % 2 === 1 || substr_count($code, '`') % 2 === 1) {
-            return 'js';
+            return $isJsUrl ? 'jsurl' : 'js';
         }
-        return 'on' . $quote;
+        // A javascript: URL is percent-decoded before it runs, so URL encoding does not count there.
+        return ($isJsUrl ? 'url' : 'on') . $quote;
     }
 
     /** @return list<string> */
@@ -404,7 +416,7 @@ final class OutputEscapingScan
                 return false;
             }
         }
-        if (in_array($name, self::FIXED_ARG_CALLS, true) || ($ctx === 'js' && in_array($name, ['$this->htmlTranslate', 'Pt_Commons_TranslateUtility::htmlTranslate', '\Pt_Commons_TranslateUtility::htmlTranslate'], true))) {
+        if (in_array($name, self::FIXED_ARG_CALLS, true) || (($ctx === 'js' || $ctx === 'jsurl') && in_array($name, ['$this->htmlTranslate', 'Pt_Commons_TranslateUtility::htmlTranslate', '\Pt_Commons_TranslateUtility::htmlTranslate'], true))) {
             foreach ($argList as $arg) {
                 if (!self::isFixedPhpText($arg)) {
                     return false;
@@ -412,8 +424,11 @@ final class OutputEscapingScan
             }
             return true;
         }
-        if (in_array($name, self::NUMBER_CALLS, true) || in_array($name, self::ENCODING_CALLS, true)) {
+        if (in_array($name, self::NUMBER_CALLS, true)) {
             return true;
+        }
+        if (in_array($name, self::ENCODING_CALLS, true)) {
+            return !(str_starts_with($ctx, 'url') || $ctx === 'jsurl') || !in_array($name, ['urlencode', 'rawurlencode'], true);
         }
         if ($name === 'number_format') {
             // The separators are written as given.
@@ -443,16 +458,18 @@ final class OutputEscapingScan
                 return $htmlEscape;
             case 'ondq':
             case 'onsq':
+            case 'urldq':
+            case 'urlsq':
                 // A handler is JS inside an attribute: a JSON value, HTML-escaped
                 // (escape() leaves ', so only inside a double-quoted handler).
                 $jsonInside = isset($argList[0]) && (self::wholeCall($argList[0])[0] ?? '') === 'json_encode';
                 return $jsonInside && (in_array($name, ['htmlspecialchars', 'htmlentities'], true) && $htmlEscape
-                    || ($ctx === 'ondq' && $name === '$this->escape'));
+                    || (str_ends_with($ctx, 'dq') && $name === '$this->escape'));
             case 'script':
                 // Bare script code: only a JSON value; HTML escaping does nothing there.
                 return $json;
             default:
-                // uq (unquoted attribute) and js (a JS string): numbers, encodings and fixed text only.
+                // uq (unquoted attribute), tag (between attributes) and js (a JS string): numbers, encodings and fixed text only.
                 return false;
         }
     }
@@ -673,6 +690,10 @@ final class OutputEscapingScan
             if (str_contains($hit, 'insertAdjacentHTML') && count($args) > 1 && preg_match('/^\s*([\'"])[a-z]+\1\s*$/i', $args[0])) {
                 array_shift($args);
             }
+            if (str_contains($hit, 'write')) {
+                // document.write writes its arguments one after another.
+                $args = [implode(' + ', array_map(static fn ($a) => '(' . $a . ')', $args))];
+            }
             $unsafe = false;
             foreach ($args as $arg) {
                 if (!self::isSafeJs(self::norm($arg), $helpers)) {
@@ -735,11 +756,19 @@ final class OutputEscapingScan
                 $body = substr($body, 0, $close);
             }
             // Only what the function returns counts: comments are dropped, and
-            // the replacements must follow `return`.
+            // the replacements must form one returned expression.
             $body = (string) preg_replace('~/\*.*?\*/|(?<![:\'"\\\\])//[^\n]*~s', '', $body);
-            $ret = strpos($body, 'return');
-            $body = $ret === false ? '' : substr($body, $ret);
-            if (self::isFullHtmlEscape($body)) {
+            $returned = false;
+            $subject = '(?:String\(\s*[\w$.]+\s*\)|[\w$.]+)';
+            if (preg_match_all('/return\s+' . $subject . '\s*((?:\s*\.replace(?:All)?\((?:[^()]|\([^()]*\))*\))+)/', $body, $chains)) {
+                foreach ($chains[1] as $chain) {
+                    $returned = $returned || self::isFullHtmlEscape($chain);
+                }
+            }
+            if (!$returned && preg_match('/return\s+' . $subject . '\s*\.replace\(\s*\/\[[^\]]+\]\/g\s*,/', $body, $mapStart, PREG_OFFSET_CAPTURE)) {
+                $returned = self::isFullHtmlEscape(substr($body, $mapStart[0][1] + 6));
+            }
+            if ($returned) {
                 $helpers[] = $name;
             }
         }
@@ -806,10 +835,11 @@ final class OutputEscapingScan
             // handler or an unquoted attribute needs more than HTML escaping.
             $before = '';
             foreach ($parts as $part) {
+                $part = self::stripJsParens($part);
                 $literal = self::jsLiteral($part);
                 if ($literal === null) {
                     $ctx = self::contextOf($before, false);
-                    if ((str_starts_with($ctx, 'on') || $ctx === 'uq' || $ctx === 'js') && !preg_match('/^-?\d+(?:\.\d+)?$/', $part)) {
+                    if ((str_starts_with($ctx, 'on') || str_starts_with($ctx, 'url') || in_array($ctx, ['uq', 'tag', 'js', 'jsurl'], true)) && !preg_match('/^-?\d+(?:\.\d+)?$/', $part)) {
                         return false;
                     }
                     if (!self::isSafeJs($part, $helpers)) {
@@ -843,9 +873,10 @@ final class OutputEscapingScan
     /** The text of a fixed JS string (no ${...}, no PHP), or null. */
     private static function jsLiteral(string $part): ?string
     {
-        if (str_contains($part, '<?') || !preg_match('/^(?:\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\]|\\\\.)*)"|`((?:[^`$\\\\]|\\\\.)*)`)$/s', $part, $m, PREG_UNMATCHED_AS_NULL)) {
+        if (!preg_match('/^(?:\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\]|\\\\.)*)"|`((?:[^`$\\\\]|\\\\.)*)`)$/s', self::maskPhp($part), $m, PREG_UNMATCHED_AS_NULL)) {
             return null;
         }
+        // PHP inside is checked on its own (isSafeJs). Here it stands for text.
         return stripslashes((string) ($m[1] ?? $m[2] ?? $m[3]));
     }
 
@@ -1145,7 +1176,11 @@ $check('statements keep context', $php("<?php\necho \"<option value='\";\necho \
 $check('less-than in handler', $php("<button onclick=\"if (i < 5) edit('<?= htmlspecialchars(\$raw) ?>')\">"), ['htmlspecialchars($raw)']);
 $check('less-than in earlier attribute', $php("<a title=\"Count < 5\" onclick=\"edit('<?= htmlspecialchars(\$raw) ?>')\">"), ['htmlspecialchars($raw)']);
 $check('json in multi-line template literal', $php("<script>\nconst msg = `Hello\n<?= json_encode(\$raw, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>`;\n</script>"), ['json_encode($raw, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)']);
+$check('escaped value between attributes', $php('<input type="text" <?= $this->escape($attrs) ?>>'), ['$this->escape($attrs)']);
+$check('url-encoded in javascript link', $php("<a href=\"javascript:edit('<?= rawurlencode(\$raw) ?>')\">"), ['rawurlencode($raw)']);
 // PHP: passes.
+$check('fixed attribute choice', $php("<input type=\"checkbox\" <?= \$on ? 'checked' : '' ?>>"), []);
+$check('base64 in javascript link', $php("<a href=\"javascript:edit('<?= base64_encode(\$id) ?>')\">"), []);
 $check('template script is HTML', $php("<script type=\"text/template\">\n<option value=\"<?= \$this->escape(\$x) ?>\">\n</script>"), []);
 $check('escaped json in double-quoted handler', $php('<a onclick="go(<?= $this->escape(json_encode($x)) ?>);">'), []);
 $check('handler with escaped json', $php("<a onclick=\"go(<?= htmlspecialchars(json_encode(\$x), ENT_QUOTES, 'UTF-8') ?>);\">"), []);
@@ -1207,7 +1242,12 @@ $check('map missing a character', $js("function escapeHtml(s) {\n    return Stri
 $check('escaped value in sink handler', $js($esc . "x.html('<a onclick=\"edit(\\'' + escapeHtml(raw) + '\\')\">');"), [".html '<a onclick=\"edit(\\'' + escapeHtml(raw) + '\\')\">'"]);
 $check('discarded replacements', $js("function escapeHtml(s) {\n    String(s)\n        .replace(/&/g, '&amp;')\n        .replace(/</g, '&lt;')\n        .replace(/>/g, '&gt;')\n        .replace(/\"/g, '&quot;')\n        .replace(/'/g, '&#39;');\n    return s;\n}\nx.html(escapeHtml(raw));"), ['.html escapeHtml(raw)']);
 $check('commented-out replacement', $js("function escapeHtml(s) {\n    return String(s)\n        .replace(/&/g, '&amp;')\n        // .replace(/</g, '&lt;')\n        .replace(/>/g, '&gt;')\n        .replace(/\"/g, '&quot;')\n        .replace(/'/g, '&#39;');\n}\nx.html(escapeHtml(raw));"), ['.html escapeHtml(raw)']);
+$check('translated title before handler', $js($esc . "x.html('<button title=\"<?= \$this->jsTranslate(\"Edit\") ?>\" onclick=\"edit(\\'' + escapeHtml(raw) + '\\')\">');"), [".html '<button title=\"<?= \$this->jsTranslate(\"Edit\") ?>\" onclick=\"edit(\\'' + escapeHtml(raw) + '\\')\">'"]);
+$check('early return then discarded chain', $js("function escapeHtml(s) {\n    if (!s) return '';\n    String(s)\n        .replace(/&/g, '&amp;')\n        .replace(/</g, '&lt;')\n        .replace(/>/g, '&gt;')\n        .replace(/\"/g, '&quot;')\n        .replace(/'/g, '&#39;');\n    return s;\n}\nx.html(escapeHtml(raw));"), ['.html escapeHtml(raw)']);
+$check('escaped value between attributes in sink', $js($esc . "x.html('<input ' + escapeHtml(raw) + '>');"), [".html '<input ' + escapeHtml(raw) + '>'"]);
+$check('write args keep context', $js($esc . "document.write('<a onclick=\"edit(\\'', escapeHtml(raw), '\\')\">');"), ["document.write '<a onclick=\"edit(\\'', escapeHtml(raw), '\\')\">'"]);
 // JS: passes.
+$check('helper with early return', $js("function escapeHtml(s) {\n    if (!s) return '';\n    return String(s)\n        .replace(/&/g, '&amp;')\n        .replace(/</g, '&lt;')\n        .replace(/>/g, '&gt;')\n        .replace(/\"/g, '&quot;')\n        .replace(/'/g, '&#39;');\n}\nx.html(escapeHtml(raw));"), []);
 $check('chain helper', $js("function esc(text) {\n    return String(text)\n        .replace(/&/g, '&amp;')\n        .replace(/</g, '&lt;')\n        .replace(/>/g, '&gt;')\n        .replace(/\"/g, '&quot;')\n        .replace(/'/g, '&#039;');\n}\nx.html(esc(raw));"), []);
 $check('map helper', $js("function escapeHtml(s) {\n    return String(s).replace(/[&<>\"']/g, function (c) {\n        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' })[c];\n    });\n}\nx.html(escapeHtml(raw));"), []);
 $check('fixed htmlTranslate inside sink string', $js("x.html('<b><?= \$this->htmlTranslate(\"Save\") ?></b>');"), []);
