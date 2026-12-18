@@ -17,13 +17,23 @@ class Bootstrap extends Zend_Application_Bootstrap_Bootstrap
 
             // Generate CSRF token if not already generated
             Application_Service_SecurityService::generateCSRF();
+
+            // Lets the session download the exports its responses name
+            Zend_Controller_Front::getInstance()->setResponse(new Pt_Commons_HttpResponse());
         }
 
         /** @var Zend_Controller_Router_Rewrite $router */
         $router = Zend_Controller_Front::getInstance()->getRouter();
 
         $router->addRoute('captchaRoute', new Zend_Controller_Router_Route('captcha/:r', ['controller' => 'captcha', 'action' => 'index', 'r' => '']));
-        $router->addRoute('downloadRoute', new Zend_Controller_Router_Route('d/:filepath', ['controller' => 'download', 'action' => 'index', 'filepath' => '']));
+        // /temporary/<name>: exports, served after a check of who made them.
+        // See TemporaryController and Pt_Commons_TemporaryFiles.
+        $router->addRoute('temporaryRoute', new Zend_Controller_Router_Route_Regex(
+            'temporary/(.+)',
+            ['module' => 'default', 'controller' => 'temporary', 'action' => 'index'],
+            [1 => 'path'],
+            'temporary/%s'
+        ));
         // /dl/ — new encrypted-token download route; see Pt_Commons_SignedDownload.
         $router->addRoute('signedDownloadRoute', new Zend_Controller_Router_Route('dl/:token', ['controller' => 'dl', 'action' => 'index', 'token' => '']));
         $router->addRoute('checkCaptchaRoute', new Zend_Controller_Router_Route_Static('captcha/check-captcha', ['controller' => 'captcha', 'action' => 'check-captcha']));

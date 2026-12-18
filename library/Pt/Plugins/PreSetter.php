@@ -327,7 +327,7 @@ class Pt_Plugins_PreSetter extends Zend_Controller_Plugin_Abstract
             $request->getModuleName() == 'default' &&
             $request->getControllerName() != 'shipment-form'  &&
             $request->getControllerName() != 'auth' &&
-            $request->getControllerName() != 'download'  &&
+            $request->getControllerName() != 'temporary'  &&
             $request->getControllerName() != 'error' &&
             $request->getControllerName() != 'index' &&
             $request->getControllerName() != 'captcha' &&

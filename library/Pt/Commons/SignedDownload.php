@@ -15,10 +15,6 @@
  * Token format on the wire (all components url-safe-base64'd as one blob):
  *
  *   [12 bytes IV][16 bytes AES-GCM tag][N bytes ciphertext]
- *
- * Old /d/ links keep working unchanged via DownloadController; migrate callers
- * to ::url() at leisure, then delete the /d/ route once the audit log shows
- * zero unsigned hits.
  */
 final class Pt_Commons_SignedDownload
 {

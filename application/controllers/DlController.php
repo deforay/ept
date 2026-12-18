@@ -5,8 +5,8 @@
  *
  * Token is an AES-256-GCM ciphertext produced by Pt_Commons_SignedDownload::url()
  * and carries the absolute path, an expiry timestamp, and an auth-required
- * flag. Replaces the legacy /d/<base64> route, which exposes the path in plain
- * text and has no expiry. /d/ remains operational until all callers migrate.
+ * flag. It replaced the /d/<base64> route, which showed the path in plain
+ * text, had no expiry and needed no sign-in. /d/ is gone.
  */
 class DlController extends Zend_Controller_Action
 {
@@ -63,7 +63,7 @@ class DlController extends Zend_Controller_Action
 
         $this->view->filePath = $realPath;
         $this->_helper->layout()->disableLayout();
-        // Reuse the existing /d/ view template — same Content-Disposition streaming.
+        // The shared download view streams the file.
         // setNoRender prevents Zend from auto-resolving dl/index.phtml.
         $this->_helper->viewRenderer->setNoRender(true);
         echo $this->view->render('download/index.phtml');

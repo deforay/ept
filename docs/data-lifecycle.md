@@ -16,7 +16,7 @@ Paths are relative to the installation unless stated otherwise.
 | `public/uploads/` | Uploaded files and application-generated supporting files | Must be included in file backup scope |
 | `public/uploads/track-api/` | Compressed API request and response bodies | May contain credentials or tokens |
 | `downloads/` | Generated report outputs | Recovery must preserve or deliberately regenerate required outputs |
-| `public/temporary/` | Temporary exports and scratch files | Subject to cleanup |
+| `public/temporary/` | Temporary exports and scratch files. Apache does not serve them: `/temporary/<name>` goes to `TemporaryController`, which serves a file to an admin, or to the browser session it was made for | Subject to cleanup |
 | `logs/` | Application logs | May contain operational and account information |
 | `backups/` | Default database archive destination | Same-host storage alone does not protect against host loss |
 | `backups/config/` | Snapshots of `application.ini`, and `templates.*.zip` with certificate templates, report letterheads and logos | Contains secrets and is not a full configuration backup |
