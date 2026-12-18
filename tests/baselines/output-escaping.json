@@ -1,0 +1,2370 @@
+{
+    "php": {
+        "application/layouts/scripts/admin.phtml": {
+            "$contentShell": 1,
+            "$dtFormat": 1,
+            "$footerText": 1,
+            "$mailProblemText": 1,
+            "$mailProblem['reason'] === 'failing' ? sprintf($this->translate->_('Contact messages received since then, not emailed to anyone: %d.'), $unemailedContacts) : sprintf($this->translate->_('Contact messages received in the last %d days, not emailed to anyone: %d.'), Application_Service_Common::UNEMAILED_CONTACT_DAYS, $unemailedContacts)": 1,
+            "$mismatchNote": 1,
+            "$nCount": 1,
+            "$nCount > 0 ? ' (' . $nCount . ')' : ''": 1,
+            "$nCount > 99 ? '99+' : $nCount": 1,
+            "$notify": 1,
+            "$trainingText": 1
+        },
+        "application/layouts/scripts/home.phtml": {
+            "$eptLogo": 1,
+            "$topBarColor": 1,
+            "($trainingText)": 1
+        },
+        "application/layouts/scripts/layout.phtml": {
+            "$authNameSpace->first_name": 1,
+            "$authNameSpace->last_name": 1,
+            "$dtFormat": 1,
+            "$skinColorFromConfig": 1,
+            "$topBarColor": 1,
+            "$trainingText": 1,
+            "($authNameSpace->announcementMsg)": 1,
+            "($configData['training_instance_text'])": 1,
+            "($footerText !== '' ? \"$footerText | \" : '')": 1
+        },
+        "application/modules/admin/views/scripts/announcement/compose.phtml": {
+            "$participant['participant_id']": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1
+        },
+        "application/modules/admin/views/scripts/api-history/index.phtml": {
+            "$list": 2,
+            "$list['requested_by']": 1,
+            "ucwords($list['name'])": 1,
+            "ucwords(str_replace(\"-\", \" \", $list))": 2
+        },
+        "application/modules/admin/views/scripts/certificate-batches/index.phtml": {
+            "$certificatesUrl": 2
+        },
+        "application/modules/admin/views/scripts/certificate-templates/design.phtml": {
+            "$backUrl": 1,
+            "$designUrl": 1,
+            "$json($fieldLabels)": 1,
+            "$json($fontLabels)": 1,
+            "$json($this->layout)": 1,
+            "$json($this->pageSize)": 1,
+            "$json($this->scheme)": 1,
+            "$json($this->type)": 1,
+            "$json(array_values($this->samples))": 1,
+            "$previewUrl": 1,
+            "$saveUrl": 1,
+            "Application_Service_CertificateTemplates::MIN_SHRINK": 1
+        },
+        "application/modules/admin/views/scripts/certificate-templates/index.phtml": {
+            "$batchesUrl": 1,
+            "$designUrl": 2,
+            "$downloadUrl": 1,
+            "$field": 1,
+            "$previewUrl": 2,
+            "$query": 3,
+            "$removeUrl": 1,
+            "$type": 2,
+            "$uploadUrl": 1,
+            "sprintf($this->htmlTranslate(\"%d fields that ePT does not fill:\"), count($slot['unknown']))": 1,
+            "sprintf($this->htmlTranslate(\"%d of %d templates ready\"), $uploaded, $total)": 1
+        },
+        "application/modules/admin/views/scripts/covid19-gene-type/add.phtml": {
+            "$scheme->scheme_id": 1,
+            "$scheme->scheme_name": 1
+        },
+        "application/modules/admin/views/scripts/covid19-gene-type/edit.phtml": {
+            "$scheme->scheme_id": 1,
+            "$scheme->scheme_name": 1,
+            "$this->result['gene_id']": 2,
+            "$this->result['gene_name']": 1
+        },
+        "application/modules/admin/views/scripts/custom-test/add.phtml": {
+            "$this->defaultDateFormat()": 2
+        },
+        "application/modules/admin/views/scripts/custom-test/edit.phtml": {
+            "$dis": 2,
+            "$dupExclude": 2,
+            "$formAction": 1,
+            "$innerCount": 14,
+            "$isClone ? strtoupper((string) $sourceSchemeCode) : ''": 1,
+            "$jsonConfig['additionalDetailLabel'] ?? null": 1,
+            "$ro": 1,
+            "$rowCount": 37,
+            "$row['high_range'] ?? null": 1,
+            "$row['low_range'] ?? null": 1,
+            "$row['minimum_number_of_responses'] ?? null": 1,
+            "$row['sd_scaling_factor'] ?? null": 1,
+            "$row['threshold_range'] ?? null": 1,
+            "$row['uncertainy_scaling_factor'] ?? null": 1,
+            "$row['uncertainy_threshold'] ?? null": 1,
+            "$schemeCodeValue": 1,
+            "$schemeNameValue": 1,
+            "$tb['effectiveDate'] ?? null": 1,
+            "$this->defaultDateFormat()": 2,
+            "$this->effectiveDate ?? null": 1,
+            "$this->passingScore ?? ''": 1,
+            "$this->reportVersion ?? null": 1,
+            "$value['response'] ?? null": 1,
+            "$value['result_code'] ?? null": 2,
+            "$value['sort_order'] ?? null": 1,
+            "($innerCount + 1)": 2,
+            "(isset($row['sub_scheme']) && !empty($row['sub_scheme'])) ? $row['sub_scheme'] : ''": 1,
+            "Pt_Commons_MiscUtility::encodeId($this->result['schemeResult']['scheme_id'])": 1
+        },
+        "application/modules/admin/views/scripts/custom-test/import-details.phtml": {
+            "$innerCount": 14,
+            "$innerCount + 1": 1,
+            "$innerCount - 1": 1,
+            "$rowCount": 41,
+            "$this->defaultDateFormat()": 2
+        },
+        "application/modules/admin/views/scripts/data-managers/_participant-dual-list.phtml": {
+            "$a['affiliate']": 2,
+            "$c['id']": 1,
+            "$c['iso_name']": 1,
+            "$dmIdForMap": 1,
+            "$n['network_id']": 1,
+            "$n['network_name']": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/add.phtml": {
+            "$cou['id']": 1,
+            "$cou['iso_name']": 1,
+            "$this->passLength ?? 8": 1,
+            "$title": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/bulk-import-ptcc-review.phtml": {
+            "$counts['err']": 1,
+            "$counts['new']": 1,
+            "$counts['same']": 1,
+            "$counts['skip']": 1,
+            "$counts['upd']": 1,
+            "$r['badge']": 1,
+            "$r['status']": 1,
+            "$statusLabels[$r['badge']]": 1,
+            "$unmapped": 1,
+            "($fieldLabels[$field] ?? $this->escape($field))": 1,
+            "sprintf($this->htmlTranslate(\"%d active PTCC(s) are not in this file and will be deactivated.\"), count($deactivated))": 1,
+            "sprintf($this->htmlTranslate(\"%d of %d row(s) are ready to import\"), $importable, count($rows))": 1,
+            "sprintf($this->htmlTranslate(\"%d update(s) will clear existing details because those cells are blank in the file.\"), $clearing)": 1,
+            "sprintf($this->htmlTranslate(\"Import %d row(s)\"), $importable)": 1,
+            "sprintf($this->htmlTranslate(\"Passwords will be reset for %d existing PTCC(s).\"), $updatedExisting)": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/bulk-import-ptcc-statistics.phtml": {
+            "$insertedCount": 1,
+            "$label": 1,
+            "$r['status']": 1,
+            "$skippedCount": 1,
+            "$updatedCount": 1,
+            "sprintf($this->htmlTranslate(\"%d of %d row(s) were saved.\"), $savedCount, $totalCount)": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/bulk-reset-by-list.phtml": {
+            "$formAction": 1,
+            "sprintf($this->translate->_('%d inactive account(s) will be skipped. Inactive accounts cannot log in, so their passwords stay unchanged and they get no email.'), $inactiveCount)": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/bulk-reset-password.phtml": {
+            "sprintf($this->translate->_('%d inactive account(s) will be skipped. Inactive accounts cannot log in, so their passwords stay unchanged and they get no email.'), $inactiveCount)": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/check-dm-duplicate.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/edit.phtml": {
+            "$cou['district']": 2,
+            "$cou['id']": 1,
+            "$cou['iso_name']": 1,
+            "$cou['state']": 2,
+            "$this->passLength ?? 8": 1,
+            "$this->rsUser['dm_id']": 1,
+            "$this->rsUser['first_name']": 1,
+            "$this->rsUser['institute']": 1,
+            "$this->rsUser['last_name']": 1,
+            "$this->rsUser['mobile']": 1,
+            "$this->rsUser['phone']": 1,
+            "$this->rsUser['primary_email']": 1,
+            "$this->rsUser['secondary_email']": 1,
+            "$title": 1,
+            "(isset($this->rsUser['first_name'])) ? $this->rsUser['first_name'] : \"\"": 1,
+            "(isset($this->rsUser['lab'])) ? $this->rsUser['lab'] : \"\"": 1,
+            "(isset($this->rsUser['last_name'])) ? $this->rsUser['last_name'] : \"\"": 1,
+            "(isset($this->rsUser['phone'])) ? $this->rsUser['phone'] : \"\"": 1,
+            "(isset($this->rsUser['primary_email'])) ? $this->rsUser['primary_email'] : \"\"": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/export-ptcc.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/index.phtml": {
+            "$ptcc": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/mapped-participants.ajax.phtml": {
+            "$editUrl": 1,
+            "$pCount === 1 ? $this->translate->_('1 participant') : sprintf($this->translate->_('%d participants'), $pCount)": 1,
+            "$rowClass": 1,
+            "sprintf($this->translate->_('Show all %d'), $pCount)": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/reset-password.phtml": {
+            "$dmId": 2,
+            "$labCount": 1,
+            "$lastLoginTs ? sprintf($this->translate->_('Last signed in %s'), date('d M Y', $lastLoginTs)) : $this->translate->_('Never signed in')": 1,
+            "$mailSettingsUrl": 2,
+            "$passLen": 2,
+            "sprintf($this->translate->_('%d times since %s'), $g['count'], date('d M Y', $g['oldest']))": 2,
+            "sprintf($this->translate->_('%d+ characters'), $passLen)": 1,
+            "sprintf($this->translate->_('Password reset by %s'), htmlspecialchars($g['actor'], ENT_QUOTES, 'UTF-8'))": 1,
+            "sprintf($this->translate->_('Show all %d'), count($groups))": 1,
+            "sprintf($this->translate->_('This user changed their own password on %s. They may not need a reset.'), date('d M Y', $recentSelfChange))": 1,
+            "sprintf($this->translate->_('This user signed in on %s. They may not need a reset.'), date('d M Y', $recentSignIn))": 1,
+            "sprintf($this->translate->_('Unavailable: emails have been failing since %s.'), date('d M Y', $mailProblem['when']))": 1,
+            "sprintf($this->translate->_('and %d more labs'), $labCount - count($visibleLabs))": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/save-password.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/save-password.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/eid-assay/add.phtml": {
+            "$this->source": 1
+        },
+        "application/modules/admin/views/scripts/eid-assay/change-status.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/email-participants/index.phtml": {
+            "$P::LAB_FILTER_ALL": 1,
+            "$P::LAB_FILTER_PENDING": 1,
+            "$P::MANAGER_DELIVERY_COMBINED": 1,
+            "$P::MANAGER_DELIVERY_PER_LAB": 1,
+            "$audience": 1,
+            "$audienceHelp[$key]['combined']": 1,
+            "$audienceHelp[$key]['participant']": 2,
+            "$audienceHelp[$key]['per_lab']": 1,
+            "$editData ? $editData['id'] : ''": 1,
+            "$followUpNames[$audience]": 1,
+            "$key": 4,
+            "$legacy !== null ? sprintf($this->htmlTranslate(\"Older form: %s\"), $legacy) : ''": 1,
+            "$mergeDescriptions[$key]": 1,
+            "$mergeLabels[$key] ?? $key": 2,
+            "$templateNames[$purpose] ?? $this->escape(ucwords(str_replace(\"_\", \" \", $purpose)))": 1,
+            "Application_Service_Participants::LAB_FILTER_ALL": 1,
+            "Application_Service_Participants::MANAGER_DELIVERY_COMBINED": 1,
+            "sprintf($this->htmlTranslate(\"Time zone: %s. Recipients are worked out at the send time.\"), $this->escape($this->timezone))": 1,
+            "sprintf($this->htmlTranslate(\"Times are in the %s time zone. Recipients are worked out when the email goes out, so labs enrolled after it was scheduled are included. An email that is partway out can still be paused or cancelled: the messages not yet sent are held back.\"), $this->escape($this->timezone))": 1
+        },
+        "application/modules/admin/views/scripts/enrollments/bulk-enrollment-done.phtml": {
+            "sprintf($this->htmlTranslate(\"%d participant(s) added, %d removed.\"), (int) $response['added'], (int) $response['removed'])": 1,
+            "sprintf($this->htmlTranslate(\"%s: %s is saved\"), $this->escape($this->schemeName), $this->escape($listLabel))": 1
+        },
+        "application/modules/admin/views/scripts/enrollments/bulk-enrollment-review.phtml": {
+            "$badgeClass[$r['status']]": 1,
+            "$counts['add']": 1,
+            "$counts['err']": 1,
+            "$counts['same']": 1,
+            "$counts['skip']": 1,
+            "$r['reason'] !== '' ? '<br><span class=\"muted\">' . $reasons[$r['reason']] . '</span>' : ''": 2,
+            "$r['status']": 1,
+            "$reasons[$r['reason']] ?? ''": 1,
+            "$removing": 1,
+            "$statusLabels[$r['status']]": 1,
+            "$statusLabels['rem']": 1,
+            "sprintf($this->htmlTranslate(\"%d participant(s) are on this list but not in the file, and will be removed from it.\"), $removing)": 1,
+            "sprintf($this->htmlTranslate(\"%d row(s) have a Participant ID that matches no participant.\"), $counts['err'])": 1,
+            "sprintf($this->htmlTranslate(\"%d to add and %d to remove on %s: %s\"), $counts['add'], $removing, $this->escape($this->schemeName), $this->escape($listLabel))": 1,
+            "sprintf($this->htmlTranslate(\"This file changes nothing on %s: %s\"), $this->escape($this->schemeName), $this->escape($listLabel))": 1
+        },
+        "application/modules/admin/views/scripts/enrollments/index.phtml": {
+            "$args": 7,
+            "sprintf($this->translate->_('%d archived lists. Their participants are still enrolled. Archived lists are not offered in Ship It.'), count($archived))": 1,
+            "sprintf($this->translate->_('%d older lists saved without a scheme. Assign a scheme to edit one.'), count($noScheme))": 1,
+            "sprintf($this->translate->_('%d participants enrolled'), $group['enrolled'])": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/add-manual-limits-bulk.phtml": {
+            "$col['key']": 2,
+            "$fmt($row[$col['val']] ?? null)": 1,
+            "$method": 1,
+            "$sampleId": 3,
+            "$sysVal": 3
+        },
+        "application/modules/admin/views/scripts/evaluate/delete-dts-response.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/exclude-participant.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/exclude-participant.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/get-shipments.ajax.phtml": {
+            "$next": 1,
+            "$responsePercentage": 1,
+            "$views ? '<div class=\"report-flow-main\">' . implode('', $views) . '</div>' : '<span class=\"rf-none\">&ndash;</span>'": 1,
+            "Application_Service_Shipments::statusCellHtml($shipment, ucfirst((string) $shipment['shipment_status']))": 1,
+            "implode('', $others)": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/index.phtml": {
+            "$this->showcalc": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/keep-overrides-dialog.phtml": {
+            "$inputId": 2
+        },
+        "application/modules/admin/views/scripts/evaluate/shipment.phtml": {
+            "$buttonText": 1,
+            "$country['id']": 1,
+            "$dt['district']": 2,
+            "$nonResponse": 1,
+            "$reg['region']": 2,
+            "$reported": 1,
+            "$shipment['number_of_samples']": 1,
+            "$shipment['participant_count']": 1,
+            "$shipment['scheme_name']": 1,
+            "$shipment['shipment_code']": 1,
+            "$st['state']": 2,
+            "$this->auditHistoryLink('shipment', $this->shipment[0]['shipment_id'], (string) $this->shipment[0]['shipment_code'])": 1,
+            "$this->id": 1,
+            "$this->override": 1,
+            "$this->shipment[0]['distribution_code']": 2,
+            "$this->shipment[0]['scheme_name']": 1,
+            "$this->shipment[0]['shipment_code']": 1,
+            "(isset($overrideStatus) && $overrideStatus != \"\") ? $overrideStatus : true": 1,
+            "(isset($shipment['number_passed']) && $shipment['number_passed'] >= 0) ? $shipment['number_passed'] : 0": 1,
+            "ucfirst($shipment['shipment_status'])": 1,
+            "ucwords($country['iso_name'])": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/update-shipment-comment.ajax.phtml": {
+            "$this->message": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/update-shipment-status.ajax.phtml": {
+            "$this->message": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/vl-range.ajax.phtml": {
+            "$calculatedOn": 1,
+            "$csrfNamespace->token": 2,
+            "$hasManual ? ($dispM($mCenter) . ' / ' . $dispM($mSd)) : '—'": 1,
+            "$hasManual ? ($dispM($r['manual_low_limit'] ?? null) . ' &ndash; ' . $dispM($r['manual_high_limit'] ?? null)) : '—'": 1,
+            "$manualEditedOn": 1,
+            "$r ? $rangeCell($r['low'] ?? null, $r['high'] ?? null) : '—'": 1,
+            "$r ? ($disp($center) . ' / ' . $disp($r['sd'] ?? null)) : '—'": 1,
+            "$sampleId": 3,
+            "$vlAssay": 2,
+            "sprintf($this->translate->_('%s participants combined'), (int) $combined)": 1,
+            "sprintf($this->translate->_('%s participants combined'), 0)": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/vl-sample-plot.phtml": {
+            "$overallMean": 2,
+            "$sampleName": 1,
+            "implode(\",\", $assayNames)": 1,
+            "implode(\",\", $range)": 1
+        },
+        "application/modules/admin/views/scripts/feedback-responses/edit.phtml": {
+            "$row ?? null": 1,
+            "$this->questions['question_code'] ?? null": 1,
+            "$this->questions['question_text'] ?? null": 1,
+            "$this->type": 1,
+            "($key + 1)": 1
+        },
+        "application/modules/admin/views/scripts/feedback-responses/feedback-form.phtml": {
+            "$audience['hint']": 1,
+            "$audience['label']": 2,
+            "$key": 6,
+            "$openForDays": 1,
+            "$rowId": 1,
+            "$value": 2,
+            "sprintf($this->htmlTranslate(\"%d questions\"), (int) $row['questionCount'])": 1,
+            "sprintf($this->htmlTranslate(\"Copy the %s feedback form\"), $this->escape($shipmentCode))": 1,
+            "sprintf($this->htmlTranslate(\"Feedback form for %s\"), $this->escape($shipmentCode))": 1
+        },
+        "application/modules/admin/views/scripts/feedback-responses/get-feedback-response-report.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/feedback-responses/shipment-questions.phtml": {
+            "$audienceLabels[$row['form_show_to']]": 1,
+            "$encodedId": 2,
+            "$stateTitle !== '' ? 'title=\"' . $stateTitle . '\"' : ''": 1,
+            "$state[0]": 1,
+            "$state[1]": 1,
+            "sprintf($this->htmlTranslate(\"%d days after finalization\"), $openForDays)": 1
+        },
+        "application/modules/admin/views/scripts/files-for-participants/get-participants-for-files.phtml": {
+            "$result": 1
+        },
+        "application/modules/admin/views/scripts/files-for-participants/index.phtml": {
+            "$country['id']": 1,
+            "$res['result_id']": 1,
+            "$res['result_name']": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1,
+            "ucwords($country['iso_name'])": 1
+        },
+        "application/modules/admin/views/scripts/global-config/index.phtml": {
+            "$bounce->folder ?? null": 1,
+            "$bounce->host ?? null": 1,
+            "$bounce->port ?? null": 1,
+            "$bounce->username ?? null": 1,
+            "$contactEmailWarning('admin_email', (string) ($this->admin_email ?? ''))": 1,
+            "$contactEmailWarning('support_email', (string) ($this->support_email ?? ''))": 1,
+            "$emailConfig->bcc ?? null": 1,
+            "$emailConfig->cc ?? null": 1,
+            "$emailConfig->fromEmail ?? null": 1,
+            "$emailConfig->fromName ?? null": 1,
+            "$emailConfig->host ?? null": 1,
+            "$emailConfig->port ?? null": 1,
+            "$emailConfig->username ?? null": 1,
+            "$label": 1,
+            "$schemes[\"scheme_id\"]": 1,
+            "$statusClass": 1,
+            "$this->additional_institute_details": 1,
+            "$this->certificates ?? ''": 1,
+            "$this->custom_field_1": 1,
+            "$this->custom_field_2": 1,
+            "$this->custom_field_needed ?? \"no\"": 1,
+            "$this->date_format": 1,
+            "$this->direct_participant_login ?? \"no\"": 1,
+            "$this->enable_admin_email_notification ?? \"no\"": 1,
+            "$this->enable_capa ?? \"no\"": 1,
+            "$this->enable_login_attempt_ban ?? \"no\"": 1,
+            "$this->evaluate_before_generating_reports ?? \"no\"": 1,
+            "$this->footer_text ?? null": 1,
+            "$this->generic_test_config ?? \"no\"": 1,
+            "$this->institute_address": 1,
+            "$this->institute_name": 1,
+            "$this->job_completion_alert_mails": 1,
+            "$this->late_submission_grace_minutes ?? 0": 1,
+            "$this->max_attempts_for_perm_ban ?? 10": 1,
+            "$this->max_attempts_for_temp_ban ?? 3": 1,
+            "$this->participant_feedback ?? \"no\"": 1,
+            "$this->participant_login_password_length": 1,
+            "$this->participant_login_prefix": 1,
+            "$this->participant_testkits_approved_only ?? \"no\"": 1,
+            "$this->participants_can_edit_name ?? \"no\"": 1,
+            "$this->pt_program_name": 1,
+            "$this->pt_program_short_name": 1,
+            "$this->temporary_login_ban_time ?? 5": 1,
+            "$this->training_instance_text": 1,
+            "$tzOffset": 1,
+            "sprintf( $lastVerify['ok'] ? $this->translate->_('Last verified on %s by %s: email works.') : $this->translate->_('Last verified on %s by %s: email does not work.'), $verifiedOn, $this->escape((string) ($lastVerify['by'] ?? '')) )": 1,
+            "sprintf( $this->translate->_(\"Last checked on %s: read %d new message(s) and marked %d address(es) as bounced.\"), $this->escape(Pt_Commons_DateUtility::humanReadableDateFormat($lastRun['at'], true)), (int) $lastRun['scanned'], (int) $lastRun['hard'] )": 1,
+            "sprintf($lastVerify['ok'] ? $this->translate->_('Checked automatically on %s: email works.') : $this->translate->_('Checked automatically on %s: email does not work.'), $verifiedOn)": 1,
+            "sprintf($this->translate->_(\"%d older message(s) are still waiting; up to 200 are read every 30 minutes.\"), (int) $lastRun['waiting'])": 1,
+            "sprintf($this->translate->_(\"Addresses marked as bounced so far: %d.\"), $bounceStatus['bounced'])": 1,
+            "sprintf($this->translate->_(\"Most recent on %s.\"), $this->escape(Pt_Commons_DateUtility::humanReadableDateFormat($bounceStatus['lastBounceAt'], true)))": 1,
+            "sprintf($this->translate->_(\"The last check failed on %s:\"), $this->escape(Pt_Commons_DateUtility::humanReadableDateFormat($lastRun['at'], true)))": 1,
+            "ucwords($schemes[\"scheme_name\"])": 1
+        },
+        "application/modules/admin/views/scripts/help/index.phtml": {
+            "$t['html']": 1
+        },
+        "application/modules/admin/views/scripts/home-config/index.phtml": {
+            "$answer": 1,
+            "$faq": 1,
+            "$home->additionalLink ?? null": 1,
+            "$home->additionalLinkText ?? null": 1,
+            "$home->heading1 ?? null": 1,
+            "$home->heading2 ?? null": 1,
+            "$home->heading3 ?? null": 1,
+            "$home->icon1 ?? ''": 1,
+            "$home->icon1 ?? null": 1,
+            "$home->icon2 ?? ''": 1,
+            "$home->icon2 ?? null": 1,
+            "$home->icon3 ?? ''": 1,
+            "$home->icon3 ?? null": 1,
+            "$home->subHeading1 ?? null": 1,
+            "$home->subHeading2 ?? null": 1,
+            "$home->subHeading3 ?? null": 1,
+            "$home->title ?? null": 1,
+            "$home->videoUrl ?? null": 1,
+            "$this->home_left_logo": 2,
+            "$this->home_right_logo": 2,
+            "isset($this->banner['image']) && trim($this->banner['image']) != '' ? $this->banner['image'] : ''": 1
+        },
+        "application/modules/admin/views/scripts/home-section-links/add.phtml": {
+            "$section1Name": 1,
+            "$section2Name": 1,
+            "$section3Name": 1,
+            "$title": 1
+        },
+        "application/modules/admin/views/scripts/home-section-links/edit.phtml": {
+            "$section1Name": 1,
+            "$section2Name": 1,
+            "$section3Name": 1,
+            "$sectionImage": 2,
+            "$this->result['display_order']": 1,
+            "$this->result['id']": 1,
+            "$this->result['link']": 1,
+            "$this->result['text']": 1,
+            "$title": 1
+        },
+        "application/modules/admin/views/scripts/home-section-links/index.ajax.phtml": {
+            "$this->message": 1
+        },
+        "application/modules/admin/views/scripts/home-section-links/index.phtml": {
+            "$section1Name": 1,
+            "$section2Name": 1,
+            "$section3Name": 1
+        },
+        "application/modules/admin/views/scripts/index/ept-overview.ajax.phtml": {
+            "$bg": 3,
+            "$copyHtml": 1,
+            "$esc($baseFont)": 1,
+            "$esc($card['color'])": 1,
+            "$esc($card['label'])": 1,
+            "$esc($card['value'])": 1,
+            "$esc($col)": 1,
+            "$esc($data['code'])": 1,
+            "$esc($data['date'])": 1,
+            "$esc($data['scheme'])": 1,
+            "$esc($latest['code'])": 1,
+            "$esc($latest['date'])": 1,
+            "$esc($latest['scheme'])": 1,
+            "$esc($num($o['active_participants']))": 1,
+            "$esc($num($o['finalized_shipments']))": 1,
+            "$esc($num($o['shipments_last_12_months']))": 1,
+            "$esc($num($o['shipments_this_year']))": 1,
+            "$esc($num($o['total_shipments']))": 1,
+            "$esc($num($row['participant_count']))": 2,
+            "$esc($num($row['shipment_count']))": 2,
+            "$esc($oldest['code'])": 1,
+            "$esc($oldest['date'])": 1,
+            "$esc($oldest['scheme'])": 1,
+            "$esc($schemeName)": 2,
+            "$esc($tdNum)": 7,
+            "$esc($tdStyle)": 5,
+            "$esc($thStyle)": 11,
+            "$esc($this->translate->_($key === 'oldest' ? 'Oldest Shipment' : 'Latest Shipment'))": 1,
+            "$esc($this->translate->_('Active Schemes'))": 1,
+            "$esc($this->translate->_('No data'))": 1,
+            "$esc($this->translate->_('Participants'))": 1,
+            "$esc($this->translate->_('Per Scheme Breakdown'))": 1,
+            "$esc($this->translate->_('Scheme'))": 1,
+            "$esc($this->translate->_('Shipments'))": 1,
+            "$esc($this->translate->_('ePT Overview'))": 1,
+            "$esc(date('Y'))": 1,
+            "$esc(date('d-M-Y'))": 2,
+            "$esc(strtoupper($row['scheme_type']))": 2,
+            "$renderedHtml": 1
+        },
+        "application/modules/admin/views/scripts/index/index.phtml": {
+            "$barSegment($card['excluded'], '#9aa4ae')": 1,
+            "$barSegment($card['fail'], '#c0392b')": 1,
+            "$barSegment($card['noResponse'], '#9aa4ae')": 1,
+            "$barSegment($card['pass'], '#2e9e5b')": 1,
+            "$barSegment($card['tookPart'], '#2b6cb0')": 1,
+            "$barSegment($card['unableToTest'], '#d68910')": 1,
+            "$barSegment($notShipped, '#edf0f2')": 1,
+            "$barSegment($pending, '#c8ced4')": 1,
+            "$drilldownUrl($card['shipmentId'], 'failed')": 1,
+            "$drilldownUrl($card['shipmentId'], 'neverresponded')": 1,
+            "$drilldownUrl($card['shipmentId'], 'outstanding')": 1,
+            "$drilldownUrl($card['shipmentId'], 'repeatfailers')": 1,
+            "$drilldownUrl($card['shipmentId'], 'unabletotest')": 1,
+            "$engagementColours[$bucket['key']]": 1,
+            "$engagementTotal": 1,
+            "$labsOutstanding": 1,
+            "$rateBand($round['passRate'])": 1,
+            "$rateBand($round['responseRate'])": 1,
+            "$round['rowClass'] ? 'row-' . $round['rowClass'] : ''": 1,
+            "$roundsInProgress": 1,
+            "$roundsThisYear": 1,
+            "$stageColours[$stage['key']]": 1
+        },
+        "application/modules/admin/views/scripts/index/load-charts.ajax.phtml": {
+            "$row['participantCount']": 1,
+            "$row['receivedCount']": 1,
+            "$row['shipment_code']": 2,
+            "$scheme": 4,
+            "$this->ptchart['name'][$scheme]": 1,
+            "$total": 2,
+            "addslashes($this->ptchart['name'][$scheme])": 1,
+            "implode(\"','\", array_keys($dataScheme))": 1,
+            "implode(\",\", array_values($dataScheme))": 1
+        },
+        "application/modules/admin/views/scripts/login/index.phtml": {
+            "$alertClass": 1,
+            "$eptLogo": 1,
+            "$loginButtonText": 1,
+            "$this->instituteName": 1,
+            "$trainingText": 1,
+            "Pt_Commons_MiscUtility::generateRandomNumber()": 1
+        },
+        "application/modules/admin/views/scripts/mail-template/get-mail-template.ajax.phtml": {
+            "$label": 1,
+            "$this->mailPurpose": 15,
+            "$this->mailTemplateDetails[\"from_name\"]": 1,
+            "$this->mailTemplateDetails[\"mail_bcc\"]": 1,
+            "$this->mailTemplateDetails[\"mail_cc\"]": 1,
+            "$this->mailTemplateDetails[\"mail_content\"]": 1,
+            "$this->mailTemplateDetails[\"mail_footer\"]": 1,
+            "$this->mailTemplateDetails[\"mail_from\"]": 1,
+            "$this->mailTemplateDetails[\"mail_subject\"]": 1,
+            "$this->mailTemplateDetails[\"mail_temp_id\"] ?? ''": 1,
+            "$value": 1,
+            "sprintf($this->htmlTranslate(\"Email Participants offers this version for emails to %s. Save to create it.\"), mb_strtolower(strip_tags($audienceNames[$audience])))": 1
+        },
+        "application/modules/admin/views/scripts/mail-template/get-mail-template.phtml": {
+            "$this->mailPurpose": 1,
+            "$this->mailTemplateDetails[\"from_name\"]": 1,
+            "$this->mailTemplateDetails[\"mail_bcc\"]": 1,
+            "$this->mailTemplateDetails[\"mail_cc\"]": 1,
+            "$this->mailTemplateDetails[\"mail_content\"]": 1,
+            "$this->mailTemplateDetails[\"mail_footer\"]": 1,
+            "$this->mailTemplateDetails[\"mail_from\"]": 1,
+            "$this->mailTemplateDetails[\"mail_subject\"]": 1,
+            "$this->mailTemplateDetails[\"mail_temp_id\"]": 1
+        },
+        "application/modules/admin/views/scripts/mail-template/get-push-notification.phtml": {
+            "$this->mailPurpose": 14,
+            "$this->mailTemplateDetails[\"from_name\"]": 1,
+            "$this->mailTemplateDetails[\"mail_bcc\"]": 1,
+            "$this->mailTemplateDetails[\"mail_cc\"]": 1,
+            "$this->mailTemplateDetails[\"mail_content\"]": 1,
+            "$this->mailTemplateDetails[\"mail_footer\"]": 1,
+            "$this->mailTemplateDetails[\"mail_from\"]": 1,
+            "$this->mailTemplateDetails[\"mail_subject\"]": 1,
+            "$this->mailTemplateDetails[\"mail_temp_id\"]": 1
+        },
+        "application/modules/admin/views/scripts/mail-template/index.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/mail-template/save-push-notification.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/mail-template/save-push-notification.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/partials/re-evaluate-stale-banner.phtml": {
+            "sprintf($this->htmlTranslate(\"%d shipments need re-evaluation\"), $total)": 1
+        },
+        "application/modules/admin/views/scripts/partials/scheme-config-nav.phtml": {
+            "$group['label']": 1,
+            "$href": 1,
+            "$page['label']": 1
+        },
+        "application/modules/admin/views/scripts/partials/scheme-config-open.phtml": {
+            "$schemeConfigTitle": 1,
+            "$this->schemeConfigHistory ?? ''": 1
+        },
+        "application/modules/admin/views/scripts/participant-messages/index.phtml": {
+            "isset($this->searchData) ? $status[$this->searchData] : \"Participant Messaegs\"": 1
+        },
+        "application/modules/admin/views/scripts/participants/_data-manager-dual-list.phtml": {
+            "$dmlPassLen": 3
+        },
+        "application/modules/admin/views/scripts/participants/add.phtml": {
+            "$aff['affiliate']": 2,
+            "$cou['id']": 1,
+            "$cou['iso_name']": 1,
+            "$enrolledPrograms['enrolled_programs']": 1,
+            "$enrolledPrograms['r_epid']": 1,
+            "$nw['network_id']": 1,
+            "$nw['network_name']": 1,
+            "$siteType['r_stid']": 1,
+            "$siteType['site_type']": 1,
+            "$this->participant['contact_name']": 1,
+            "$this->participant['email']": 1,
+            "$this->participant['first_name']": 1,
+            "$this->participant['last_name']": 1,
+            "$this->passLength ?? 8": 1
+        },
+        "application/modules/admin/views/scripts/participants/bulk-import-review.phtml": {
+            "$counts['err']": 1,
+            "$counts['new']": 1,
+            "$counts['same']": 1,
+            "$counts['skip']": 1,
+            "$counts['upd']": 1,
+            "$r['status']": 2,
+            "$statusLabels[$r['status']]": 1,
+            "($fieldLabels[$field] ?? $this->escape($field))": 1,
+            "($modeLabels[$duplicateMode] ?? $this->escape($duplicateMode))": 1,
+            "sprintf($this->htmlTranslate(\"%d inactive participant(s) will be made active again.\"), $reactivated)": 1,
+            "sprintf($this->htmlTranslate(\"%d of %d row(s) are ready to import\"), $importable, count($rows))": 1,
+            "sprintf($this->htmlTranslate(\"%d update(s) will clear existing details because those cells are blank in the file.\"), $clearing)": 1,
+            "sprintf($this->htmlTranslate(\"Import %d row(s)\"), $importable)": 1,
+            "sprintf($this->htmlTranslate(\"Passwords will be reset for %d existing participant(s).\"), $updatedExisting)": 1
+        },
+        "application/modules/admin/views/scripts/participants/delete-participant.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/participants/delete-participant.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/participants/edit.phtml": {
+            "$aff['affiliate']": 2,
+            "$cou['id']": 1,
+            "$cou['iso_name']": 1,
+            "$enrolledPrograms['enrolled_programs']": 1,
+            "$enrolledPrograms['r_epid']": 1,
+            "$nw['network_id']": 1,
+            "$nw['network_name']": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1,
+            "$siteType['r_stid']": 1,
+            "$siteType['site_type']": 1,
+            "$this->auditHistoryLink('participant', $this->participant['participant_id'], trim($this->participant['unique_identifier'] . ' - ' . ($this->participant['lab_name'] ?? ''), ' -'))": 1,
+            "$this->participant['additional_email']": 1,
+            "$this->participant['address']": 1,
+            "$this->participant['city']": 1,
+            "$this->participant['contact_name']": 1,
+            "$this->participant['department_name']": 1,
+            "$this->participant['district']": 1,
+            "$this->participant['email']": 1,
+            "$this->participant['first_name']": 1,
+            "$this->participant['funding_source']": 2,
+            "$this->participant['institute_name']": 1,
+            "$this->participant['last_name']": 1,
+            "$this->participant['lat']": 1,
+            "$this->participant['long']": 1,
+            "$this->participant['mobile']": 1,
+            "$this->participant['participant_id']": 2,
+            "$this->participant['pepfar_id'] ?? null": 1,
+            "$this->participant['phone']": 1,
+            "$this->participant['region']": 1,
+            "$this->participant['shipping_address']": 1,
+            "$this->participant['state']": 1,
+            "$this->participant['testing_volume']": 1,
+            "$this->participant['unique_identifier']": 1,
+            "$this->participant['zip']": 1,
+            "$this->passLength ?? 8": 1,
+            "($this->passLength ?? 8)": 1,
+            "ucwords($this->participant['status'])": 1
+        },
+        "application/modules/admin/views/scripts/participants/export-participants-details.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/participants/export-participants-map.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/participants/export-unusable-emails.ajax.phtml": {
+            "$this->result ?? ''": 1
+        },
+        "application/modules/admin/views/scripts/participants/get-participant-list.ajax.phtml": {
+            "$result": 1
+        },
+        "application/modules/admin/views/scripts/participants/get-participant-list.phtml": {
+            "$result": 1
+        },
+        "application/modules/admin/views/scripts/participants/mapped-data-managers.ajax.phtml": {
+            "$activeCount === 1 ? $this->translate->_('1 data manager') : sprintf($this->translate->_('%d data managers'), $activeCount)": 1,
+            "$changeEmailUrl": 1,
+            "$editUrl": 2,
+            "$panelClass": 1,
+            "$resetUrl": 1,
+            "$rowClass": 1,
+            "implode('', $inactiveLinks)": 1,
+            "sprintf($this->translate->_('Show all %d'), $activeCount)": 1
+        },
+        "application/modules/admin/views/scripts/participants/participant-manager-map.phtml": {
+            "$mapUrl": 2
+        },
+        "application/modules/admin/views/scripts/participants/participant-shipments.ajax.phtml": {
+            "$row['final_result_html']": 1,
+            "$shipmentCount === 1 ? $this->translate->_('1 shipment') : sprintf($this->translate->_('%d shipments'), $shipmentCount)": 1,
+            "sprintf($this->translate->_('Show all %d'), $shipmentCount)": 1
+        },
+        "application/modules/admin/views/scripts/participants/participant-upload-statistics.phtml": {
+            "$duplicateCount": 1,
+            "$label": 1,
+            "$otherErrorCount": 1,
+            "$r['status']": 1,
+            "$savedCount": 1,
+            "sprintf($this->htmlTranslate(\"%d of %d row(s) were saved.\"), $savedCount, $totalCount)": 1
+        },
+        "application/modules/admin/views/scripts/partners/edit.phtml": {
+            "$this->partner['partner_id']": 2,
+            "$this->partner['partner_name']": 1,
+            "$this->partner['sort_order']": 1
+        },
+        "application/modules/admin/views/scripts/pt-surveys/add.phtml": {
+            "$this->defaultDateFormat()": 2,
+            "implode('\",\"', $this->distributionDates)": 1
+        },
+        "application/modules/admin/views/scripts/pt-surveys/cancel.ajax.phtml": {
+            "$this->message": 1
+        },
+        "application/modules/admin/views/scripts/pt-surveys/delete.ajax.phtml": {
+            "$this->message": 1
+        },
+        "application/modules/admin/views/scripts/pt-surveys/edit.phtml": {
+            "$this->defaultDateFormat()": 2,
+            "$this->result['distribution_code']": 1,
+            "$this->result['distribution_id']": 1,
+            "implode('\",\"', $this->distributionDates)": 1,
+            "sprintf($this->translate->_(\"The code is locked because shipment %s under this PT Survey has been finalized.\"), '<strong>' . $this->escape($finalizedShipments[array_key_first($finalizedShipments)]) . '</strong>')": 1
+        },
+        "application/modules/admin/views/scripts/pt-surveys/index.phtml": {
+            "$this->searchData": 1,
+            "isset($this->searchData) ? $status[$this->searchData] : $this->translate->_(\"All PT Surveys\")": 1
+        },
+        "application/modules/admin/views/scripts/pt-surveys/ship-distribution.ajax.phtml": {
+            "$this->message": 1
+        },
+        "application/modules/admin/views/scripts/report-config/index.phtml": {
+            "$selected": 1,
+            "$this->logo": 1,
+            "$this->reportFormatPdf": 1,
+            "$this->result": 1,
+            "$this->templateTopMargin ?? ''": 1,
+            "Pt_Commons_SignedDownload::url($filePath)": 1,
+            "str_replace('.phtml', '', $folder)": 1,
+            "ucwords(str_replace('.phtml', '', $folder))": 1
+        },
+        "application/modules/admin/views/scripts/sample-not-tested-reasons/add.phtml": {
+            "$schemes[\"scheme_id\"]": 1,
+            "ucwords($schemes[\"scheme_name\"])": 1
+        },
+        "application/modules/admin/views/scripts/sample-not-tested-reasons/edit.phtml": {
+            "$schemes[\"scheme_id\"]": 1,
+            "$this->result['ntr_id']": 2,
+            "ucwords($schemes[\"scheme_name\"])": 1
+        },
+        "application/modules/admin/views/scripts/scheme-config/partials/covid19.phtml": {
+            "$covid19Config['effectiveDate'] ?? null": 1,
+            "$covid19Config['reportVersion'] ?? null": 1,
+            "$slot": 4,
+            "$testPlatform['test_type_id']": 1,
+            "$testPlatform['test_type_name']": 1,
+            "(isset($covid19Config['passPercentage']) && $covid19Config['passPercentage'] != \"\") ? $covid19Config['passPercentage'] : 0": 1
+        },
+        "application/modules/admin/views/scripts/scheme-config/partials/dts.phtml": {
+            "$dts['allowRepeatTests'] ?? \"no\"": 1,
+            "$dts['collectAdditionalTestkits'] ?? \"no\"": 1,
+            "$dts['disableOtherTestkit'] ?? \"no\"": 1,
+            "$dts['displaySampleConditionFields'] ?? \"no\"": 1,
+            "$dts['documentationScore'] ?? null": 1,
+            "$dts['dtsAlgorithmScore'] ?? null": 1,
+            "$dts['panelScore'] ?? null": 1,
+            "$dts['passPercentage'] ?? null": 1,
+            "$dts['rtriEnabled'] ?? \"no\"": 1,
+            "$fieldId": 3,
+            "$label": 1,
+            "$panel['icon']": 1,
+            "$panel['title']": 1,
+            "$panel['wrapId'] ? 'id=\"' . $panel['wrapId'] . '\" style=\"display: none;\"' : ''": 1,
+            "$slot": 2,
+            "$value": 1
+        },
+        "application/modules/admin/views/scripts/scheme-config/partials/recency.phtml": {
+            "$recency['documentationScore'] ?? null": 1,
+            "$recency['effectiveDate'] ?? null": 1,
+            "$recency['panelScore'] ?? null": 1,
+            "$recency['passPercentage'] ?? null": 1,
+            "$recency['reportVersion'] ?? null": 1
+        },
+        "application/modules/admin/views/scripts/scheme-config/partials/tb.phtml": {
+            "$tb['passPercentage'] ?? 95": 1,
+            "$tb['reportVersion'] ?? null": 1,
+            "htmlspecialchars_decode($tb['contactInfo'] ?? '')": 1
+        },
+        "application/modules/admin/views/scripts/scheme-config/partials/vl.phtml": {
+            "$vl['effectiveDate'] ?? null": 1,
+            "$vl['passPercentage'] ?? 95": 1,
+            "$vl['reportVersion'] ?? null": 1,
+            "htmlspecialchars_decode($vl['contentForIndividualVlReports'] ?? '')": 1
+        },
+        "application/modules/admin/views/scripts/schemes/manage-test-results.phtml": {
+            "$dcName": 1,
+            "$disable": 5,
+            "$encId": 2,
+            "$i": 5,
+            "$i + 1": 1,
+            "$rowTypeClass": 1,
+            "$soName": 1,
+            "$stName": 1,
+            "$this->results[0]['scheme_name']": 1,
+            "Pt_Commons_MiscUtility::encodeId($this->results[0]['scheme_id'])": 1
+        },
+        "application/modules/admin/views/scripts/shipment/cancel.ajax.phtml": {
+            "$this->message": 1
+        },
+        "application/modules/admin/views/scripts/shipment/delete-shipment-participant.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/shipment/edit.phtml": {
+            "$currentStatus": 1,
+            "$currentSwitch": 1,
+            "$dtFormat": 2,
+            "$shipmentData['shipment']['shipment_id']": 1,
+            "$this->auditHistoryLink('shipment', $shipmentData['shipment']['shipment_id'], (string) $shipmentData['shipment']['shipment_code'])": 1,
+            "implode('\",\"', array_map('addslashes', (array) $this->distributionDates))": 1
+        },
+        "application/modules/admin/views/scripts/shipment/enroll-shipment-participant.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/shipment/export-shipment-not-responded-participants.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/shipment/export-shipment-responded-participants.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/admin/views/scripts/shipment/generate-tb-form.ajax.phtml": {
+            "$this->status": 1
+        },
+        "application/modules/admin/views/scripts/shipment/get-enrollment-list.ajax.phtml": {
+            "implode(\",\", $participants)": 1
+        },
+        "application/modules/admin/views/scripts/shipment/get-participants.ajax.phtml": {
+            "$resultOptions": 1
+        },
+        "application/modules/admin/views/scripts/shipment/get-shipment-code.ajax.phtml": {
+            "$this->code": 1
+        },
+        "application/modules/admin/views/scripts/shipment/get-shipment-participants.ajax.phtml": {
+            "implode(\",\", $participants)": 1
+        },
+        "application/modules/admin/views/scripts/shipment/index.phtml": {
+            "$scheme['is_user_configured']": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1,
+            "$this->defaultDateFormat()": 1,
+            "$this->searchData": 1,
+            "$this->selectedDistribution": 1
+        },
+        "application/modules/admin/views/scripts/shipment/manage-enroll.phtml": {
+            "$this->schemeType": 1,
+            "$this->shipmentId": 6,
+            "$this->shipment['shipment']['shipment_code']": 4,
+            "strtoupper($this->shipment['shipment']['distribution_code'])": 1,
+            "strtoupper($this->shipment['shipment']['scheme_name'])": 1
+        },
+        "application/modules/admin/views/scripts/shipment/new-shipment-mail.ajax.phtml": {
+            "$this->pcount": 1
+        },
+        "application/modules/admin/views/scripts/shipment/not-participated-mail.ajax.phtml": {
+            "$this->pcount": 1
+        },
+        "application/modules/admin/views/scripts/shipment/partials/common/form-header.phtml": {
+            "$formAction": 1
+        },
+        "application/modules/admin/views/scripts/shipment/partials/common/form-scripts.phtml": {
+            "$dtFormat": 2
+        },
+        "application/modules/admin/views/scripts/shipment/partials/schemes/_dts-sample-modal.phtml": {
+            "$band": 2,
+            "$dtsKitOptions": 1,
+            "$eiaChoices": 1,
+            "$selected": 1,
+            "$testResultsOptions": 2,
+            "$wbChoices": 1
+        },
+        "application/modules/admin/views/scripts/shipment/partials/schemes/covid19.phtml": {
+            "$dtFormat": 4,
+            "$i": 1,
+            "$possibleResultsHtml": 1,
+            "$possibleResultsJs": 1,
+            "$testKitHtml": 2,
+            "$testResultsHtml": 2
+        },
+        "application/modules/admin/views/scripts/shipment/partials/schemes/dts.phtml": {
+            "$dtFormat": 7,
+            "$dtsKitOptionsJs": 2,
+            "$eiaChoicesJs": 2,
+            "$finalResultsOptions": 1,
+            "$finalResultsOptionsJs": 2,
+            "$possibleRTRIResultsJs": 1,
+            "$possibleResultsJs": 1,
+            "$possibleSyphilisResultsJs": 1,
+            "$rtriResultsOptions": 1,
+            "$syphilisResultsOptions": 1,
+            "$testResultsOptionsJs": 6,
+            "$wbChoicesJs": 2
+        },
+        "application/modules/admin/views/scripts/shipment/partials/schemes/eid.phtml": {
+            "$dtFormat": 2,
+            "$possibleResultsHtml": 1,
+            "$possibleResultsJs": 1
+        },
+        "application/modules/admin/views/scripts/shipment/partials/schemes/generic.phtml": {
+            "$dtFormat": 2,
+            "$possibleResultsHtml": 1,
+            "$possibleResultsJs": 1,
+            "$selected": 1
+        },
+        "application/modules/admin/views/scripts/shipment/partials/schemes/recency.phtml": {
+            "$assayChoicesHtml": 1,
+            "$assayChoicesJs": 2,
+            "$dtFormat": 5,
+            "$possibleResultsHtml": 1,
+            "$possibleResultsJs": 1,
+            "$testResultsHtml": 1,
+            "$testResultsJs": 2,
+            "$testSelectedResults": 1
+        },
+        "application/modules/admin/views/scripts/shipment/partials/schemes/tb.phtml": {
+            "$dtFormat": 2,
+            "$feedbackFormUrl": 3,
+            "$feedbackQuestionCount": 1,
+            "$rifFilled": 1,
+            "$rowNo": 27,
+            "$ultraFilled": 1,
+            "sprintf($this->translate->_(\"Feedback form ready — %d questions.\"), $feedbackQuestionCount)": 1,
+            "sprintf($this->translate->_(\"Feedback is off — participants won't see this %d-question form.\"), $feedbackQuestionCount)": 1
+        },
+        "application/modules/admin/views/scripts/shipment/partials/schemes/vl.phtml": {
+            "$count + 1": 1,
+            "$dtFormat": 3,
+            "$sampleId": 4,
+            "$vlAssayChoices": 3,
+            "$vlref['sample_id']": 1
+        },
+        "application/modules/admin/views/scripts/shipment/response-switch.ajax.phtml": {
+            "$this->message": 1
+        },
+        "application/modules/admin/views/scripts/shipment/ship-it.phtml": {
+            "$participant['participant_id']": 4,
+            "$renderOption($existing)": 2,
+            "$this->shipment->scheme_type": 1,
+            "$this->shipment->shipment_code": 1,
+            "$this->shipment->shipment_id": 1,
+            "strtoupper($this->shipment->scheme_type)": 1,
+            "ucwords($names['list_name'])": 1
+        },
+        "application/modules/admin/views/scripts/shipment/shipment-test-kits.phtml": {
+            "$this->shipmentId ?? null": 1
+        },
+        "application/modules/admin/views/scripts/shipment/view-enrollments.phtml": {
+            "$this->shipmentCode": 1,
+            "$this->shipment['shipment_code']": 2,
+            "$this->shipment['shipment_id']": 2
+        },
+        "application/modules/admin/views/scripts/system-admins/add.phtml": {
+            "$schemes[\"scheme_id\"]": 1,
+            "$this->passLength ?? 8": 2,
+            "ucwords($schemes[\"scheme_name\"])": 1
+        },
+        "application/modules/admin/views/scripts/system-admins/edit.phtml": {
+            "$schemes[\"scheme_id\"]": 1,
+            "$this->admin['admin_id']": 2,
+            "$this->admin['first_name']": 1,
+            "$this->admin['last_name']": 1,
+            "$this->admin['phone']": 1,
+            "$this->admin['primary_email']": 1,
+            "$this->admin['secondary_email']": 1,
+            "$this->passLength ?? 8": 1,
+            "ucwords($schemes[\"scheme_name\"])": 1
+        },
+        "application/modules/admin/views/scripts/test-platform/add.phtml": {
+            "$scheme->scheme_id": 1,
+            "$scheme->scheme_name": 1
+        },
+        "application/modules/admin/views/scripts/test-platform/edit.phtml": {
+            "$scheme->scheme_id": 1,
+            "$scheme->scheme_name": 1,
+            "$this->result['source_reference']": 1,
+            "$this->result['test_type_approval_agency']": 1,
+            "$this->result['test_type_comments']": 1,
+            "$this->result['test_type_id']": 2,
+            "$this->result['test_type_manufacturer']": 1,
+            "$this->result['test_type_name']": 1,
+            "$this->result['test_type_short_name']": 1
+        },
+        "application/modules/admin/views/scripts/test-platform/get-test-platform.ajax.phtml": {
+            "$result": 1
+        },
+        "application/modules/admin/views/scripts/testkit/add.phtml": {
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1
+        },
+        "application/modules/admin/views/scripts/testkit/edit.phtml": {
+            "$attributes['additional_info_label'] ?? ''": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1,
+            "$this->auditHistoryLink('testkit', (string) ($this->result['TestKitName_ID'] ?? ''), (string) ($this->result['TestKit_Name'] ?? ''))": 1,
+            "$this->result['TestKitName_ID']": 2,
+            "$this->result['TestKit_Comments']": 1,
+            "$this->result['TestKit_Manufacturer']": 1,
+            "$this->result['TestKit_Name_Short']": 1,
+            "$this->result['source_reference']": 1
+        },
+        "application/modules/admin/views/scripts/testkit/get-testkit.ajax.phtml": {
+            "$result": 1
+        },
+        "application/modules/admin/views/scripts/testkit/standard-kit.phtml": {
+            "$row['scheme_id']": 1,
+            "$row['scheme_name']": 1
+        },
+        "application/modules/admin/views/scripts/vl-assay/edit.phtml": {
+            "$this->vlAssay['id']": 3,
+            "$this->vlAssay['name']": 1,
+            "$this->vlAssay['short_name']": 1
+        },
+        "application/modules/reports/views/scripts/annual/index.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/certificates/index.phtml": {
+            "$batchesUrl": 1,
+            "$json($this->activeBatch ? ['batch_id' => (int) $this->activeBatch['batch_id'], 'name' => $this->activeBatch['batch_name'], 'status' => $this->activeBatch['status'], 'created_on' => Pt_Commons_DateUtility::humanReadableDateFormat($this->activeBatch['created_on'])] : null)": 1,
+            "$templatesUrl": 1,
+            "$u('approve')": 1,
+            "$u('check')": 1,
+            "$u('discard')": 1,
+            "$u('generate')": 1,
+            "$u('review')": 1,
+            "$u('shipments')": 1,
+            "$u('spreadsheet')": 1,
+            "$u('status')": 1
+        },
+        "application/modules/reports/views/scripts/common/generate-password.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/common/get-options-by-value.ajax.phtml": {
+            "$row[$this->params['returnfield']]": 1,
+            "ucwords($row[$this->params['returnfield']])": 1
+        },
+        "application/modules/reports/views/scripts/common/get-shipments-by-date.ajax.phtml": {
+            "$shipment['shipment_code']": 1,
+            "$shipment['shipment_id']": 1
+        },
+        "application/modules/reports/views/scripts/common/get-shipments-by-scheme.ajax.phtml": {
+            "$shipment['shipment_code']": 1,
+            "$shipment['shipment_id']": 1
+        },
+        "application/modules/reports/views/scripts/common/update-report-download-datetime.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/common/update-report-download-datetime.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/common/validate-password.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/common/validate-password.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/corrective-actions/index.phtml": {
+            "$caDataUrl": 1,
+            "$caExportUrl": 1,
+            "$caPdfUrl": 1,
+            "$caResponsesUrl": 1
+        },
+        "application/modules/reports/views/scripts/corrective-preventive-actions/capa-export.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/corrective-preventive-actions/capa-export.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/corrective-preventive-actions/capa.phtml": {
+            "$dtFormat": 1,
+            "($key + 1)": 2,
+            "($result['shipment_score'] + $result['documentation_score'])": 1,
+            "Pt_Commons_DateUtility::humanReadableDateFormat($result['distribution_date'])": 1,
+            "Pt_Commons_DateUtility::humanReadableDateFormat($result['response_deadline'])": 1,
+            "Pt_Commons_DateUtility::humanReadableDateFormat($result['shipment_date'])": 1,
+            "Pt_Commons_DateUtility::humanReadableDateFormat($row['action_date']) ?? null": 1
+        },
+        "application/modules/reports/views/scripts/corrective-preventive-actions/index.phtml": {
+            "$row['participant_id']": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1
+        },
+        "application/modules/reports/views/scripts/finalize/approve-replace-summary-report.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/finalize/approve-replace-summary-report.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/finalize/download-history.ajax.phtml": {
+            "$i + 1": 1
+        },
+        "application/modules/reports/views/scripts/finalize/get-finalized-shipments.ajax.phtml": {
+            "$encodedShipmentId": 2,
+            "$reported": 1,
+            "$shipmentId": 2,
+            "$shipment['number_of_samples']": 1,
+            "$shipment['participant_count']": 1,
+            "(isset($shipment['number_passed']) && $shipment['number_passed'] >= 0) ? $shipment['number_passed'] : 0": 1
+        },
+        "application/modules/reports/views/scripts/finalize/get-shipments.ajax.phtml": {
+            "$actions ? '<div class=\"report-flow-main rf-actions\">' . implode('', $actions) . '</div>' : '<span class=\"rf-none\">&ndash;</span>'": 1,
+            "$reported": 1,
+            "$shipment['number_of_samples']": 1,
+            "$shipment['participant_count']": 1,
+            "$views ? '<div class=\"report-flow-main\">' . implode('', $views) . '</div>' : '<span class=\"rf-none\">&ndash;</span>'": 1,
+            "(isset($shipment['number_passed']) && $shipment['number_passed'] >= 0) ? $shipment['number_passed'] : 0": 1,
+            "Application_Service_Shipments::statusCellHtml($shipment, ucfirst((string) $shipment['status']))": 1
+        },
+        "application/modules/reports/views/scripts/finalize/replace-summary-report.phtml": {
+            "$this->id": 1,
+            "Pt_Commons_SignedDownload::url($summaryFilePath)": 1
+        },
+        "application/modules/reports/views/scripts/finalize/send-report-mail.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/finalize/send-report-mail.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/finalize/view-finalized-shipment.phtml": {
+            "$country['id']": 1,
+            "$dt['district']": 2,
+            "$participantReportCount": 1,
+            "$pendingIndividual": 1,
+            "$pendingSummary": 1,
+            "$reg['region']": 2,
+            "$reported": 1,
+            "$shipment['number_of_samples']": 1,
+            "$shipment['participant_count']": 1,
+            "$shipment['scheme_name']": 1,
+            "$shipment['shipment_code']": 1,
+            "$st['state']": 2,
+            "$summaryReportCount": 1,
+            "$this->shipment[0]['distribution_code']": 2,
+            "$this->shipment[0]['scheme_name']": 1,
+            "$this->shipment[0]['shipment_code']": 1,
+            "$total": 2,
+            "(isset($shipment['number_passed']) && $shipment['number_passed'] >= 0) ? $shipment['number_passed'] : 0": 1,
+            "(isset($this->shipment[0]['shipment_comment']) && $this->shipment[0]['shipment_comment'] != \"\") ? $this->shipment[0]['shipment_comment'] : $this->htmlTranslate(\"No comment specified\")": 1,
+            "Pt_Commons_SignedDownload::url($summaryFilePath)": 1,
+            "Pt_Commons_SignedDownload::url($zipFilePath)": 1,
+            "ucfirst($shipment['status'])": 1,
+            "ucwords($country['iso_name'])": 1
+        },
+        "application/modules/reports/views/scripts/generate-reports/finalize.phtml": {
+            "$btnClassName": 2,
+            "$btnStates['finalizeBlockedReason']": 1,
+            "$checkReportDate": 1,
+            "$country['id']": 1,
+            "$end": 3,
+            "$finalResult": 1,
+            "$individualReports": 1,
+            "$reg['region']": 2,
+            "$reportQueue": 1,
+            "$reportTitle": 1,
+            "$reported": 1,
+            "$responseStatus": 1,
+            "$shipment['documentation_score']": 1,
+            "$shipment['map_id']": 1,
+            "$shipment['number_of_samples']": 1,
+            "$shipment['participant_count']": 1,
+            "$shipment['scheme_name']": 1,
+            "$shipment['shipment_code']": 1,
+            "$shipment['shipment_score']": 1,
+            "$start": 3,
+            "$this->shipment[0]['distribution_code']": 2,
+            "$this->shipment[0]['scheme_name']": 1,
+            "$this->shipment[0]['shipment_code']": 1,
+            "$this->shipment[0]['shipment_id']": 2,
+            "(isset($shipment['number_passed']) && $shipment['number_passed'] >= 0) ? $shipment['number_passed'] : 0": 1,
+            "ucfirst($shipment['status'])": 1,
+            "ucwords($country['iso_name'])": 1
+        },
+        "application/modules/reports/views/scripts/generate-reports/get-shipments.ajax.phtml": {
+            "$actions ? '<div class=\"report-flow-main rf-actions\">' . implode('', $actions) . '</div>' : '<span class=\"rf-none\">&ndash;</span>'": 1,
+            "$reported": 1,
+            "$shipment['number_of_samples']": 1,
+            "$shipment['participant_count']": 1,
+            "$views ? '<div class=\"report-flow-main\">' . implode('', $views) . '</div>' : '<span class=\"rf-none\">&ndash;</span>'": 1,
+            "(isset($shipment['number_passed']) && $shipment['number_passed'] >= 0) ? $shipment['number_passed'] : 0": 1,
+            "Application_Service_Shipments::statusCellHtml($shipment, ucfirst((string) $shipment['status']))": 1
+        },
+        "application/modules/reports/views/scripts/generate-reports/queue-reports-generation.phtml": {
+            "is_array($this->result) ? json_encode($this->result) : $this->result": 1
+        },
+        "application/modules/reports/views/scripts/generate-reports/shipment.phtml": {
+            "$checkReportDate": 1,
+            "$country['id']": 1,
+            "$dt['district']": 2,
+            "$reg['region']": 2,
+            "$reportQueue": 1,
+            "$reportTitle": 1,
+            "$reported": 1,
+            "$res['result_id']": 1,
+            "$res['result_name']": 1,
+            "$shipment['number_of_samples']": 1,
+            "$shipment['participant_count']": 1,
+            "$shipment['scheme_name']": 1,
+            "$shipment['shipment_code']": 1,
+            "$st['state']": 2,
+            "$this->id": 1,
+            "$this->shipment[0]['distribution_code']": 2,
+            "$this->shipment[0]['scheme_name']": 1,
+            "$this->shipment[0]['shipment_code']": 1,
+            "(isset($shipment['number_passed']) && $shipment['number_passed'] >= 0) ? $shipment['number_passed'] : 0": 1,
+            "Pt_Commons_SignedDownload::url($summaryFilePath)": 1,
+            "Pt_Commons_SignedDownload::url($testTypePath . \"-confirmatory-summary.pdf\")": 1,
+            "Pt_Commons_SignedDownload::url($testTypePath . \"-screening-summary.pdf\")": 1,
+            "Pt_Commons_SignedDownload::url($zipFilePath)": 1,
+            "ucfirst($shipment['status'])": 1,
+            "ucwords($country['iso_name'])": 1
+        },
+        "application/modules/reports/views/scripts/shipment-response-report/index.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/shipment-response-report/participant-response.ajax.phtml": {
+            "$this->response": 1
+        },
+        "application/modules/reports/views/scripts/shipment-response-report/participant-response.phtml": {
+            "$this->response": 1
+        },
+        "application/modules/reports/views/scripts/shipment-response/index.phtml": {
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1
+        },
+        "application/modules/reports/views/scripts/shipment-response/shipments-export-pdf.ajax.phtml": {
+            "$fileName": 1
+        },
+        "application/modules/reports/views/scripts/shipments/get-shipment-participant-list.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/modules/reports/views/scripts/shipments/participation-stats.ajax.phtml": {
+            "$enrolled": 1,
+            "$label['awaiting']": 1,
+            "$label['noresponse']": 1,
+            "$pct($seg['val'])": 1,
+            "$s['awaiting_eval']": 1,
+            "$s['excluded']": 1,
+            "$s['failed']": 1,
+            "$s['late_responses']": 1,
+            "$s['not_responded']": 1,
+            "$s['pass_rate']": 1,
+            "$s['passed']": 1,
+            "$s['reports_downloaded']": 1,
+            "$s['responded']": 1,
+            "$s['response_rate']": 1,
+            "$s['tested']": 1,
+            "$seg['color']": 2,
+            "$seg['label']": 2,
+            "$seg['val']": 2,
+            "$w": 1,
+            "implode(' &middot; ', $excParts)": 1,
+            "sprintf($this->htmlTranslate('%s replied but could not test'), (int) $s['unable_to_test'])": 1,
+            "sprintf($this->htmlTranslate('of %s enrolled'), (int) $s['enrolled'])": 1
+        },
+        "application/modules/reports/views/scripts/shipments/response-chart.phtml": {
+            "$responseData": 1,
+            "$responseDates": 1,
+            "$this->shipmentCode": 1
+        },
+        "application/modules/reports/views/scripts/shipments/shipments-export.ajax.phtml": {
+            "$this->exported": 1
+        },
+        "application/modules/reports/views/scripts/shipments/vl-assay-distribution.phtml": {
+            "$key": 1,
+            "$vadDataUrl": 1,
+            "$vadExportUrl": 1
+        },
+        "application/modules/reports/views/scripts/shipments/vl-sample-analysis.phtml": {
+            "$scoreHeads": 2,
+            "$vsaDataUrl": 1,
+            "$vsaExportUrl": 1,
+            "$vsaPlotUrl": 1
+        },
+        "application/modules/reports/views/scripts/testing-facility-by-ownership/get-report-data.phtml": {
+            "$shipmentTotal": 1,
+            "$this->result['overallStats']['total']": 1,
+            "isset($shipment['data'][$fundingSourceName]['count']) ? $shipment['data'][$fundingSourceName]['count'] : 0": 1,
+            "isset($shipment['data'][$fundingSourceName]['percentage']) ? $shipment['data'][$fundingSourceName]['percentage'] . '%' : '0%'": 1,
+            "isset($this->result['overallStats'][$fundingSourceName]['count']) ? $this->result['overallStats'][$fundingSourceName]['count'] : 0": 1,
+            "isset($this->result['overallStats'][$fundingSourceName]['percentage']) ? $this->result['overallStats'][$fundingSourceName]['percentage'] . '%' : '0%'": 1
+        },
+        "application/modules/reports/views/scripts/testing-facility-by-ownership/index.phtml": {
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1
+        },
+        "application/modules/reports/views/scripts/testkit/index.phtml": {
+            "$tkDataUrl": 1,
+            "$tkExportUrl": 1,
+            "$tkResponsesUrl": 1
+        },
+        "application/views/partials/date-range-presets.phtml": {
+            "Pt_Commons_DateUtility::dbUtcOffset()": 1
+        },
+        "application/views/partials/participant-performance-report.phtml": {
+            "$outcome": 1,
+            "$pprDataUrl": 1,
+            "$pprExportUrl": 1,
+            "$value": 1,
+            "$value === '' ? 'all' : $value": 1
+        },
+        "application/views/partials/participant-response-report.phtml": {
+            "$prrDataUrl": 1,
+            "$prrExportUrl": 1,
+            "$prrShipmentsUrl": 1,
+            "$value": 1
+        },
+        "application/views/partials/report-filters.phtml": {
+            "$id": 3,
+            "$rfShipmentsUrl": 1
+        },
+        "application/views/partials/report-zero-state-card.phtml": {
+            "$state['icon']": 1,
+            "$state['title']": 1,
+            "$text": 1
+        },
+        "application/views/partials/shipment-response-report.phtml": {
+            "$srrExportUrl": 1,
+            "$srrParticipantsUrl": 1,
+            "$srrStatsUrl": 1,
+            "$srrSummaryUrl": 1
+        },
+        "application/views/partials/shipments-report-grid.phtml": {
+            "$gridAjaxUrl": 1,
+            "$gridListUrl": 1,
+            "$gridStatsUrl": 1
+        },
+        "application/views/partials/tb-participants-per-country-report.phtml": {
+            "$tbcDataUrl": 1,
+            "$tbcExportUrl": 1
+        },
+        "application/views/partials/tb-results-report.phtml": {
+            "$color": 2,
+            "$key": 3,
+            "$tbrDataUrl": 1,
+            "$tbrExportUrl": 1
+        },
+        "application/views/partials/tb-workbook-report.phtml": {
+            "$wbGenerateUrl": 1
+        },
+        "application/views/scripts/auth/login.phtml": {
+            "$alertClass": 1,
+            "$attemptTimer": 1,
+            "$loginButtonText": 1,
+            "$this->userAgent()->getServerValue('request_uri')": 1,
+            "Pt_Commons_MiscUtility::generateRandomNumber()": 1,
+            "strtotime($attemptTimer) - strtotime('NOW')": 1
+        },
+        "application/views/scripts/auth/new-password.phtml": {
+            "$minLen": 1,
+            "Pt_Commons_MiscUtility::generateRandomNumber()": 1,
+            "sprintf($this->htmlTranslate(\"Please enter a valid password (minimum %d characters)\"), $minLen)": 1
+        },
+        "application/views/scripts/auth/reset-password.phtml": {
+            "Pt_Commons_MiscUtility::generateRandomNumber()": 1
+        },
+        "application/views/scripts/capa/capa-export.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/capa/capa-export.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/capa/capa.phtml": {
+            "($key + 1)": 2,
+            "($result['shipment_score'] + $result['documentation_score'])": 1,
+            "Pt_Commons_DateUtility::humanReadableDateFormat($result['distribution_date'])": 1,
+            "Pt_Commons_DateUtility::humanReadableDateFormat($result['response_deadline'])": 1,
+            "Pt_Commons_DateUtility::humanReadableDateFormat($result['shipment_date'])": 1,
+            "Pt_Commons_DateUtility::humanReadableDateFormat($row['action_date']) ?? null": 1
+        },
+        "application/views/scripts/capa/index.phtml": {
+            "$row['first_name']": 1,
+            "$row['last_name']": 1,
+            "$row['participant_id']": 1,
+            "$row['unique_identifier']": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1
+        },
+        "application/views/scripts/captcha/check-captcha.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/captcha/index.phtml": {
+            "$this->getCaptcha()": 1
+        },
+        "application/views/scripts/common/admin-evaluation-panel.phtml": {
+            "$finding['action']": 1,
+            "$finding['html']": 1,
+            "$i": 2,
+            "$resultBadge[0]": 1,
+            "$resultBadge[1]": 1,
+            "$selected('is_excluded', 'no')": 1,
+            "$selected('is_excluded', 'yes')": 1,
+            "$selected('manual_override', 'no')": 1,
+            "$selected('manual_override', 'yes')": 1,
+            "$show": 4,
+            "$showReadOnly": 4,
+            "$this->dropdownSelection($evalComments, $shipment['evaluation_comment'] ?? '', true)": 1,
+            "nl2br($this->escape($extraText))": 1,
+            "sprintf($this->htmlTranslate('Pass mark %s'), $this->escape((string) $passMark))": 1
+        },
+        "application/views/scripts/common/check-duplicate.ajax.phtml": {
+            "$this->data": 1
+        },
+        "application/views/scripts/common/delete-response.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/common/generate-password.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/common/get-corrective-actions.ajax.phtml": {
+            "Pt_Evaluation_FailureReason::correctiveActionHtml($warning)": 1,
+            "Pt_Evaluation_FailureReason::warningHtml($warning)": 1
+        },
+        "application/views/scripts/common/get-country-wise-states.ajax.phtml": {
+            "$result": 1
+        },
+        "application/views/scripts/common/get-options-by-value.ajax.phtml": {
+            "$row[$this->params['returnfield']]": 1,
+            "ucwords($row[$this->params['returnfield']])": 1
+        },
+        "application/views/scripts/common/get-shipments-by-date.ajax.phtml": {
+            "$shipment['shipment_code']": 1,
+            "$shipment['shipment_id']": 1
+        },
+        "application/views/scripts/common/get-shipments-by-scheme.ajax.phtml": {
+            "$shipment['shipment_code']": 1,
+            "$shipment['shipment_id']": 1
+        },
+        "application/views/scripts/common/get-state-districts-wise-institute.ajax.phtml": {
+            "$result": 1
+        },
+        "application/views/scripts/common/get-state-wise-districts.ajax.phtml": {
+            "$result": 1
+        },
+        "application/views/scripts/common/notify-status.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/common/update-report-download-datetime.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/common/update-report-download-datetime.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/common/validate-password.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/common/validate-password.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/contact-us/index.ajax.phtml": {
+            "$this->message": 1
+        },
+        "application/views/scripts/contact-us/index.phtml": {
+            "Pt_Commons_MiscUtility::generateRandomNumber()": 1
+        },
+        "application/views/scripts/covid19/delete.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/covid19/delete.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/covid19/response.phtml": {
+            "$commonService->generateSelectOptions($this->allGeneTypes, $gene['gene_id'], '-- Select --')": 1,
+            "$commonService->generateSelectOptions($this->allGeneTypes, null, '-- Select --')": 2,
+            "$count": 6,
+            "$display": 1,
+            "$expDate1": 1,
+            "$expDate2": 1,
+            "$expDate3": 1,
+            "$isRquired": 2,
+            "$no": 2,
+            "$reason['collect_panel_receipt_date']": 1,
+            "$reason['ntr_id']": 1,
+            "$receipt['mode_id']": 1,
+            "$resultText": 1,
+            "$sample['sample_id']": 5,
+            "$selected": 1,
+            "$testPlatform['test_type_id']": 3,
+            "$testPlatform['test_type_name']": 3,
+            "$testReceiptDate": 1,
+            "$this->customField1": 1,
+            "$this->customField2": 1,
+            "$this->shipment['shipment_date']": 1,
+            "$width": 1,
+            "($nameOfPcrReagent1)": 1,
+            "($nameOfPcrReagent2)": 1,
+            "($nameOfPcrReagent3)": 1,
+            "($pcrExpDate1)": 1,
+            "($pcrExpDate2)": 1,
+            "($pcrExpDate3)": 1,
+            "($pcrLotNo1)": 1,
+            "($pcrLotNo2)": 1,
+            "($pcrLotNo3)": 1
+        },
+        "application/views/scripts/custom-test/response.phtml": {
+            "$count": 7,
+            "$disabledAInvalid": 1,
+            "$dtFormat": 5,
+            "$kitExpiryDate": 1,
+            "$participantResponseDate": 1,
+            "$reason['collect_panel_receipt_date']": 1,
+            "$reason['ntr_id']": 1,
+            "$resultText": 1,
+            "$sample['sample_id']": 3,
+            "$this->shipment['shipment_date']": 4,
+            "$userTestConfig['additionalDetailLabel'] ?? $this->translate->_('Additional Detail')": 1,
+            "$userTestConfig['additionalDetailLabel'] ?? $this->translate->_('additional details')": 2,
+            "(isset($sample['additional_detail']) && $sample['additional_detail'] != \"\") ? $sample['additional_detail'] : ''": 1,
+            "(isset($sample['comments']) && $sample['comments'] != \"\") ? $sample['comments'] : ''": 2
+        },
+        "application/views/scripts/data-managers/reset-password.phtml": {
+            "$csrfNamespace->token": 1,
+            "$this->passLength ?? 8": 1,
+            "$this->user['dm_id']": 1,
+            "$this->user['institute']": 1,
+            "$this->user['primary_email']": 2
+        },
+        "application/views/scripts/data-managers/save-password.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/dts/delete.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/dts/delete.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/dts/response.phtml": {
+            "$algoDisplay": 2,
+            "$count": 23,
+            "$display": 1,
+            "$dtsRtriIsEditable": 4,
+            "$expDate1": 1,
+            "$expDate2": 1,
+            "$expDate3": 1,
+            "$hideQcWhenNotPerformed": 2,
+            "$isRquired": 2,
+            "$kitAttributes[$testkit['TESTKITNAMEID']]['additional_info'] ?? 0": 6,
+            "$kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_label'] ?? 0": 6,
+            "$kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_mandatory'] ?? 0": 6,
+            "$noTest": 2,
+            "$qcDate1": 1,
+            "$qcDate2": 1,
+            "$qcDate3": 1,
+            "$reason['collect_panel_receipt_date']": 1,
+            "$reason['ntr_id']": 1,
+            "$receipt['mode_id']": 1,
+            "$resultText": 1,
+            "$rexpDate1": 1,
+            "$rexpDate2": 1,
+            "$rexpDate3": 1,
+            "$rqcDate1": 1,
+            "$rqcDate2": 1,
+            "$rqcDate3": 1,
+            "$sample['kit_additional_info']": 1,
+            "$sample['sample_id']": 26,
+            "$shipmentAttributes['enableRtri']": 1,
+            "$testReceiptDate": 1,
+            "$this->customField1": 1,
+            "$this->customField2": 1,
+            "$this->shipment['shipment_date']": 1,
+            "$verdictBadge($verdict, $sample)": 1,
+            "$width": 49,
+            "($noTest + 1)": 2,
+            "($noTest + 2)": 1,
+            "($sample['mandatory'] == 1) ? \" <span class='mandatory vlResultMandatory recency-mandatory rm-\" . $count . \"'>*</span>\" : \"&nbsp;&nbsp;<span class='mandatory vlResultMandatory recency-mandatory rm-\" . $count . \"' style='visibility:hidden;'>*</span>\"": 1,
+            "($width * 3)": 2,
+            "($width * 4)": 3,
+            "sprintf($this->htmlTranslate(\"Please select the result for %s\"), htmlspecialchars($sample['sample_label'], ENT_QUOTES, 'UTF-8'))": 1,
+            "sprintf($this->htmlTranslate('%1$d of %2$d samples had a problem in the last evaluation. They are marked below.'), $failedSampleCount, $evaluatedSampleCount)": 1,
+            "sprintf($this->htmlTranslate('All %d samples were correct in the last evaluation.'), $evaluatedSampleCount)": 1
+        },
+        "application/views/scripts/eid/response.phtml": {
+            "$count": 2,
+            "$dAssayId": 1,
+            "$dAssayName": 1,
+            "$display": 1,
+            "$dtFormat": 3,
+            "$eAssayId": 1,
+            "$eAssayName": 1,
+            "$isRquired": 2,
+            "$reason['collect_panel_receipt_date']": 1,
+            "$reason['ntr_id']": 1,
+            "$receipt['mode_id']": 1,
+            "$sample['hiv_ct_od']": 1,
+            "$sample['ic_qs']": 1,
+            "$sample['sample_id']": 1,
+            "$testReceiptDate": 1,
+            "$this->shipment['shipment_date']": 1,
+            "$verdictBadge($sample)": 1,
+            "sprintf($this->htmlTranslate(\"Please enter the HIV CT/OD for %s\"), htmlspecialchars($sample['sample_label'], ENT_QUOTES, 'UTF-8'))": 1,
+            "sprintf($this->htmlTranslate(\"Please enter the IC/QS Values for %s\"), htmlspecialchars($sample['sample_label'], ENT_QUOTES, 'UTF-8'))": 1,
+            "sprintf($this->htmlTranslate(\"Please select the result for %s\"), htmlspecialchars($sample['sample_label'], ENT_QUOTES, 'UTF-8'))": 1
+        },
+        "application/views/scripts/help/index.phtml": {
+            "$t['html']": 1
+        },
+        "application/views/scripts/index/index.ajax.phtml": {
+            "$this->message": 1
+        },
+        "application/views/scripts/index/index.phtml": {
+            "$banner": 1,
+            "$col": 3,
+            "$cou['iso_name']": 2,
+            "$email": 1,
+            "$heading1": 1,
+            "$heading2": 1,
+            "$heading3": 1,
+            "$i": 2,
+            "$q": 1,
+            "$resourceIcon1": 1,
+            "$resourceIcon2": 1,
+            "$resourceIcon3": 1,
+            "$section['icon']": 3,
+            "$section['link']": 3,
+            "$section['text']": 3,
+            "$this->homeContent->additionalLink": 1,
+            "$this->homeContent->additionalLinkText": 1,
+            "$this->homeContent->videoUrl": 1,
+            "Pt_Commons_MiscUtility::generateRandomNumber()": 1,
+            "htmlspecialchars_decode($this->htmlHomePage['content'])": 1,
+            "nl2br($ans)": 1
+        },
+        "application/views/scripts/partial/paginate.phtml": {
+            "$page": 2,
+            "$this->current": 1,
+            "$this->last": 1
+        },
+        "application/views/scripts/partials/evaluate-form.phtml": {
+            "$show": 1,
+            "$this->dropdownSelection($evalComments, $this->shipment['evaluation_comment'], true)": 1,
+            "$this->shipment['optional_eval_comment']": 1,
+            "$this->shipment['shipment_score']": 1
+        },
+        "application/views/scripts/participant/add-participant.phtml": {
+            "$aff['affiliate']": 2,
+            "$cou['id']": 1,
+            "$cou['iso_name']": 1,
+            "$enrolledPrograms['enrolled_programs']": 1,
+            "$enrolledPrograms['r_epid']": 1,
+            "$nw['network_id']": 1,
+            "$nw['network_name']": 1,
+            "$siteType['r_stid']": 1,
+            "$siteType['site_type']": 1
+        },
+        "application/views/scripts/participant/add-qc.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/participant/add.phtml": {
+            "$aff['affiliate']": 2,
+            "$cou['id']": 1,
+            "$cou['iso_name']": 1,
+            "$enrolledPrograms['enrolled_programs']": 1,
+            "$enrolledPrograms['r_epid']": 1,
+            "$nw['network_id']": 1,
+            "$nw['network_name']": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1,
+            "$siteType['r_stid']": 1,
+            "$siteType['site_type']": 1,
+            "$this->rsParticipant['city']": 1,
+            "$this->rsParticipant['data_manager']": 1,
+            "$this->rsParticipant['email']": 1,
+            "$this->rsParticipant['mobile']": 1,
+            "$this->rsParticipant['participant_id']": 1,
+            "$this->rsParticipant['phone']": 1
+        },
+        "application/views/scripts/participant/all-schemes.phtml": {
+            "$dtFormat": 1,
+            "$scheme['scheme_name']": 2
+        },
+        "application/views/scripts/participant/certificate.phtml": {
+            "$val['year']": 1,
+            "strtoupper($val['scheme_type'])": 1
+        },
+        "application/views/scripts/participant/change-primary-email.phtml": {
+            "sprintf($this->translate->_(\"For help, contact %s.\"), $this->escape($this->supportEmail))": 1
+        },
+        "application/views/scripts/participant/corrective.phtml": {
+            "$participant['participant_id']": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 3
+        },
+        "application/views/scripts/participant/current-schemes.phtml": {
+            "$participant['participant_id']": 1,
+            "$province['state']": 2,
+            "$scheme['scheme_name']": 2,
+            "$shipment['shipment_code']": 8
+        },
+        "application/views/scripts/participant/dashboard.phtml": {
+            "$esc($labName($r))": 2,
+            "$esc($label[1])": 1,
+            "$esc($r['panelName'] ?: $r['scheme_name'])": 1,
+            "$esc($r['shipment_code'])": 2,
+            "$esc($r['unique_identifier'])": 2,
+            "$esc($schemeName)": 1,
+            "$esc($url)": 2,
+            "$esc(Pt_Commons_DateUtility::humanReadableDateFormat($r['response_deadline'], true))": 1,
+            "$esc(Pt_Commons_DateUtility::humanReadableDateFormat($r['shipment_date']))": 1,
+            "$esc(rtrim(rtrim(number_format($score, 2), '0'), '.'))": 1,
+            "$i": 2,
+            "$label[0]": 1,
+            "$row['participant_id']": 1,
+            "implode(',', $participant)": 1,
+            "sprintf($this->translate->_(\"%d labs still need results\"), $labs)": 1,
+            "sprintf($this->translate->_(\"%d saved as drafts\"), (int) $r['drafts'])": 1,
+            "sprintf($this->translate->_(\"See all %d shipments waiting for results\"), (int) $open['total'])": 1,
+            "ucwords($row['first_name'] . \" \" . $row['last_name'] . \"(\" . $row['unique_identifier'] . \")\")": 1
+        },
+        "application/views/scripts/participant/defaulted-schemes.phtml": {
+            "$scheme['scheme_name']": 2
+        },
+        "application/views/scripts/participant/download-pending-sites.ajax.phtml": {
+            "$this->response": 1
+        },
+        "application/views/scripts/participant/edit-participant.phtml": {
+            "$aff['affiliate']": 2,
+            "$cou['id']": 1,
+            "$cou['iso_name']": 1,
+            "$dm['dm_id']": 1,
+            "$enrolledPrograms['enrolled_programs']": 1,
+            "$enrolledPrograms['r_epid']": 1,
+            "$nameReadonly": 5,
+            "$nw['network_id']": 1,
+            "$nw['network_name']": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 1,
+            "$siteType['r_stid']": 1,
+            "$siteType['site_type']": 1,
+            "$this->participant['additional_email']": 1,
+            "$this->participant['address']": 1,
+            "$this->participant['city']": 1,
+            "$this->participant['contact_name']": 1,
+            "$this->participant['department_name']": 1,
+            "$this->participant['district']": 1,
+            "$this->participant['email']": 1,
+            "$this->participant['first_name']": 2,
+            "$this->participant['funding_source']": 2,
+            "$this->participant['institute_name']": 1,
+            "$this->participant['last_name']": 1,
+            "$this->participant['lat']": 1,
+            "$this->participant['long']": 1,
+            "$this->participant['mobile']": 1,
+            "$this->participant['participant_id']": 2,
+            "$this->participant['phone']": 1,
+            "$this->participant['region']": 1,
+            "$this->participant['shipping_address']": 1,
+            "$this->participant['state']": 1,
+            "$this->participant['testing_volume']": 1,
+            "$this->participant['unique_identifier']": 1,
+            "$this->participant['zip']": 1,
+            "implode(\", \", $dmName)": 1,
+            "ucwords($this->participant['status'])": 1
+        },
+        "application/views/scripts/participant/feed-back.phtml": {
+            "$answers[$question['question_id']] ?? null": 2,
+            "$dpd": 1,
+            "$key": 4,
+            "$question['question_id']": 1,
+            "$row['feedback_file']": 1,
+            "$row['file_name']": 1,
+            "$row['shipment_id']": 1,
+            "$this->mID": 1,
+            "$this->pID": 1,
+            "$this->questions['feedback_form_results']['form_content']": 1,
+            "$this->questions['feedback_form_results']['scheme_name']": 1,
+            "$this->questions['feedback_form_results']['shipment_code']": 1,
+            "$this->sID": 1,
+            "($key + 1)": 5,
+            "Pt_Commons_DateUtility::humanReadableDateFormat($answers[$question['question_id']] ?? null)": 1,
+            "ucwords($dpd)": 1,
+            "ucwords($question['question_text'])": 1
+        },
+        "application/views/scripts/participant/file-downloads.phtml": {
+            "ucfirst($lab)": 1,
+            "ucfirst($uniqueId['unique_identifier'])": 1
+        },
+        "application/views/scripts/participant/get-datamanager.ajax.phtml": {
+            "$result": 1
+        },
+        "application/views/scripts/participant/get-participant-scheme-chart.ajax.phtml": {
+            "$score": 1,
+            "$shipmentCode": 1,
+            "$this->shipmentType": 1,
+            "$val['shipment_code']": 1
+        },
+        "application/views/scripts/participant/get-participant.ajax.phtml": {
+            "$result": 1
+        },
+        "application/views/scripts/participant/get-shipment-participant-list.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/participant/participant-manager-map.phtml": {
+            "$dataManagers['dm_id']": 1,
+            "$dataManagers['first_name']": 1,
+            "$dataManagers['last_name']": 1,
+            "$participant['lab_name']": 1,
+            "$participant['participant_id']": 1,
+            "$participant['unique_identifier']": 1
+        },
+        "application/views/scripts/participant/participant-message.phtml": {
+            "$label": 1
+        },
+        "application/views/scripts/participant/participant-response.ajax.phtml": {
+            "$this->response": 1
+        },
+        "application/views/scripts/participant/participant-response.phtml": {
+            "$this->response": 1
+        },
+        "application/views/scripts/participant/password.phtml": {
+            "$meta": 2,
+            "sprintf($this->htmlTranslate(\"Please enter a valid password (minimum %d characters)\"), (int) ($this->passLength ?? 8))": 1,
+            "sprintf($this->htmlTranslate(\"Your login is mapped to %d participants. Please confirm one of these is yours before changing your password.\"), $participantCount)": 1
+        },
+        "application/views/scripts/participant/report.phtml": {
+            "$country['id']": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 3,
+            "ucwords($country['iso_name'])": 1,
+            "ucwords($district['district'])": 1,
+            "ucwords($region['region'])": 1
+        },
+        "application/views/scripts/participant/resent-mail-verification.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/participant/response-chart.phtml": {
+            "$result[0]": 1,
+            "$result[1]": 1,
+            "$this->shipmentCode": 1
+        },
+        "application/views/scripts/participant/scheme.phtml": {
+            "$class": 1,
+            "$ps['first_name']": 1,
+            "$ps['last_name']": 1,
+            "$ps['scheme_name']": 1,
+            "$ps['unique_identifier']": 1,
+            "$scheme['scheme_name']": 2
+        },
+        "application/views/scripts/participant/shipment-response-report.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/participant/summary-report.phtml": {
+            "$country['id']": 1,
+            "$scheme['scheme_id']": 1,
+            "$scheme['scheme_name']": 3,
+            "(!empty($this->countries) ? 1 : 0) + (!empty($this->regions) ? 1 : 0) + 2 - 1": 2,
+            "ucwords($country['iso_name'])": 1,
+            "ucwords($district['district'])": 1,
+            "ucwords($region['region'])": 1
+        },
+        "application/views/scripts/participant/testeredit.phtml": {
+            "$aff['affiliate']": 2,
+            "$cou['id']": 1,
+            "$cou['iso_name']": 1,
+            "$enrolledPrograms['enrolled_programs']": 1,
+            "$enrolledPrograms['r_epid']": 1,
+            "$nw['network_id']": 1,
+            "$nw['network_name']": 1,
+            "$siteType['r_stid']": 1,
+            "$siteType['site_type']": 1,
+            "$this->rsParticipant['address']": 1,
+            "$this->rsParticipant['city']": 1,
+            "$this->rsParticipant['contact_name']": 1,
+            "$this->rsParticipant['department_name']": 1,
+            "$this->rsParticipant['email']": 1,
+            "$this->rsParticipant['first_name']": 1,
+            "$this->rsParticipant['funding_source']": 1,
+            "$this->rsParticipant['institute_name']": 1,
+            "$this->rsParticipant['last_name']": 1,
+            "$this->rsParticipant['lat']": 1,
+            "$this->rsParticipant['long']": 1,
+            "$this->rsParticipant['mobile']": 1,
+            "$this->rsParticipant['participant_id']": 1,
+            "$this->rsParticipant['phone']": 1,
+            "$this->rsParticipant['region']": 1,
+            "$this->rsParticipant['shipping_address']": 1,
+            "$this->rsParticipant['state']": 1,
+            "$this->rsParticipant['testing_volume']": 1,
+            "$this->rsParticipant['unique_identifier']": 2,
+            "$this->rsParticipant['zip']": 1
+        },
+        "application/views/scripts/participant/testers.phtml": {
+            "$tester['email']": 1,
+            "$tester['first_name']": 1,
+            "$tester['last_name']": 1,
+            "$tester['phone']": 1,
+            "$tester['unique_identifier']": 1,
+            "ucfirst($tester['status'])": 1
+        },
+        "application/views/scripts/participant/user-info.phtml": {
+            "$blockedDomains": 1
+        },
+        "application/views/scripts/recency/delete.ajax.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/recency/delete.phtml": {
+            "$this->result": 1
+        },
+        "application/views/scripts/recency/response.phtml": {
+            "$count": 10,
+            "$display": 1,
+            "$dtFormat": 3,
+            "$eAssayId": 1,
+            "$eAssayName": 1,
+            "$isRquired": 2,
+            "$reason['collect_panel_receipt_date']": 1,
+            "$reason['ntr_id']": 1,
+            "$receipt['mode_id']": 1,
+            "$sample['sample_id']": 1,
+            "$testReceiptDate": 1,
+            "$this->shipment['shipment_date']": 1,
+            "$verdictBadge($sample)": 1,
+            "$w": 6,
+            "($sample['mandatory'] == 1) ? \" <span class='mandatory vlResultMandatory recency-mandatory rm-\" . $count . \"'>*</span>\" : \"&nbsp;&nbsp;<span class='mandatory vlResultMandatory recency-mandatory rm-\" . $count . \"' style='visibility:hidden;'>*</span>\"": 1,
+            "sprintf($this->htmlTranslate(\"Please select the result for %s\"), htmlspecialchars($sample['sample_label'], ENT_QUOTES, 'UTF-8'))": 1
+        },
+        "application/views/scripts/tb/assay-formats.ajax.phtml": {
+            "$count": 26,
+            "$dtFormat": 3,
+            "$mtbcTxt": 3,
+            "$refcTxt": 3,
+            "$sample['sample_id']": 118,
+            "$sample['sample_label']": 36,
+            "$tbSampleScore($sample)": 5,
+            "(str_replace(\"-\", \" \", $this->evaluateData['results'][$key]['refMtb']))": 3,
+            "(str_replace(\"-\", \" \", $this->evaluateData['results'][$key]['refRif']))": 3
+        },
+        "application/views/scripts/tb/response.phtml": {
+            "\"<h4 style='color:red;text-align:center;'>{$this->translate->_($message)}</h4>\"": 1,
+            "$asayExpiryDate": 1,
+            "$download": 1,
+            "$dtFormat": 4,
+            "$notPerformedStyle": 1,
+            "$participantResponseDate": 1,
+            "$reason['collect_panel_receipt_date']": 1,
+            "$reason['ntr_id']": 1,
+            "$row['assay_type']": 1,
+            "$row['drug_resistance_test']": 1,
+            "$row['id']": 1,
+            "$row['short_name']": 1,
+            "$this->defaultDateFormat()": 1,
+            "$this->shipment['shipment_date']": 2,
+            "ucwords($row['name'])": 1
+        },
+        "application/views/scripts/vl/response.phtml": {
+            "$count": 13,
+            "$disabledAInvalid": 2,
+            "$display": 1,
+            "$dtFormat": 3,
+            "$isRquired": 2,
+            "$keyc": 8,
+            "$name['allow_invalid']": 1,
+            "$name['id']": 1,
+            "$name['name']": 1,
+            "$reason['collect_panel_receipt_date']": 1,
+            "$reason['ntr_id']": 1,
+            "$receipt['mode_id']": 1,
+            "$sample['sample_id']": 2,
+            "$scoreState": 1,
+            "$span": 1,
+            "$testReceiptDate": 1,
+            "$this->shipment['shipment_date']": 1,
+            "sprintf($this->htmlTranslate(\"Please enter the Viral Load result for %s\"), htmlspecialchars($sample['sample_label'], ENT_QUOTES, 'UTF-8'))": 1
+        }
+    },
+    "js": {
+        "application/modules/admin/views/scripts/announcement/compose.phtml": {
+            ".html \"<option value=''>-- <?= $this->jsTranslate(\"Select Date Range and Scheme to populate this list\") ?> --</option>\"": 1,
+            ".html data": 2
+        },
+        "application/modules/admin/views/scripts/audit-log/index.phtml": {
+            ".html '<strong>' + total.toLocaleString() + '</strong> ' + esc(T.entries)": 1,
+            ".html body": 1,
+            ".html chips.map(function(c) { return '<span class=\"al-chip\">' + esc(c.text) + ' <button type=\"button\" data-key=\"' + esc(c.key) + '\" aria-label=\"' + esc(T.remove) + '\"…": 1,
+            ".html esc(T.showing) + ' <strong>' + start + '</strong>–<strong>' + end + '</strong> ' + esc(T.of) + ' <strong>' + total.toLocaleString() + '</strong>'": 1,
+            ".html html": 1
+        },
+        "application/modules/admin/views/scripts/custom-test/add.phtml": {
+            ".html '<i class=\"icon-ok\"></i> <?= $this->jsTranslate('This code is available.') ?>'": 1,
+            ".html '<i class=\"icon-warning-sign\"></i> <?= $this->jsTranslate('This code is already in use. Please choose a different one.') ?>'": 1
+        },
+        "application/modules/admin/views/scripts/custom-test/edit.phtml": {
+            ".html '<i class=\"icon-ok\"></i> <?= $this->jsTranslate('This code is available.') ?>'": 1,
+            ".html '<i class=\"icon-warning-sign\"></i> <?= $this->jsTranslate('This code is already in use. Please choose a different one.') ?>'": 1
+        },
+        "application/modules/admin/views/scripts/custom-test/import-details.phtml": {
+            ".html '<i class=\"icon-ok\"></i> <?= $this->jsTranslate('This code is available.') ?>'": 1,
+            ".html '<i class=\"icon-warning-sign\"></i> <?= $this->jsTranslate('This code is already in use. Please choose a different one.') ?>'": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/_participant-dual-list.phtml": {
+            ".html data": 3,
+            ".html parts.join('')": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/add.phtml": {
+            ".html data": 2
+        },
+        "application/modules/admin/views/scripts/data-managers/edit.phtml": {
+            ".html data": 2
+        },
+        "application/modules/admin/views/scripts/data-managers/index.phtml": {
+            ".html html": 1
+        },
+        "application/modules/admin/views/scripts/email-participants/index.phtml": {
+            ".html data": 1
+        },
+        "application/modules/admin/views/scripts/enrollments/add.phtml": {
+            ".html data": 3
+        },
+        "application/modules/admin/views/scripts/evaluate/get-shipments.ajax.phtml": {
+            ".html data": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/index.phtml": {
+            ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + '\">' + data + '</div>'": 1,
+            ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + 'color:#a94442;\"><?= $this->jsTranslate(\"Failed to load shipments. Please try again.\"); ?></div>'": 1,
+            ".html html": 1
+        },
+        "application/modules/admin/views/scripts/evaluate/shipment.phtml": {
+            ".html '<div style=\"padding-left:50px;\">' + html + '</div>'": 1,
+            ".html data": 1
+        },
+        "application/modules/admin/views/scripts/feedback-responses/feedback-form.phtml": {
+            ".html html": 1,
+            ".html html || '<li class=\"ff-empty\" style=\"display:block;\">' + EMPTY_QUESTIONS + '</li>'": 1
+        },
+        "application/modules/admin/views/scripts/feedback-responses/questions.phtml": {
+            ".html html": 1
+        },
+        "application/modules/admin/views/scripts/files-for-participants/index.phtml": {
+            ".html '<div class=\"alert alert-danger\">' + response.message + '</div>'": 1,
+            ".html '<p><?= $this->jsTranslate(\"You are about to distribute\"); ?> <strong>' + uploadedFileCount + '</strong> ' + '<?= $this->jsTranslate(\"file(s) to\"); ?> <strong>'…": 1,
+            ".html data": 2,
+            ".html filesHtml": 1,
+            ".html html": 3,
+            ".html recipientsHtml": 1
+        },
+        "application/modules/admin/views/scripts/global-config/index.phtml": {
+            ".html '<i class=\"' + iconClass + '\"></i>'": 2,
+            ".html gridHtml": 1
+        },
+        "application/modules/admin/views/scripts/home-config/index.phtml": {
+            ".html '<i class=\"' + iconClass + '\"></i>'": 2,
+            ".html gridHtml": 1
+        },
+        "application/modules/admin/views/scripts/index/index.phtml": {
+            ".html data": 1
+        },
+        "application/modules/admin/views/scripts/job-tracking/index.phtml": {
+            ".html paused ? '<i class=\"icon-play\"></i> <span><?= $this->jsTranslate('Resume updates') ?></span>' : '<i class=\"icon-pause\"></i> <span><?= $this->jsTranslate('Pause …": 1
+        },
+        "application/modules/admin/views/scripts/mail-template/get-mail-template.ajax.phtml": {
+            ".html data": 1
+        },
+        "application/modules/admin/views/scripts/mail-template/index.phtml": {
+            ".html data": 6
+        },
+        "application/modules/admin/views/scripts/partials/re-evaluate-nudge.phtml": {
+            ".html doneMsg": 1
+        },
+        "application/modules/admin/views/scripts/partials/re-evaluate-stale-banner.phtml": {
+            ".html doneMsg": 1
+        },
+        "application/modules/admin/views/scripts/partials/virtual-dual-list.phtml": {
+            ".html html": 1,
+            ".html parts.join('')": 1
+        },
+        "application/modules/admin/views/scripts/participants/_data-manager-dual-list.phtml": {
+            ".html html": 1
+        },
+        "application/modules/admin/views/scripts/participants/add.phtml": {
+            ".html \"<?= $this->jsTranslate(\"Lab Name\"); ?>\"": 1
+        },
+        "application/modules/admin/views/scripts/participants/edit.phtml": {
+            ".html \"<?= $this->jsTranslate(\"Lab Name\"); ?>\"": 1
+        },
+        "application/modules/admin/views/scripts/participants/index.phtml": {
+            ".html html": 2
+        },
+        "application/modules/admin/views/scripts/participants/participant-manager-map.phtml": {
+            ".html data": 3
+        },
+        "application/modules/admin/views/scripts/pt-surveys/add.phtml": {
+            ".html html": 1
+        },
+        "application/modules/admin/views/scripts/pt-surveys/edit.phtml": {
+            ".html html": 1
+        },
+        "application/modules/admin/views/scripts/pt-surveys/index.phtml": {
+            ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + '\">' + html + '</div>'": 1,
+            ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + 'color:#a94442;\"><?= $this->jsTranslate(\"Failed to load shipments. Please try again.\"); ?></div>'": 1
+        },
+        "application/modules/admin/views/scripts/shipment/edit.phtml": {
+            ".html html": 1
+        },
+        "application/modules/admin/views/scripts/shipment/index.phtml": {
+            ".html data": 1,
+            ".innerHTML \"<span><i class='icon-refresh'></i> <?= $this->jsTranslate(\"Generating TB Forms...\"); ?></span>\"": 1
+        },
+        "application/modules/admin/views/scripts/shipment/partials/schemes/dts.phtml": {
+            ".innerHTML mbdDiv.innerHTML": 1
+        },
+        "application/modules/admin/views/scripts/shipment/ship-it.phtml": {
+            ".html data": 1
+        },
+        "application/modules/admin/views/scripts/test-platform/standard-type.phtml": {
+            ".html data": 1
+        },
+        "application/modules/admin/views/scripts/testkit/add.phtml": {
+            ".html `<option value=\"\"> -- <?= $this->jsTranslate(\"Select\") ?> -- </option> <option value=\"testkit_1\"><?= $this->jsTranslate(\"Test 1\") ?></option> <option value=\"tes…": 1,
+            ".html `<option value=\"\"> -- <?= $this->jsTranslate(\"Select\") ?> -- </option> <option value=\"testkit_1\"><?= $this->jsTranslate(\"Test 1\") ?></option>`": 1
+        },
+        "application/modules/admin/views/scripts/testkit/edit.phtml": {
+            ".html ` <option value=\"\"> -- <?= $this->jsTranslate(\"Select\") ?> -- </option> <option value=\"testkit_1\"><?= $this->jsTranslate(\"Test 1\") ?></option> <option value=\"te…": 1,
+            ".html ` <option value=\"\"> -- <?= $this->jsTranslate(\"Select\") ?> -- </option> <option value=\"testkit_1\"><?= $this->jsTranslate(\"Test 1\") ?></option> `": 1
+        },
+        "application/modules/admin/views/scripts/testkit/standard-kit.phtml": {
+            ".html data": 1
+        },
+        "application/modules/reports/views/scripts/corrective-actions/index.phtml": {
+            ".html data.html": 1
+        },
+        "application/modules/reports/views/scripts/finalize/index.phtml": {
+            ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + '\">' + data + '</div>'": 1,
+            ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + 'color:#a94442;\"><?= $this->translate->_(\"Failed to load shipments. Please try again.\"); ?></div>'": 1,
+            ".html html": 1
+        },
+        "application/modules/reports/views/scripts/finalize/shipments.phtml": {
+            ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + '\">' + data + '</div>'": 1,
+            ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + 'color:#a94442;\"><?= $this->translate->_(\"Failed to load shipments. Please try again.\"); ?></div>'": 1,
+            ".html html": 1
+        },
+        "application/modules/reports/views/scripts/finalize/view-finalized-shipment.phtml": {
+            ".html '<div style=\"padding-left:50px;\">' + html + '</div>'": 1,
+            ".html data": 1
+        },
+        "application/modules/reports/views/scripts/generate-reports/finalize.phtml": {
+            ".html '<div style=\"padding-left:50px;\">' + html + '</div>'": 1,
+            ".html data": 1
+        },
+        "application/modules/reports/views/scripts/generate-reports/index.phtml": {
+            ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + '\">' + data + '</div>'": 1,
+            ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + 'color:#a94442;\"><?= $this->translate->_(\"Failed to load shipments. Please try again.\"); ?></div>'": 1,
+            ".html html": 1
+        },
+        "application/modules/reports/views/scripts/generate-reports/shipment.phtml": {
+            ".html '<div style=\"padding-left:50px;\">' + html + '</div>'": 1,
+            ".html data": 1
+        },
+        "application/modules/reports/views/scripts/participant-trends/index.phtml": {
+            ".html $.trim(data) === '0' ? blank : data": 1,
+            ".html '<table class=\"table table-condensed\"><thead><tr>' + '<th scope=\"col\">' + escapeText(trendsText.region) + '</th>' + $row.closest('table').find('thead th').slice…": 1,
+            ".html blank": 1,
+            ".html pctText(pct(sum.on_time, sum.responded))": 1,
+            ".html pctText(pct(sum.passed, evaluated))": 1,
+            ".html pctText(pct(sum.responded, sum.enrolled))": 1,
+            ".html rows.map(shipmentRowHtml).join('')": 1,
+            ".html schemes.map(schemeRowHtml).join('')": 1
+        },
+        "application/modules/reports/views/scripts/shipment-response/index.phtml": {
+            ".html data": 1
+        },
+        "application/modules/reports/views/scripts/shipments/response-chart.phtml": {
+            ".html chart.options.chart.options3d.alpha": 1,
+            ".html chart.options.chart.options3d.beta": 1
+        },
+        "application/modules/reports/views/scripts/shipments/vl-assay-distribution.phtml": {
+            ".html vadRate(total.pass, total.pass + total.fail)": 1
+        },
+        "application/modules/reports/views/scripts/shipments/vl-sample-analysis.phtml": {
+            ".html $.map(assays, function (r) { var name = r.assay ? vsaEscape(r.assay) + (r.assayName && r.assayName !== r.assay ? '<span class=\"cell-sub\">' + vsaEscape(r.assayNa…": 1,
+            ".html $.map(samples, function (r) { return '<tr><td>' + vsaEscape(r.label || r.sample_id) + '</td>' + '<td>' + vsaNumber(r.results) + '</td>' + '<td>' + vsaRate(r) + …": 1,
+            ".html html": 1
+        },
+        "application/modules/reports/views/scripts/testing-facility-by-ownership/index.phtml": {
+            ".html html": 1
+        },
+        "application/modules/reports/views/scripts/testkit/index.phtml": {
+            ".html data.html": 1
+        },
+        "application/views/partials/participant-performance-report.phtml": {
+            ".html json.axis || ''": 1
+        },
+        "application/views/partials/participant-response-report.phtml": {
+            ".html html": 1
+        },
+        "application/views/partials/report-skeleton.phtml": {
+            ".html '<span class=\"rpt-skel-block\" aria-hidden=\"true\" style=\"height:' + (height || 16) + 'px\"></span>'": 1,
+            ".html html": 1
+        },
+        "application/views/partials/report-zero-state.phtml": {
+            ".html html(name, text)": 2,
+            ".html state, [text]": 1
+        },
+        "application/views/partials/shipment-response-report.phtml": {
+            ".html html": 1
+        },
+        "application/views/partials/shipments-report-grid.phtml": {
+            ".html html": 1
+        },
+        "application/views/partials/tb-workbook-report.phtml": {
+            ".html '<i class=\"icon-download-alt\"></i> ' + $('<span/>').text(\"<?= $this->jsTranslate(\"Download\"); ?>\").html()": 1
+        },
+        "application/views/scripts/auth/login.phtml": {
+            ".innerHTML min + \":\" + remSec": 1
+        },
+        "application/views/scripts/covid19/response.phtml": {
+            ".html geneDetails.join()": 2,
+            ".innerHTML '<a href=\"javascript:void(0);\" onclick=\"addNewGeneTypeRow(this,' + sampleId + ')\" class=\"btn btn-primary btn-xs\"><i class=\"icon-plus\"></i></a>&nbsp;<a href=\"jav…": 1,
+            ".innerHTML '<input placeholder=\"<?= $this->htmlTranslate(\"Enter CT Value\"); ?>\" id=\"' + sampleCounter + '\" type=\"text\" name=\"cTValue[' + sampleId + '][]\" class=\"form-contr…": 1,
+            ".innerHTML '<input type=\"hidden\" id=\"hidden-gene' + sampleId + sampleCounter + '\" name=\"\"/><select onchange=\"changeGeneType(this,' + sampleId + ',' + sampleCounter + ')\" c…": 1,
+            ".innerHTML '<input type=\"text\" placeholder=\"<?= $this->htmlTranslate(\"Enter Remarks\"); ?>\" name=\"remarks[' + sampleId + '][]\" id=\"' + sampleId + '\" class=\"form-control rem…": 1,
+            ".innerHTML getEl(\"mbd\").innerHTML": 1
+        },
+        "application/views/scripts/eid/response.phtml": {
+            ".html Math.round(Math.log10(vlVal) * 100) / 100": 1
+        },
+        "application/views/scripts/participant/add-participant.phtml": {
+            ".html tag": 2
+        },
+        "application/views/scripts/participant/add.phtml": {
+            ".html tag": 1
+        },
+        "application/views/scripts/participant/all-schemes.phtml": {
+            ".html $.trim(data || '')": 1,
+            ".html html": 1
+        },
+        "application/views/scripts/participant/corrective.phtml": {
+            ".html html": 1
+        },
+        "application/views/scripts/participant/current-schemes.phtml": {
+            ".html $.trim(data || '')": 1,
+            ".html '<option value=\"\"><?= $this->jsTranslate('--Select--') ?></option>'": 3,
+            ".html html": 1
+        },
+        "application/views/scripts/participant/dashboard.phtml": {
+            ".html data": 5
+        },
+        "application/views/scripts/participant/defaulted-schemes.phtml": {
+            ".html $.trim(data || '')": 1,
+            ".html html": 1
+        },
+        "application/views/scripts/participant/edit-participant.phtml": {
+            ".html tag": 2
+        },
+        "application/views/scripts/participant/participant-manager-map.phtml": {
+            ".html data": 2
+        },
+        "application/views/scripts/participant/report.phtml": {
+            ".html data": 1,
+            ".html defaultLocationOptions[returnid] || '<option value=\"\"></option>'": 1,
+            ".html html": 1
+        },
+        "application/views/scripts/participant/response-chart.phtml": {
+            ".html chart.options.chart.options3d.alpha": 1,
+            ".html chart.options.chart.options3d.beta": 1
+        },
+        "application/views/scripts/participant/scheme.phtml": {
+            ".html html": 1
+        },
+        "application/views/scripts/participant/summary-report.phtml": {
+            ".html data": 1,
+            ".html defaultLocationOptions[returnid] || '<option value=\"\"></option>'": 1,
+            ".html html": 1
+        },
+        "application/views/scripts/participant/testeredit.phtml": {
+            ".html tag": 2
+        },
+        "application/views/scripts/participant/testers.phtml": {
+            ".html html": 1
+        },
+        "application/views/scripts/participant/view.phtml": {
+            ".html html": 1
+        },
+        "application/views/scripts/recency/response.phtml": {
+            ".html Math.round(Math.log10(vlVal) * 100) / 100": 1
+        },
+        "application/views/scripts/tb/response.phtml": {
+            ".html data": 1
+        },
+        "application/views/scripts/vl/response.phtml": {
+            ".html numb": 1
+        },
+        "public/js/deforayModal.js": {
+            ".innerHTML getEl(obl).innerHTML": 1
+        },
+        "public/js/dual-mapper.js": {
+            ".html parts.join('')": 1
+        },
+        "public/js/helpDrawer.js": {
+            ".html data.html": 1,
+            ".html s.html": 1
+        },
+        "public/js/reports.js": {
+            ".html summaryStatus": 1
+        },
+        "public/js/spotlight-search.js": {
+            ".html html": 1
+        }
+    }
+}
