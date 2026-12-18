@@ -817,7 +817,7 @@ final class OutputEscapingScan
     }
 
     /** @param list<string> $helpers */
-    private static function isSafeJs(string $expr, array $helpers): bool
+    private static function isSafeJs(string $expr, array $helpers, string $before = ''): bool
     {
         if ($expr === '') {
             return true;
@@ -826,7 +826,7 @@ final class OutputEscapingScan
         // A ternary writes one of its results, never the condition.
         $ternary = self::jsTernary($expr);
         if ($ternary !== null) {
-            return self::isSafeJs($ternary[0], $helpers) && self::isSafeJs($ternary[1], $helpers);
+            return self::isSafeJs($ternary[0], $helpers, $before) && self::isSafeJs($ternary[1], $helpers, $before);
         }
         $parts = self::splitJsTop($expr, ['+', '||', '&&', '??']);
         if ($parts === null) {
@@ -835,22 +835,25 @@ final class OutputEscapingScan
         if (count($parts) > 1) {
             // Fixed strings build the markup. A value that lands in an event
             // handler or an unquoted attribute needs more than HTML escaping.
-            $before = '';
-            foreach ($parts as $part) {
-                $part = self::stripJsParens($part);
+            foreach (self::flattenJs($parts) as $part) {
                 $literal = self::jsLiteral($part);
                 if ($literal === null) {
                     $ctx = self::contextOf($before, false);
-                    if ((str_starts_with($ctx, 'on') || str_starts_with($ctx, 'url') || in_array($ctx, ['uq', 'tag', 'js', 'jsurl'], true)) && !preg_match('/^-?\d+(?:\.\d+)?$/', $part)) {
+                    $strict = str_starts_with($ctx, 'on') || str_starts_with($ctx, 'url') || in_array($ctx, ['uq', 'tag', 'js', 'jsurl'], true);
+                    // A choice between fixed fragments (on ? ' checked' : '') is fine anywhere.
+                    $t = self::jsTernary($part);
+                    $fixedChoice = $t !== null && self::jsLiteral($t[0]) !== null && self::jsLiteral($t[1]) !== null
+                        && !str_contains($part, '<?');
+                    if ($strict && !$fixedChoice && !preg_match('/^-?\d+(?:\.\d+)?$/', $part)) {
                         return false;
                     }
-                    if (!self::isSafeJs($part, $helpers)) {
+                    if (!self::isSafeJs($part, $helpers, $before)) {
                         return false;
                     }
                     $before .= ' X ';
                     continue;
                 }
-                if (!self::isSafeJs($part, $helpers)) {
+                if (!self::isSafeJs($part, $helpers, $before)) {
                     return false;
                 }
                 $before .= $literal;
@@ -859,7 +862,7 @@ final class OutputEscapingScan
         }
         // Fixed text: one quoted string with no ${...}. PHP inside it must be HTML-safe output.
         if (preg_match('/^(?:\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\]|\\\\.)*"|`(?:[^`$\\\\]|\\\\.)*`)$/s', self::maskPhp($expr))) {
-            return !str_contains($expr, '<?') || self::jsEmbeddedPhpIsHtmlSafe($expr);
+            return !str_contains($expr, '<?') || self::jsEmbeddedPhpIsHtmlSafe($expr, $before);
         }
         if (preg_match('/^-?\d+(?:\.\d+)?$/', $expr)) {
             return true;
@@ -879,31 +882,59 @@ final class OutputEscapingScan
             return null;
         }
         // PHP inside is checked on its own (isSafeJs). Here it stands for text.
-        return stripslashes((string) ($m[1] ?? $m[2] ?? $m[3]));
+        return stripcslashes((string) ($m[1] ?? $m[2] ?? $m[3]));
     }
 
     /**
      * PHP inside a JS string that a sink parses as HTML. JS-string escaping
      * (jsTranslate) does not count unless its key is fixed text.
      */
-    private static function jsEmbeddedPhpIsHtmlSafe(string $expr): bool
+    private static function jsEmbeddedPhpIsHtmlSafe(string $expr, string $before = ''): bool
     {
-        if (!preg_match_all('/<\?(?:=|php\b)(.*?)\?>/s', $expr, $m)) {
+        if (!preg_match_all('/<\?(?:=|php\b)(.*?)\?>/s', $expr, $m, PREG_OFFSET_CAPTURE)) {
             return false;
         }
-        foreach ($m[0] as $php) {
-            // The markup may be a javascript: link, so URL encoding does not count either.
-            if (self::phpOutputs($php, 'jsurl') !== []) {
+        foreach ($m[0] as [$php, $offset]) {
+            // In a javascript: link the URL is decoded too, so URL encoding does not count there.
+            $markup = $before . stripcslashes(self::maskPhp(substr($expr, 1, max(0, $offset - 1))));
+            $ctx = self::contextOf($markup, false);
+            $forced = (str_starts_with($ctx, 'url') || $ctx === 'jsurl') ? 'jsurl' : 'js';
+            if (self::phpOutputs($php, $forced) !== []) {
                 return false;
             }
         }
         return true;
     }
 
+    /**
+     * The operands of a `+` join, with grouped joins opened up so the
+     * markup they build carries on to the next operand.
+     *
+     * @param list<string> $parts
+     * @return list<string>
+     */
+    private static function flattenJs(array $parts): array
+    {
+        $flat = [];
+        foreach ($parts as $part) {
+            $part = self::stripJsParens($part);
+            $inner = self::jsTernary($part) === null ? self::splitJsTop($part, ['+']) : null;
+            if ($inner !== null && count($inner) > 1) {
+                foreach (self::flattenJs($inner) as $p) {
+                    $flat[] = $p;
+                }
+                continue;
+            }
+            $flat[] = $part;
+        }
+        return $flat;
+    }
+
     /** Replace PHP tags inside JS text with a neutral placeholder. */
     private static function maskPhp(string $s): string
     {
-        return (string) preg_replace('/<\?(?:=|php\b).*?\?>/s', 'PHP', $s);
+        // Spaced, so PHP that writes an attribute keeps the attribute boundaries.
+        return (string) preg_replace('/<\?(?:=|php\b).*?\?>/s', ' PHP ', $s);
     }
 
     private static function stripJsParens(string $expr): string
@@ -1255,7 +1286,13 @@ $check('write args keep context', $js($esc . "document.write('<a onclick=\"edit(
 $check('sink handler after conditional attribute', $js($esc . "x.html('<input value=\"yes\"' + (on ? ' checked' : '')\n    + ' onchange=\"edit(\\'' + escapeHtml(raw) + '\\')\">');"), [".html '<input value=\"yes\"' + (on ? ' checked' : '') + ' onchange=\"edit(\\'' + escapeHtml(raw) + '\\')\">'"]);
 $check('sink fragment right after attribute', $js($esc . "x.html('<input value=\"yes\"' + escapeHtml(attrs) + '>');"), [".html '<input value=\"yes\"' + escapeHtml(attrs) + '>'"]);
 $check('url-encoded php in sink link', $js("x.html('<a href=\"javascript:edit(\\'<?= rawurlencode(\$raw) ?>\\')\">Edit</a>');"), [".html '<a href=\"javascript:edit(\\'<?= rawurlencode(\$raw) ?>\\')\">Edit</a>'"]);
+$check('php conditional attribute in sink', $js($esc . "x.html('<input value=\"yes\"<?= \$on ? \" checked\" : \"\" ?> onchange=\"edit(\\'' + escapeHtml(raw) + '\\')\">');"), [".html '<input value=\"yes\"<?= \$on ? \" checked\" : \"\" ?> onchange=\"edit(\\'' + escapeHtml(raw) + '\\')\">'"]);
+$check('php conditional then fragment in sink', $js($esc . "x.html('<input value=\"yes\"<?= \$on ? \" checked\" : \"\" ?>' + escapeHtml(attrs) + '>');"), [".html '<input value=\"yes\"<?= \$on ? \" checked\" : \"\" ?>' + escapeHtml(attrs) + '>'"]);
+$check('grouped join keeps context', $js($esc . "x.html(('<button title=\"' + escapeHtml(title) + '\" onclick=\"edit(\\'')\n    + escapeHtml(raw) + '\\')\">');"), [".html ('<button title=\"' + escapeHtml(title) + '\" onclick=\"edit(\\'') + escapeHtml(raw) + '\\')\">'"]);
+$check('escaped newline before handler', $js($esc . "x.html('<input value=\"yes\"\\n onchange=\"edit(\\'' + escapeHtml(raw) + '\\')\">');"), [".html '<input value=\"yes\"\\n onchange=\"edit(\\'' + escapeHtml(raw) + '\\')\">'"]);
 // JS: passes.
+$check('fixed conditional attribute in sink', $js("x.html('<input value=\"yes\"' + (on ? ' checked' : '') + '>');"), []);
+$check('url-encoded php in plain sink link', $js("x.html('<a href=\"/edit?id=<?= rawurlencode(\$id) ?>\">Edit</a>');"), []);
 $check('helper with early return', $js("function escapeHtml(s) {\n    if (!s) return '';\n    return String(s)\n        .replace(/&/g, '&amp;')\n        .replace(/</g, '&lt;')\n        .replace(/>/g, '&gt;')\n        .replace(/\"/g, '&quot;')\n        .replace(/'/g, '&#39;');\n}\nx.html(escapeHtml(raw));"), []);
 $check('chain helper', $js("function esc(text) {\n    return String(text)\n        .replace(/&/g, '&amp;')\n        .replace(/</g, '&lt;')\n        .replace(/>/g, '&gt;')\n        .replace(/\"/g, '&quot;')\n        .replace(/'/g, '&#039;');\n}\nx.html(esc(raw));"), []);
 $check('map helper', $js("function escapeHtml(s) {\n    return String(s).replace(/[&<>\"']/g, function (c) {\n        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' })[c];\n    });\n}\nx.html(escapeHtml(raw));"), []);
