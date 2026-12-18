@@ -117,7 +117,7 @@ $check('no session, no file', $T::isGranted('export.xlsx'), false);
 // The web server sends /temporary/ to index.php before it serves files that exist
 $root = dirname(__DIR__);
 $htaccess = (string) file_get_contents("$root/public/.htaccess");
-$rule = strpos($htaccess, 'RewriteRule ^temporary/. index.php [L]');
+$rule = strpos($htaccess, 'RewriteRule ^temporary/. index.php [NC,L]');
 $fileRule = strpos($htaccess, 'RewriteCond %{REQUEST_FILENAME} -s');
 $check('the temporary rule exists', $rule !== false, true);
 $check('the temporary rule comes first', $rule !== false && $fileRule !== false && $rule < $fileRule, true);

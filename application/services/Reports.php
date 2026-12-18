@@ -3605,7 +3605,8 @@ class Application_Service_Reports
                 Pt_Commons_SpreadsheetUtility::removeEmptyDefaultSheet($excel);
                 $writer = IOFactory::createWriter($excel, 'Xlsx');
                 $shipmentCode = (string) ($resultSet[0]['shipment_code'] ?? '');
-                $filename = $shipmentCode . '-Response-Status-' . date('d-M-Y-H-i-s') . '.xlsx';
+                // Data managers make this too: the random part keeps two exports in one second apart
+                $filename = $shipmentCode . '-Response-Status-' . date('d-M-Y-H-i-s') . '-' . bin2hex(random_bytes(4)) . '.xlsx';
                 $writer->save($this->tempUploadDirectory . DIRECTORY_SEPARATOR . $filename);
                 $rowCount = count($resultSet);
                 $detail = $shipmentCode !== '' ? " - {$shipmentCode}" : '';

@@ -4,7 +4,7 @@ RewriteEngine On
 # Files in temporary/ are exports made for one person. index.php serves each
 # one after checking who made it (TemporaryController), so Apache must never
 # serve them itself, even though they exist on disk.
-RewriteRule ^temporary/. index.php [L]
+RewriteRule ^temporary/. index.php [NC,L]
 # The following rule tells Apache that if the requested filename
 # exists, simply serve it.
 RewriteCond %{REQUEST_FILENAME} -s [OR]
