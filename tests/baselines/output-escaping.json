@@ -11,14 +11,12 @@
             "$nCount > 0 ? ' (' . $nCount . ')' : ''": 1,
             "$nCount > 99 ? '99+' : $nCount": 1,
             "$notify": 1,
-            "$this->layout()->content": 1,
             "$trainingText": 1,
             "json_encode($alertMsg->message)": 1
         },
         "application/layouts/scripts/home.phtml": {
             "$eptLogo": 1,
             "$this->assetUrl(\"css/\" . $configColor . \"-theme.css\")": 1,
-            "$this->layout()->content": 1,
             "$this->translate->_($footerText . \" This project is supported by the U.S. President's Emergency Plan for AIDS Relief (PEPFAR) through the U.S. Centers for Disease Control and Prevention (CDC).\")": 1,
             "$topBarColor": 1,
             "$trainingText": 1
@@ -31,13 +29,11 @@
             "$dtFormat": 1,
             "$footerText !== '' ? \"$footerText | \" : ''": 1,
             "$skinColorFromConfig": 1,
-            "$this->layout()->content": 1,
             "$topBarColor": 1,
             "$trainingText": 1,
             "json_encode($alertMsg->message)": 1
         },
         "application/layouts/scripts/modal.phtml": {
-            "$this->layout()->content": 1,
             "json_encode($alertMsg->message)": 1
         },
         "application/modules/admin/views/scripts/announcement/compose.phtml": {
