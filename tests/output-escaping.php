@@ -212,9 +212,8 @@ final class OutputEscapingScan
                 }
                 $args[count($args) - 1] .= $tok;
             }
-            $before = $tail;
             foreach ($args as $arg) {
-                foreach (self::unsafePhpParts(trim($arg), $before, $inScript, $forced) as $p) {
+                foreach (self::unsafePhpParts(trim($arg), $tail, $inScript, $forced) as $p) {
                     $out[] = self::norm($p);
                 }
             }
@@ -248,61 +247,95 @@ final class OutputEscapingScan
     private static function contextOf(string $before, bool $inScript): string
     {
         if ($inScript) {
+            // Quotes on the current line, backticks since the script began
+            // (a template literal can span lines).
             $nl = strrpos($before, "\n");
             $line = (string) preg_replace('/\\\\./', '', $nl === false ? $before : substr($before, $nl + 1));
-            foreach (["'", '"', '`'] as $q) {
-                if (substr_count($line, $q) % 2 === 1) {
-                    return 'js';
-                }
+            $open = strripos($before, '<script');
+            $block = (string) preg_replace('/\\\\./', '', $open === false ? $before : substr($before, $open));
+            if (substr_count($line, "'") % 2 === 1 || substr_count($line, '"') % 2 === 1 || substr_count($block, '`') % 2 === 1) {
+                return 'js';
             }
             return 'script';
         }
-        $lt = strrpos($before, '<');
-        if ($lt === false) {
+        // The open tag: the last `<name` whose attributes parse up to here.
+        if (!preg_match_all('/<[a-zA-Z]/', $before, $starts, PREG_OFFSET_CAPTURE)) {
             return 'html';
         }
-        $tag = substr($before, $lt);
         $attr = '(?:\s+[^\s"\'=<>\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+))?)';
-        if (!preg_match('/^<[a-zA-Z][^\s>\/]*' . $attr . '*\s+([^\s"\'=<>\/]+)\s*=\s*(?:"([^"]*)|\'([^\']*)|([^\s"\'=<>`]*))$/s', $tag, $m, PREG_UNMATCHED_AS_NULL)) {
+        $m = null;
+        foreach (array_slice(array_reverse($starts[0]), 0, 5) as [, $lt]) {
+            $tag = substr($before, $lt);
+            if (preg_match('/^<[a-zA-Z][^\s>\/]*' . $attr . '*\s+([^\s"\'=<>\/]+)\s*=\s*(?:"([^"]*)|\'([^\']*)|([^\s"\'=<>`]*))$/s', $tag, $m, PREG_UNMATCHED_AS_NULL)) {
+                break;
+            }
+            $m = null;
+            if (preg_match('/^<[a-zA-Z][^\s>\/]*' . $attr . '*\s*\/?>/s', $tag)) {
+                // That tag is closed: the output is in text.
+                return 'html';
+            }
+        }
+        if ($m === null) {
             return 'html';
         }
         $quote = $m[2] !== null ? 'dq' : ($m[3] !== null ? 'sq' : 'uq');
-        return str_starts_with(strtolower((string) $m[1]), 'on') ? 'on' . $quote : $quote;
+        $value = (string) ($m[2] ?? $m[3] ?? $m[4]);
+        $isCode = str_starts_with(strtolower((string) $m[1]), 'on') || preg_match('/^\s*javascript:/i', html_entity_decode($value));
+        if (!$isCode) {
+            return $quote;
+        }
+        // Inside a JS string in the handler, even JSON is not enough.
+        $code = (string) preg_replace('/\\\\./', '', html_entity_decode($value, ENT_QUOTES));
+        if (substr_count($code, "'") % 2 === 1 || substr_count($code, '"') % 2 === 1 || substr_count($code, '`') % 2 === 1) {
+            return 'js';
+        }
+        return 'on' . $quote;
     }
 
     /** @return list<string> */
-    private static function unsafePhpParts(string $expr, string $before, bool $inScript, ?string $forced): array
+    /**
+     * Checks one written value. $before and $inScript move on past it, so
+     * the next argument or statement sees what this one wrote.
+     *
+     * @return list<string>
+     */
+    private static function unsafePhpParts(string $expr, string &$before, bool &$inScript, ?string $forced): array
     {
         if ($expr === '') {
             return [];
         }
         $expr = self::stripParens($expr);
         $split = self::splitPhp($expr);
-        if ($split['kind'] === 'ternary') {
-            // The condition is not written. Each result is checked.
-            foreach ($split['parts'] as $branch) {
-                if (self::unsafePhpParts($branch, $before, $inScript, $forced) !== []) {
-                    return [$expr];
-                }
-            }
-            return [];
-        }
         if ($split['kind'] === 'join') {
             $unsafe = [];
             foreach ($split['parts'] as $part) {
                 foreach (self::unsafePhpParts($part, $before, $inScript, $forced) as $p) {
                     $unsafe[] = $p;
                 }
-                $literal = self::phpLiteral($part);
-                $before .= $literal ?? 'X';
-                if ($literal !== null) {
-                    $inScript = self::scriptState($literal, $inScript);
-                }
             }
             return $unsafe;
         }
-        $ctx = $forced ?? self::contextOf($before, $inScript);
-        return self::isSafePhpAtom($expr, $ctx) ? [] : [$expr];
+        $unsafe = [];
+        if ($split['kind'] === 'ternary') {
+            // The condition is not written. Each result is checked.
+            foreach ($split['parts'] as $branch) {
+                $b = $before;
+                $s = $inScript;
+                if (self::unsafePhpParts($branch, $b, $s, $forced) !== []) {
+                    $unsafe = [$expr];
+                    break;
+                }
+            }
+        } else {
+            $ctx = $forced ?? self::contextOf($before, $inScript);
+            $unsafe = self::isSafePhpAtom($expr, $ctx) ? [] : [$expr];
+        }
+        $literal = self::phpLiteral($expr);
+        $before = substr($before . ($literal ?? 'X'), -2000);
+        if ($literal !== null) {
+            $inScript = self::scriptState($literal, $inScript);
+        }
+        return $unsafe;
     }
 
     /** The text of a fixed PHP string, or null when the part is not one. */
@@ -701,6 +734,11 @@ final class OutputEscapingScan
             } elseif ($close !== false) {
                 $body = substr($body, 0, $close);
             }
+            // Only what the function returns counts: comments are dropped, and
+            // the replacements must follow `return`.
+            $body = (string) preg_replace('~/\*.*?\*/|(?<![:\'"\\\\])//[^\n]*~s', '', $body);
+            $ret = strpos($body, 'return');
+            $body = $ret === false ? '' : substr($body, $ret);
             if (self::isFullHtmlEscape($body)) {
                 $helpers[] = $name;
             }
@@ -771,7 +809,7 @@ final class OutputEscapingScan
                 $literal = self::jsLiteral($part);
                 if ($literal === null) {
                     $ctx = self::contextOf($before, false);
-                    if ((str_starts_with($ctx, 'on') || $ctx === 'uq') && !preg_match('/^-?\d+(?:\.\d+)?$/', $part)) {
+                    if ((str_starts_with($ctx, 'on') || $ctx === 'uq' || $ctx === 'js') && !preg_match('/^-?\d+(?:\.\d+)?$/', $part)) {
                         return false;
                     }
                     if (!self::isSafeJs($part, $helpers)) {
@@ -1100,6 +1138,13 @@ $check('unquoted attribute in PHP', $php("<?php echo '<option value=' . htmlspec
 $check('escape in script string', $php("<script>\n    edit('<?= \$this->escape(\$raw) ?>');\n</script>"), ['$this->escape($raw)']);
 $check('escape in bare script', $php("<script>\nvar n = <?= \$this->escape(\$raw) ?>;\n</script>"), ['$this->escape($raw)']);
 $check('named url argument', $php('<?= $this->url(["name" => $raw], encode: false) ?>'), ['$this->url(["name" => $raw], encode: false)']);
+$check('json inside handler string', $php("<button onclick=\"edit('<?= htmlspecialchars(json_encode(\$raw)) ?>')\">"), ['htmlspecialchars(json_encode($raw))']);
+$check('javascript link', $php("<a href=\"javascript:edit('<?= htmlspecialchars(\$raw) ?>')\">"), ['htmlspecialchars($raw)']);
+$check('comma args keep context', $php("<?php echo \"<option value='\", \$this->escape(\$raw), \"'>Label</option>\"; ?>"), ['$this->escape($raw)']);
+$check('statements keep context', $php("<?php\necho \"<option value='\";\necho \$this->escape(\$raw);\necho \"'>Label</option>\";\n?>"), ['$this->escape($raw)']);
+$check('less-than in handler', $php("<button onclick=\"if (i < 5) edit('<?= htmlspecialchars(\$raw) ?>')\">"), ['htmlspecialchars($raw)']);
+$check('less-than in earlier attribute', $php("<a title=\"Count < 5\" onclick=\"edit('<?= htmlspecialchars(\$raw) ?>')\">"), ['htmlspecialchars($raw)']);
+$check('json in multi-line template literal', $php("<script>\nconst msg = `Hello\n<?= json_encode(\$raw, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>`;\n</script>"), ['json_encode($raw, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)']);
 // PHP: passes.
 $check('template script is HTML', $php("<script type=\"text/template\">\n<option value=\"<?= \$this->escape(\$x) ?>\">\n</script>"), []);
 $check('escaped json in double-quoted handler', $php('<a onclick="go(<?= $this->escape(json_encode($x)) ?>);">'), []);
@@ -1160,6 +1205,8 @@ $check('string replace not global', $js("function escapeHtml(s) {\n    return St
 $check('copy-paste entity', $js("function escapeHtml(s) {\n    return String(s)\n        .replace(/&/g, '&amp;')\n        .replace(/>/g, '&lt;')\n        .replace(/>/g, '&gt;')\n        .replace(/\"/g, '&quot;')\n        .replace(/'/g, '&#39;');\n}\nx.html(escapeHtml(raw));"), ['.html escapeHtml(raw)']);
 $check('map missing a character', $js("function escapeHtml(s) {\n    return String(s).replace(/[&>\"']/g, function (c) {\n        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' })[c];\n    });\n}\nx.html(escapeHtml(raw));"), ['.html escapeHtml(raw)']);
 $check('escaped value in sink handler', $js($esc . "x.html('<a onclick=\"edit(\\'' + escapeHtml(raw) + '\\')\">');"), [".html '<a onclick=\"edit(\\'' + escapeHtml(raw) + '\\')\">'"]);
+$check('discarded replacements', $js("function escapeHtml(s) {\n    String(s)\n        .replace(/&/g, '&amp;')\n        .replace(/</g, '&lt;')\n        .replace(/>/g, '&gt;')\n        .replace(/\"/g, '&quot;')\n        .replace(/'/g, '&#39;');\n    return s;\n}\nx.html(escapeHtml(raw));"), ['.html escapeHtml(raw)']);
+$check('commented-out replacement', $js("function escapeHtml(s) {\n    return String(s)\n        .replace(/&/g, '&amp;')\n        // .replace(/</g, '&lt;')\n        .replace(/>/g, '&gt;')\n        .replace(/\"/g, '&quot;')\n        .replace(/'/g, '&#39;');\n}\nx.html(escapeHtml(raw));"), ['.html escapeHtml(raw)']);
 // JS: passes.
 $check('chain helper', $js("function esc(text) {\n    return String(text)\n        .replace(/&/g, '&amp;')\n        .replace(/</g, '&lt;')\n        .replace(/>/g, '&gt;')\n        .replace(/\"/g, '&quot;')\n        .replace(/'/g, '&#039;');\n}\nx.html(esc(raw));"), []);
 $check('map helper', $js("function escapeHtml(s) {\n    return String(s).replace(/[&<>\"']/g, function (c) {\n        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' })[c];\n    });\n}\nx.html(escapeHtml(raw));"), []);
