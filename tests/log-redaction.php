@@ -134,9 +134,28 @@ $check('escaped JSON after 2000 bytes', str_contains($R::text('{"data":"' . str_
 $check('password with a semicolon', str_contains($R::text('password=ab;cd&x=1'), 'cd'), false);
 $check('password with a comma', str_contains($R::text('password: ab,cd'), 'cd'), false);
 $check('too many keys fails closed', str_contains($R::text(str_repeat('a=b ', 25000) . 'password=LATE'), 'LATE'), false);
-$memory = memory_get_usage();
-$R::text(str_repeat('a=b ', 40000));
-$check('long text uses little memory', memory_get_usage() - $memory < 4 * 1024 * 1024, true);
+// Peak memory, so short-lived allocations count too.
+$peakOf = function (callable $work): int {
+    memory_reset_peak_usage();
+    $before = memory_get_usage();
+    $work();
+    return memory_get_peak_usage() - $before;
+};
+$check('long text uses little memory', $peakOf(fn () => $R::text(str_repeat('a=b ', 40000))) < 4 * 1024 * 1024, true);
+$check('slash-heavy text uses little memory', $peakOf(fn () => $R::value(['x' => str_repeat('/a', 400000)])) < 8 * 1024 * 1024, true);
+$check('large embedded JSON uses little memory', $peakOf(fn () => $R::value(['x' => '[' . str_repeat('{"a":1},', 100000) . '{"a":1}]'])) < 8 * 1024 * 1024, true);
+
+// Review pass 5.
+$check('report link under a base path', $R::url('/ept/api/participant/download/ABC/MTI='), '/ept/api/participant/download/' . $hidden . '/MTI=');
+$check('signed link under a deep path', $R::url('/one/two/three/four/dl/ABC'), '/one/two/three/four/dl/' . $hidden);
+$check('numeric secret before a quoted one', str_contains($R::logText('{"otp":123,"password": "ABC"}'), 'ABC'), false);
+$check('quoted secret with a space after another', str_contains($R::logText('{"otp":123,"password":"my secret"}'), 'secret"'), false);
+$check('secret list hidden whole', str_contains($R::logText('{"password":["ABC", "DEF"]}'), 'DEF'), false);
+$check('escaped URL in malformed JSON', str_contains($R::logText('{"url":"\\/dl\\/ABC",'), 'ABC'), false);
+$check('query next hidden', str_contains($R::url('/auth/index?next=L2RsL0FCQw=='), 'L2RsL0FCQw'), false);
+$check('array route values do not warn', $R::params(['module' => [], 'controller' => 'x']), ['module' => [], 'controller' => 'x']);
+$check('qualified quoted SQL identifier', str_contains($R::text("WHERE `dm`.`auth_token` = 'ABC'"), 'ABC'), false);
+$check('dotted names still checked', $R::text('smtp.password=ABC'), 'smtp.password=' . $hidden);
 $started = microtime(true);
 $R::text(str_repeat('token=x ', 16000));
 $R::logText(str_repeat('a', 32000));
