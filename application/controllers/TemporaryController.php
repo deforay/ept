@@ -21,7 +21,6 @@ class TemporaryController extends Zend_Controller_Action
             throw new Zend_Controller_Action_Exception('File not found', 404);
         }
 
-        $this->view->filePath = realpath(TEMP_UPLOAD_PATH) . DIRECTORY_SEPARATOR . $relative;
-        echo $this->view->render('download/index.phtml');
+        Pt_Commons_FileDownload::send(realpath(TEMP_UPLOAD_PATH) . DIRECTORY_SEPARATOR . $relative);
     }
 }

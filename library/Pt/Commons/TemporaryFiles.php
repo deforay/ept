@@ -18,11 +18,19 @@
  * records the name when the body is the name alone or a JSON object whose
  * `file` or `fileName` holds it. A redirect does not pass through there, so an
  * action that redirects to /temporary/ calls grant() itself.
+ *
+ * A grant holds for GRANT_SECONDS, for the account signed in when it was made,
+ * and for the file as it was then. Export names are times to the second, so
+ * two people can write the same name. A file written again after the grant is
+ * someone else's, and is refused.
  */
 final class Pt_Commons_TemporaryFiles
 {
     /** Files a session may hold. The oldest go first. */
     public const MAX_FILES = 200;
+
+    /** How long a grant lasts. Exports are opened as soon as they are made. */
+    public const GRANT_SECONDS = 3600;
 
     /** A longer body is a page, not a file name. */
     public const MAX_BODY_BYTES = 4096;
@@ -72,7 +80,8 @@ final class Pt_Commons_TemporaryFiles
     public static function grant(string $name): void
     {
         $relative = self::resolve($name);
-        if ($relative === null || session_status() !== PHP_SESSION_ACTIVE) {
+        // An admin may have every file already
+        if ($relative === null || session_status() !== PHP_SESSION_ACTIVE || self::isAdmin()) {
             return;
         }
         $files = $_SESSION[self::class] ?? [];
@@ -80,7 +89,7 @@ final class Pt_Commons_TemporaryFiles
             $files = [];
         }
         unset($files[$relative]);
-        $files[$relative] = time();
+        $files[$relative] = ['at' => time(), 'owner' => self::owner(), 'file' => self::fileStamp($relative)];
         $_SESSION[self::class] = array_slice($files, -self::MAX_FILES, null, true);
     }
 
@@ -130,12 +139,39 @@ final class Pt_Commons_TemporaryFiles
         if (session_status() !== PHP_SESSION_ACTIVE) {
             return false;
         }
-        $admin = new Zend_Session_Namespace('administrators');
-        if (!empty($admin->admin_id)) {
+        if (self::isAdmin()) {
             return true;
         }
-        $files = $_SESSION[self::class] ?? [];
+        $grant = $_SESSION[self::class][$relative] ?? null;
 
-        return is_array($files) && isset($files[$relative]);
+        return is_array($grant)
+            && (int) ($grant['at'] ?? 0) >= time() - self::GRANT_SECONDS
+            && ($grant['owner'] ?? null) === self::owner()
+            && ($grant['file'] ?? null) === self::fileStamp($relative);
+    }
+
+    private static function isAdmin(): bool
+    {
+        return !empty($_SESSION['administrators']['admin_id']);
+    }
+
+    /** The data manager signed in to this session, or "guest" */
+    private static function owner(): string
+    {
+        $dmId = (int) ($_SESSION['datamanagers']['dm_id'] ?? 0);
+
+        return $dmId > 0 ? "dm:$dmId" : 'guest';
+    }
+
+    /** Changes when the file is written again with other content */
+    private static function fileStamp(string $relative): string
+    {
+        $path = realpath(self::$folder ?? TEMP_UPLOAD_PATH) . DIRECTORY_SEPARATOR . $relative;
+        clearstatcache(true, $path);
+        // Two exports of one round in one second can match in size and time, so
+        // the content decides. xxh128 reads a large file in well under a second.
+        $hash = is_file($path) ? @hash_file('xxh128', $path) : false;
+
+        return $hash === false ? '' : (string) filesize($path) . ':' . $hash;
     }
 }
