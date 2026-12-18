@@ -105,6 +105,29 @@ $check('session_hash readable', $R::isSecretKey('session_hash'), false);
 $check('must-change flag readable', $R::isSecretKey('Must change password at next login'), false);
 $check('integer secret hidden', $R::value(['OTP' => 123456]), ['OTP' => $hidden]);
 
+// Review pass 3.
+$check('long malformed JSON value', str_contains((string) json_encode($R::value(['data' => '{"password":"ABC' . str_repeat('x', 16000)])), 'ABC'), false);
+$check('nested URL in an array', $R::value(['params' => ['url' => '/dl/XYZ']]), ['params' => ['url' => '/dl/' . $hidden]]);
+$check('URL in a JSON list row', str_contains((string) $R::value('{"url":"/dl/ABC"}'), 'ABC'), false);
+$check('NUL-cut query name', str_contains($R::url('/api/init/get?authToken%00_id=ABC'), 'ABC'), false);
+$check('bracket query name', str_contains($R::url('/x?emailConfig[password]=ABC'), 'ABC'), false);
+$check('report link, other case', str_contains((string) json_encode($R::params(['module' => 'api', 'controller' => 'participant', 'action' => 'Download', 'AbC123' => 'MTI='])), 'AbC123'), false);
+$check('report link in the query', str_contains($R::url('/api/participant/download?AbC123=MTI='), 'AbC123'), false);
+$check('zero-width space before JSON', str_contains((string) json_encode($R::value(['data' => "\u{200B}" . '{"password":"ABC"}'])), 'ABC'), false);
+$check('backtick SQL identifier', str_contains($R::text('UPDATE t SET `auth_token` = "ABC"'), 'ABC'), false);
+$check('single-quoted value with a space', $R::text("password = 'my password'"), "password = '" . $hidden . "'");
+$check('cookie header', $R::text('Cookie: foo=abc; PHPSESSID=ABC'), 'Cookie: ' . $hidden);
+$check('escaped JSON key', str_contains($R::text('{"pass\\u0077ord":"ABC",'), 'ABC'), false);
+$check('login redirect', str_contains($R::url('/auth/index/next/L2RsL0FCQw=='), 'L2RsL0FCQw'), false);
+$check('static method call kept', $R::text('PHP Warning: resetToken::issue()'), 'PHP Warning: resetToken::issue()');
+$traceException = (static fn (string $password) => new RuntimeException('x'))('arg-secret');
+$check('trace has no arguments', str_contains($R::trace($traceException), 'arg-secret'), false);
+$started = microtime(true);
+$R::logText(str_repeat('a', 32000));
+$R::url(str_repeat('/ab', 11000));
+$R::text(str_repeat('a=b ', 8000));
+$check('long text redacts quickly', microtime(true) - $started < 0.5, true);
+
 // Audit log changes: secret fields record only that they changed.
 $changes = Application_Model_DbTable_AuditLog::changes(
     ['password' => 'old', 'smtp' => ['password' => 'a'], 'auth_token' => 'x', 'force_password_reset' => '0', 'name' => 'A'],
@@ -123,6 +146,8 @@ $changes = Application_Model_DbTable_AuditLog::changes(['list' => [['token' => '
 $check('hidden change inside a list still recorded', count($changes), 1);
 $changes = Application_Model_DbTable_AuditLog::changes(['customTest' => ['token' => $hidden], 'pass' => '80'], ['customTest' => ['token' => 'real'], 'pass' => '80']);
 $check('masked snapshot secret is not a change', $changes, []);
+$changes = Application_Model_DbTable_AuditLog::changes(['mail' => ['password' => 'old']], ['mail' => ['password' => $hidden]]);
+$check('change to the literal mask still recorded', count($changes), 1);
 
 // Audit details: facts, snapshot and list rows.
 $audit = new Application_Model_DbTable_AuditLog();

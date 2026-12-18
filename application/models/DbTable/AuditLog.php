@@ -182,9 +182,9 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
             $to = $new[$field] ?? '';
             // Secret fields (Pt_Commons_Redact::isSecretKey) record only that they changed.
             if (array_filter(explode('.', $field), Pt_Commons_Redact::isSecretKey(...)) !== []) {
-                // A stored snapshot keeps secrets masked, so a masked side
-                // cannot be compared with the real value.
-                if (($oldRaw[$field] ?? '') === Pt_Commons_Redact::MASK || ($newRaw[$field] ?? '') === Pt_Commons_Redact::MASK) {
+                // A stored snapshot (the "before" side) keeps secrets masked,
+                // so it cannot be compared with the real value.
+                if (($oldRaw[$field] ?? '') === Pt_Commons_Redact::MASK) {
                     continue;
                 }
                 $from = $from === '' ? '' : Pt_Commons_Redact::MASK;

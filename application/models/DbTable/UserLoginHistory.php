@@ -45,7 +45,7 @@ class Application_Model_DbTable_UserLoginHistory extends Zend_Db_Table_Abstract
             Pt_Commons_LoggerUtility::logError('Error adding login history: ' . $e->getMessage(), [
                 'file'  => $e->getFile(),
                 'line'  => $e->getLine(),
-                'trace' => $e->getTraceAsString(),
+                'trace' => Pt_Commons_Redact::trace($e),
             ]);
             return false;
         }
@@ -157,7 +157,7 @@ class Application_Model_DbTable_UserLoginHistory extends Zend_Db_Table_Abstract
             Pt_Commons_LoggerUtility::logError('Error fetching recent logins for email: ' . $e->getMessage(), [
                 'file'  => $e->getFile(),
                 'line'  => $e->getLine(),
-                'trace' => $e->getTraceAsString(),
+                'trace' => Pt_Commons_Redact::trace($e),
             ]);
             return [];
         }
