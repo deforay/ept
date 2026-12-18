@@ -12,7 +12,12 @@ class Pt_Commons_HttpResponse extends Zend_Controller_Response_Http
 {
     public function sendResponse()
     {
-        if (!$this->isException()) {
+        // A page is far longer than a file name: skip it without copying the body
+        $length = 0;
+        foreach ($this->_body as $segment) {
+            $length += strlen((string) $segment);
+        }
+        if (!$this->isException() && $length <= Pt_Commons_TemporaryFiles::MAX_BODY_BYTES) {
             try {
                 Pt_Commons_TemporaryFiles::grantFromBody($this->getBody());
             } catch (Throwable $e) {

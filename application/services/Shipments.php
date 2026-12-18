@@ -5183,7 +5183,8 @@ class Application_Service_Shipments
             }
 
             $writer = IOFactory::createWriter($excel, 'Xlsx');
-            $filename = 'CAPA-REPORT-' . date('d-M-Y-H-i-s') . '.xlsx';
+            // Data managers make this too: the random part keeps two exports in one second apart
+            $filename = 'CAPA-REPORT-' . date('d-M-Y-H-i-s') . '-' . bin2hex(random_bytes(4)) . '.xlsx';
             $writer->save($this->tempUploadDirectory . DIRECTORY_SEPARATOR . $filename);
             return $filename;
         } catch (Exception $exc) {
@@ -5307,7 +5308,8 @@ class Application_Service_Shipments
             }
 
             $writer = IOFactory::createWriter($excel, 'Xlsx');
-            $filename = 'CAPA-VIEW-REPORT-' . date('d-M-Y-H-i-s') . '.xlsx';
+            // Data managers make this too: the random part keeps two exports in one second apart
+            $filename = 'CAPA-VIEW-REPORT-' . date('d-M-Y-H-i-s') . '-' . bin2hex(random_bytes(4)) . '.xlsx';
             $writer->save($this->tempUploadDirectory . DIRECTORY_SEPARATOR . $filename);
             return $filename;
         } catch (Exception $exc) {

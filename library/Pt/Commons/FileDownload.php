@@ -71,8 +71,8 @@ final class Pt_Commons_FileDownload
         if (Zend_Session::isStarted()) {
             Zend_Session::writeClose();
         }
-        while (ob_get_level() > 0) {
-            ob_end_clean();
+        // A buffer that refuses to close ends the loop rather than spinning
+        while (ob_get_level() > 0 && ob_end_clean()) {
         }
         foreach (self::headers($file) as $header) {
             header($header);
