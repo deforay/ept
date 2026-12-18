@@ -43,9 +43,6 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
         return isset($cols[strtolower($name)]);
     }
 
-    /** Keys whose values are never written to the log, only that they changed. */
-    private const SECRET_KEY_PATTERN = '/(password|passwd|passphrase|secret|token|api[_-]?key|private[_-]?key|dsn)$/i';
-
     /** Longest value kept for one before or after value. */
     private const MAX_VALUE_LENGTH = 2000;
 
@@ -179,7 +176,8 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
             if ($from === $to) {
                 continue;
             }
-            if (preg_match(self::SECRET_KEY_PATTERN, (string) substr((string) strrchr('.' . $field, '.'), 1))) {
+            // Secret fields (Pt_Commons_Redact::isSecretKey) record only that they changed.
+            if (array_filter(explode('.', $field), Pt_Commons_Redact::isSecretKey(...)) !== []) {
                 $from = $from === '' ? '' : '(hidden)';
                 $to = $to === '' ? '' : '(hidden)';
             }
@@ -218,6 +216,9 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
         }
         if (is_bool($value)) {
             return $value ? 'yes' : 'no';
+        }
+        if (is_array($value) || is_object($value)) {
+            $value = Pt_Commons_Redact::value($value);
         }
         if (is_array($value)) {
             $parts = [];

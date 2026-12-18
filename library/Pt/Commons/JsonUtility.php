@@ -183,8 +183,7 @@ final class Pt_Commons_JsonUtility
         $len = mb_strlen($s, 'UTF-8');
         $p = mb_substr($s, 0, $max, 'UTF-8');
         $p = preg_replace('/[\x00-\x1F\x7F]/u', ' ', $p);
-        // redact common secrets
-        $p = preg_replace('/("?(password|token|secret|authorization|api[_-]?key)"?\s*:\s*)"[^"]*"/i', '$1"***"', (string) $p);
+        $p = Pt_Commons_Redact::text((string) $p);
         return $len > $max ? ($p . '… (len=' . $len . ')') : $p . " (len={$len})";
     }
 
