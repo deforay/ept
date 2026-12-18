@@ -50,7 +50,8 @@ $check('boolean secret flag kept', $out['flag']['otp'], false);
 $check('JSON string redacted inside', $out['json'], '{"token":"' . $hidden . '","ok":1}');
 $check('object redacted', $R::value((object) ['password' => 'p', 'a' => 'b']), ['password' => $hidden, 'a' => 'b']);
 $check('JSON document redacted', $R::value('{"auth":{"authToken":"z"}}'), '{"auth":{"authToken":"' . $hidden . '"}}');
-$check('plain string untouched', $R::value('password: plain'), 'password: plain');
+$check('plain text with a secret pair', $R::value('password: plain'), 'password: ' . $hidden);
+$check('plain text untouched', $R::value('Lab 12: result positive'), 'Lab 12: result positive');
 
 // Text that may not be valid JSON, such as a cut-off preview or a URL.
 $check('JSON text', $R::text('{"userId":"a","key":"s3cr\"et","n":2'), '{"userId":"a","key":"' . $hidden . '","n":2');
@@ -122,7 +123,22 @@ $check('login redirect', str_contains($R::url('/auth/index/next/L2RsL0FCQw=='), 
 $check('static method call kept', $R::text('PHP Warning: resetToken::issue()'), 'PHP Warning: resetToken::issue()');
 $traceException = (static fn (string $password) => new RuntimeException('x'))('arg-secret');
 $check('trace has no arguments', str_contains($R::trace($traceException), 'arg-secret'), false);
+// Review pass 4.
+$check('login redirect parameter', $R::params(['controller' => 'auth', 'action' => 'index', 'next' => 'L2RsL0FCQw==']), ['controller' => 'auth', 'action' => 'index', 'next' => $hidden]);
+$check('signed link under a base path', $R::url('/ept/dl/ABC'), '/ept/dl/' . $hidden);
+$check('space before a URL', str_contains((string) json_encode($R::value(['u' => ' /dl/ABC'])), 'ABC'), false);
+$check('URL inside a sentence', str_contains((string) json_encode($R::value(['note' => 'See /dl/ABC'])), 'ABC'), false);
+$check('URL in malformed JSON', str_contains((string) $R::value('{"url":"/dl/ABC",'), 'ABC'), false);
+$check('NUL before JSON', str_contains((string) json_encode($R::value(['data' => "\0" . '{"password":"ABC"}'])), 'ABC'), false);
+$check('escaped JSON after 2000 bytes', str_contains($R::text('{"data":"' . str_repeat('x', 3000) . '{\\"password\\":\\"ABC\\"}"},'), 'ABC'), false);
+$check('password with a semicolon', str_contains($R::text('password=ab;cd&x=1'), 'cd'), false);
+$check('password with a comma', str_contains($R::text('password: ab,cd'), 'cd'), false);
+$check('too many keys fails closed', str_contains($R::text(str_repeat('a=b ', 25000) . 'password=LATE'), 'LATE'), false);
+$memory = memory_get_usage();
+$R::text(str_repeat('a=b ', 40000));
+$check('long text uses little memory', memory_get_usage() - $memory < 4 * 1024 * 1024, true);
 $started = microtime(true);
+$R::text(str_repeat('token=x ', 16000));
 $R::logText(str_repeat('a', 32000));
 $R::url(str_repeat('/ab', 11000));
 $R::text(str_repeat('a=b ', 8000));
@@ -144,16 +160,18 @@ $check('secret inside a list value hidden', str_contains($changes[0]['to'], 'abc
 
 $changes = Application_Model_DbTable_AuditLog::changes(['list' => [['token' => 'old']]], ['list' => [['token' => 'new']]]);
 $check('hidden change inside a list still recorded', count($changes), 1);
-$changes = Application_Model_DbTable_AuditLog::changes(['customTest' => ['token' => $hidden], 'pass' => '80'], ['customTest' => ['token' => 'real'], 'pass' => '80']);
+$changes = Application_Model_DbTable_AuditLog::changes(['customTest' => ['token' => $hidden], 'pass' => '80'], ['customTest' => ['token' => 'real'], 'pass' => '80'], [], [], true);
 $check('masked snapshot secret is not a change', $changes, []);
 $changes = Application_Model_DbTable_AuditLog::changes(['mail' => ['password' => 'old']], ['mail' => ['password' => $hidden]]);
 $check('change to the literal mask still recorded', count($changes), 1);
+$changes = Application_Model_DbTable_AuditLog::changes(['mail' => ['password' => $hidden]], ['mail' => ['password' => 'new']]);
+$check('change from the literal mask still recorded', count($changes), 1);
 
 // Audit details: facts, snapshot and list rows.
 $audit = new Application_Model_DbTable_AuditLog();
 $build = new ReflectionMethod($audit, 'buildDetails');
 $details = json_decode((string) $build->invoke($audit, [
-    'facts' => ['Password' => 'p4ss', 'OTP' => 123456, 'Passwords reset' => 3, 'Page' => '/auth/verify/token/ABC'],
+    'facts' => ['Password' => 'p4ss', 'OTP' => 123456, 'Payload' => "\xEF\xBB\xBF" . '{"password":"bom-secret"}', 'Passwords reset' => 3, 'Page' => '/auth/verify/token/ABC'],
     'snapshot' => ['customTest' => ['token' => 'snap-secret'], 'pass' => '80'],
     'list' => ['title' => 'Rows', 'rows' => ['{"authToken":"row-secret"}']],
 ], [], ''), true);
@@ -161,6 +179,7 @@ $facts = array_column($details['facts'], 'value', 'label');
 $check('secret fact hidden', $facts['Password'], $hidden);
 $check('count fact readable', $facts['Passwords reset'], '3');
 $check('integer secret fact hidden', $facts['OTP'], $hidden);
+$check('BOM JSON fact redacted', str_contains($facts['Payload'], 'bom-secret'), false);
 $check('page fact URL redacted', $facts['Page'], '/auth/verify/token/' . $hidden);
 $check('snapshot secret hidden', str_contains(json_encode($details['snapshot']), 'snap-secret'), false);
 $check('snapshot value kept', $details['snapshot']['pass'], '80');

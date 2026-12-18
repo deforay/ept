@@ -4,6 +4,10 @@ use Monolog\Handler\RotatingFileHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Logger;
 
+// Loaded here, so scripts that load the logger without the Zend autoloader
+// still redact instead of dropping every entry.
+require_once __DIR__ . '/Redact.php';
+
 final class Pt_Commons_LoggerUtility
 {
     public const APP_CHANNEL    = 'app';
@@ -81,7 +85,7 @@ final class Pt_Commons_LoggerUtility
                     $clean[$key] = Pt_Commons_Redact::value($value);
                 } elseif ($key === 'trace' && is_string($value)) {
                     // Drop argument lists from a getTraceAsString() trace: they can hold passwords.
-                    $clean[$key] = Pt_Commons_Redact::logText((string) preg_replace('/^(#\d+ [^\n]*?: [^\n(]*)\(.*\)$/m', '$1()', $value));
+                    $clean[$key] = Pt_Commons_Redact::logText((string) preg_replace('/^(#\d+ [^\n]*?: [^\n(]*)\(.*$/m', '$1()', $value));
                 } elseif (is_string($value)) {
                     $clean[$key] = is_string($key) && preg_match('/url|uri|referr|request|page|link/i', $key)
                         ? Pt_Commons_Redact::url($value)

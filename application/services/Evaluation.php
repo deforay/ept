@@ -812,7 +812,7 @@ class Application_Service_Evaluation
             $previous = $auditLog->latestSnapshot('shipment', (string) $shipmentId, 'Evaluated shipment');
             $labels = Application_Model_DbTable_SchemeConfig::FIELD_LABELS;
             $changes = $previous !== null
-                ? Application_Model_DbTable_AuditLog::changes($previous, $settings, $labels)
+                ? Application_Model_DbTable_AuditLog::changes($previous, $settings, $labels, [], true)
                 : [];
 
             $facts = [

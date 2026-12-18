@@ -26,7 +26,7 @@ final class Pt_Commons_Redact
     private const string WHOLE_LINE_PATTERN = '/cookie|authorization/';
 
     /** URL paths whose next segment is a credential: signed downloads and API report links. */
-    private const string CREDENTIAL_PATH_PATTERN = '#^/(dl|api/participant/download(-[a-z-]+)?)$#i';
+    private const string CREDENTIAL_PATH_PATTERN = '#/(dl|api/participant/download(-[a-z-]+)?)$#i';
 
     /**
      * A key followed by "=" or ":" (not "::"). The key may be quoted with ",
@@ -36,6 +36,9 @@ final class Pt_Commons_Redact
     private const string KEY_PATTERN = '/(?<![A-Za-z0-9_.%\\\\-])(["\'`]?)((?:[A-Za-z0-9_.%-]|\\\\u[0-9A-Fa-f]{4})++)\1\]?\s*+(?:=|:(?!:))\s*+/';
 
     private const int MAX_DEPTH = 32;
+
+    /** Most key-value pairs one text scan looks at before it masks the rest. */
+    private const int MAX_TEXT_KEYS = 20000;
 
     /** Most array entries one call visits before it masks the rest. */
     private const int MAX_NODES = 100000;
@@ -77,6 +80,10 @@ final class Pt_Commons_Redact
     {
         $budget = self::MAX_NODES;
         $params = self::walk($params, 0, $budget);
+        // "next" holds a login redirect, which can be a signed download link.
+        if (isset($params['next']) && is_string($params['next']) && $params['next'] !== '') {
+            $params['next'] = self::MASK;
+        }
         $isReportDownload = strtolower((string) ($params['module'] ?? '')) === 'api'
             && strtolower((string) ($params['controller'] ?? '')) === 'participant'
             && str_starts_with(strtolower((string) ($params['action'] ?? '')), 'download');
@@ -131,27 +138,34 @@ final class Pt_Commons_Redact
      */
     public static function text(string $text): string
     {
-        $found = preg_match_all(self::KEY_PATTERN, $text, $keys, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
-        if ($found === false) {
-            return self::MASK;
-        }
         $out = '';
         $pos = 0;
-        foreach ($keys as $key) {
+        $offset = 0;
+        $seen = 0;
+        while (true) {
+            $found = preg_match(self::KEY_PATTERN, $text, $key, PREG_OFFSET_CAPTURE, $offset);
+            if ($found === false || ++$seen > self::MAX_TEXT_KEYS) {
+                // Cannot check the rest: hide it.
+                return $out . substr($text, $pos, max(0, $offset - $pos)) . self::MASK;
+            }
+            if ($found === 0) {
+                break;
+            }
             $start = $key[0][1];
             $end = $start + strlen($key[0][0]);
-            if ($start < $pos) {
-                continue;
-            }
+            $offset = max($end, $start + 1);
             $name = self::keyName($key[2][0]);
             if (self::isSecretKey($name)) {
-                $length = self::valueLength($text, $end, preg_match(self::WHOLE_LINE_PATTERN, strtolower($name)) === 1);
+                $length = self::valueLength($text, $end, preg_match(self::WHOLE_LINE_PATTERN, strtolower($name)) === 1, true);
                 $quote = $length > 0 && in_array($text[$end], ['"', "'", '`'], true) ? $text[$end] : '';
                 $replacement = $quote . self::MASK . $quote;
-            } elseif (($text[$end] ?? '') === '"' && str_contains(substr($text, $end, 2000), '\\"')) {
+            } elseif (($text[$end] ?? '') === '"') {
                 // A quoted value can hold escaped JSON with secrets of its own.
-                $length = self::valueLength($text, $end, false);
+                $length = self::valueLength($text, $end, false, false);
                 $value = substr($text, $end, $length);
+                if (!str_contains($value, '\\"')) {
+                    continue;
+                }
                 $closed = $length > 1 && str_ends_with($value, '"');
                 $inner = stripcslashes(substr($value, 1, $closed ? -1 : null));
                 $replacement = '"' . addcslashes(self::text($inner), '"\\') . ($closed ? '"' : '');
@@ -160,6 +174,7 @@ final class Pt_Commons_Redact
             }
             $out .= substr($text, $pos, $end - $pos) . $replacement;
             $pos = $end + $length;
+            $offset = max($offset, $pos);
         }
         return $out . substr($text, $pos);
     }
@@ -226,13 +241,12 @@ final class Pt_Commons_Redact
      * unquoted value runs to a space or a separator, and a "Bearer" or
      * "Basic" scheme takes its credential along.
      */
-    private static function valueLength(string $text, int $offset, bool $wholeLine): int
+    private static function valueLength(string $text, int $offset, bool $wholeLine, bool $secret): int
     {
-        $length = strlen($text);
-        $lineEnd = strcspn($text, "\r\n", $offset);
         if ($wholeLine) {
-            return $lineEnd;
+            return strcspn($text, "\r\n", $offset);
         }
+        $length = strlen($text);
         $first = $text[$offset] ?? '';
         if ($first === '"' || $first === "'" || $first === '`') {
             for ($i = $offset + 1; $i < $length; $i++) {
@@ -248,12 +262,15 @@ final class Pt_Commons_Redact
                     return $i - $offset + 1;
                 }
             }
-            return $lineEnd;
+            return strcspn($text, "\r\n", $offset);
         }
-        $run = strcspn($text, " \t\r\n,&;{}[]\"'`", $offset);
+        // A secret runs to a space, "&" or a closing bracket, so a password
+        // with a comma, semicolon or quote in it is hidden whole.
+        $stops = $secret ? " \t\r\n&}]" : " \t\r\n,&;{}[]\"'`";
+        $run = strcspn($text, $stops, $offset);
         if (preg_match('/^(?:Bearer|Basic|Token|Digest)$/i', substr($text, $offset, $run))) {
             $spaces = strspn($text, " \t", $offset + $run);
-            $run += $spaces + strcspn($text, " \t\r\n,&;{}[]\"'`", $offset + $run + $spaces);
+            $run += $spaces + strcspn($text, $stops, $offset + $run + $spaces);
         }
         return $run;
     }
@@ -261,22 +278,20 @@ final class Pt_Commons_Redact
     /** A string with secrets hidden: JSON inside, credentials in a URL. */
     private static function stringValue(string $data, int &$budget): string
     {
-        $trimmed = preg_replace('/^[\s\p{Z}\p{Cf}]+/u', '', $data) ?? ltrim($data, " \t\n\r\0\x0B\xEF\xBB\xBF");
+        // Strip what the tracking encoder strips too: spaces, BOM, zero-width
+        // and control characters.
+        $trimmed = preg_replace('/^[\s\p{Z}\p{C}]+/u', '', $data) ?? ltrim($data, " \t\n\r\0\x0B\xEF\xBB\xBF");
         if ($trimmed === '') {
             return $data;
         }
         if ($trimmed[0] === '{' || $trimmed[0] === '[') {
             $decoded = json_decode($trimmed, true);
-            if (!is_array($decoded)) {
-                // Looks like JSON but does not parse: check it as text.
-                return self::text($data);
+            if (is_array($decoded)) {
+                return (string) json_encode(self::walk($decoded, 0, $budget), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
             }
-            return (string) json_encode(self::walk($decoded, 0, $budget), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         }
-        if ($trimmed[0] === '/' || preg_match('#^[a-z][a-z0-9+.-]*+://#i', $trimmed)) {
-            return self::url($data);
-        }
-        return $data;
+        // Plain text, a URL, or JSON that does not parse.
+        return self::logText($trimmed === $data ? $data : $trimmed);
     }
 
     /**

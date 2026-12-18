@@ -158,9 +158,10 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
      * @param array<string, mixed>|null $after
      * @param array<string, string> $labels field => readable label
      * @param string[] $ignore fields to skip, such as timestamps
+     * @param bool $beforeIsSnapshot true when $before is a stored snapshot, whose secrets are masked
      * @return list<array{field: string, label: string, from: string, to: string}>
      */
-    public static function changes(?array $before, ?array $after, array $labels = [], array $ignore = []): array
+    public static function changes(?array $before, ?array $after, array $labels = [], array $ignore = [], bool $beforeIsSnapshot = false): array
     {
         // Compare the real values, then show only the redacted ones. A list
         // whose hidden token changed still counts as a change.
@@ -184,7 +185,7 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
             if (array_filter(explode('.', $field), Pt_Commons_Redact::isSecretKey(...)) !== []) {
                 // A stored snapshot (the "before" side) keeps secrets masked,
                 // so it cannot be compared with the real value.
-                if (($oldRaw[$field] ?? '') === Pt_Commons_Redact::MASK) {
+                if ($beforeIsSnapshot && ($oldRaw[$field] ?? '') === Pt_Commons_Redact::MASK) {
                     continue;
                 }
                 $from = $from === '' ? '' : Pt_Commons_Redact::MASK;
@@ -244,14 +245,7 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
             return (string) json_encode($value);
         }
         $text = trim((string) $value);
-        if ($redact && $text !== '') {
-            if ($text[0] === '{' || $text[0] === '[') {
-                $text = (string) Pt_Commons_Redact::value($text);
-            } elseif ($text[0] === '/' || preg_match('#^[a-z][a-z0-9+.-]*://#i', $text)) {
-                $text = Pt_Commons_Redact::url($text);
-            }
-        }
-        return $text;
+        return $redact ? trim((string) Pt_Commons_Redact::value($text)) : $text;
     }
 
     private static function clip(string $value): string
