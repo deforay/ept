@@ -259,9 +259,9 @@ if (!empty($resultArray['shipment'])) {
             $warnings = Pt_Commons_JsonUtility::safeDecode((string) ($result['responseResult'][0]['failure_reason'] ?? ''));
             $warnings = is_array($warnings) ? array_values(array_filter($warnings, static fn($w) => (is_array($w) || is_string($w)) && Pt_Evaluation_FailureReason::correctiveActionHtml($w) !== '')) : [];
             if ($warnings !== []) {
-                $failRes = '<span style="font-weight:bold;font-size:12px;">Suggested Corrective actions for your response :</span><br/>';
+                $failRes = '<span style="font-weight:bold;font-size:12px;">Corrective Actions</span><br/>';
                 $failRes .= '<table border="1" style="font-size:11px;" cellpadding="3">';
-                $failRes .= '<tr style="background-color:#BDD6EE;"><td style="text-align:center;font-weight:bold;width:45%;">Failure Reasons (or) Warnings</td><td style="text-align:center;font-weight:bold;width:55%;">Corrective Actions (if any)</td></tr>';
+                $failRes .= '<tr style="background-color:#BDD6EE;"><td style="text-align:center;font-weight:bold;width:45%;">Failure Reasons (or) Warnings</td><td style="text-align:center;font-weight:bold;width:55%;">Corrective Actions</td></tr>';
                 foreach ($warnings as $warning) {
                     $failRes .= '<tr><td style="width:45%;">' . Pt_Evaluation_FailureReason::warningHtml($warning) . '</td><td style="width:55%;">' . Pt_Evaluation_FailureReason::correctiveActionHtml($warning) . '</td></tr>';
                 }
