@@ -30,12 +30,21 @@ final class Pt_Commons_Redact
      * ' or a backtick, may hold \uXXXX escapes, and may close a "[...]" name.
      * The lookbehind and possessive runs keep the scan linear on long text.
      */
-    private const string KEY_PATTERN = '/(?<![A-Za-z0-9_%\\\\-])(?<!\.(?![\"\'`]))(["\'`]?)((?:[A-Za-z0-9_.%-]|\\\\u[0-9A-Fa-f]{4})++)\1\]?\s*+(?:=|:(?!:))\s*+/';
+    private const string KEY_PATTERN = '/(?<![A-Za-z0-9_%\\\\-])(?<!\.(?![\"\'`\\\\]))(["\'`]?)((?:[A-Za-z0-9_.%-]|\\\\u[0-9A-Fa-f]{4}){1,256}+)\1\]?\s*+(?:=|:(?!:))\s*+/';
 
     private const int MAX_DEPTH = 32;
 
     /** Most key-value pairs one text scan looks at before it masks the rest. */
     private const int MAX_TEXT_KEYS = 20000;
+
+    /** Longest text scanned. Anything past it is hidden. */
+    private const int MAX_TEXT_BYTES = 1048576;
+
+    /** Longest key name checked. A longer one counts as secret. */
+    private const int MAX_KEY_BYTES = 256;
+
+    /** How far into a secret value the end of it is looked for. */
+    private const int VALUE_WINDOW_BYTES = 4096;
 
     /** Longest URL checked. A longer one is hidden whole. */
     private const int MAX_URL_BYTES = 8192;
@@ -48,6 +57,9 @@ final class Pt_Commons_Redact
 
     public static function isSecretKey(string $key): bool
     {
+        if (strlen($key) > self::MAX_KEY_BYTES) {
+            return true;
+        }
         $snake = strtolower((string) preg_replace(['/([a-z0-9])([A-Z])/', '/[^A-Za-z0-9]+/'], ['$1_$2', '_'], $key));
         return preg_match(self::SECRET_PATTERN, $snake) === 1
             && preg_match(self::NOT_SECRET_PATTERN, $snake) !== 1;
@@ -109,6 +121,9 @@ final class Pt_Commons_Redact
      */
     public static function logText(string $text): string
     {
+        if (strlen($text) > self::MAX_TEXT_BYTES) {
+            return self::logText(substr($text, 0, self::MAX_TEXT_BYTES)) . self::MASK;
+        }
         // JSON writes "/" as "\/". Undo that, so an escaped URL is seen too.
         $text = str_replace('\\/', '/', $text);
         $text = preg_replace_callback(
@@ -142,6 +157,9 @@ final class Pt_Commons_Redact
      */
     public static function text(string $text): string
     {
+        if (strlen($text) > self::MAX_TEXT_BYTES) {
+            return self::text(substr($text, 0, self::MAX_TEXT_BYTES)) . self::MASK;
+        }
         $out = '';
         $pos = 0;
         $offset = 0;
@@ -326,11 +344,17 @@ final class Pt_Commons_Redact
             return $i - $offset;
         }
         $stops = $secret ? " \t\r\n&}]" : " \t\r\n,&;{}[]\"'`";
-        $run = strcspn($text, $stops, $offset);
+        // Look at a window first, so a secret that ends early costs little.
+        $run = strcspn($text, $stops, $offset, self::VALUE_WINDOW_BYTES);
         // A secret ends where the next JSON key starts: a comma, then a
         // quoted name and a colon. Anything else stays part of the secret.
         if ($secret && preg_match('/,\s*"[^"\\\\]{1,100}"\s*:/', substr($text, $offset, $run), $next, PREG_OFFSET_CAPTURE)) {
-            $run = $next[0][1];
+            return $next[0][1];
+        }
+        if ($run === self::VALUE_WINDOW_BYTES) {
+            // A long run: all of it is the value. The scan moves past it, so
+            // the text is still read once.
+            $run = strcspn($text, $stops, $offset);
         }
         if (preg_match('/^(?:Bearer|Basic|Token|Digest)$/i', substr($text, $offset, $run))) {
             $spaces = strspn($text, " \t", $offset + $run);
