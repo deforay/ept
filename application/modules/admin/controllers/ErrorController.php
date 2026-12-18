@@ -28,7 +28,11 @@ class Admin_ErrorController extends Zend_Controller_Action
 
         $log = $this->getLog();
         if (false !== $log) {
-            $log->log($this->view->message, $priority, $errors->exception);
+            // The exception is logged as redacted text: its message can quote SQL.
+            $exceptionText = $errors->exception instanceof Throwable
+                ? get_class($errors->exception) . ': ' . Pt_Commons_Redact::logText($errors->exception->getMessage())
+                : null;
+            $log->log($this->view->message, $priority, ['exception' => $exceptionText]);
             $log->log('Request Parameters', $priority, Pt_Commons_Redact::params($errors->request->getParams()));
         }
 
@@ -100,7 +104,7 @@ class Admin_ErrorController extends Zend_Controller_Action
         if ($exception instanceof Throwable) {
             $message = get_class($exception) . ': ' . $exception->getMessage()
                 . ' at ' . $exception->getFile() . ':' . $exception->getLine();
-            $context['trace'] = substr($exception->getTraceAsString(), 0, 8000);
+            $context['trace'] = Pt_Commons_Redact::trace($exception);
         } else {
             $message = (string) ($this->view->message ?? 'Application error');
         }

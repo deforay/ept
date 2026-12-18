@@ -76,14 +76,12 @@ final class Pt_Commons_LoggerUtility
                 if (is_string($key) && Pt_Commons_Redact::isSecretKey($key)) {
                     $clean[$key] = ($value === null || $value === '') ? $value : Pt_Commons_Redact::MASK;
                 } elseif ($value instanceof Throwable) {
-                    $clean[$key] = [
-                        'class' => get_class($value),
-                        'message' => Pt_Commons_Redact::logText($value->getMessage()),
-                        'file' => $value->getFile() . ':' . $value->getLine(),
-                        'trace' => Pt_Commons_Redact::logText(substr($value->getTraceAsString(), 0, 8000)),
-                    ];
+                    $clean[$key] = self::exceptionSummary($value);
                 } elseif (is_array($value) || is_object($value)) {
                     $clean[$key] = Pt_Commons_Redact::value($value);
+                } elseif ($key === 'trace' && is_string($value)) {
+                    // Drop argument lists from a getTraceAsString() trace: they can hold passwords.
+                    $clean[$key] = Pt_Commons_Redact::logText((string) preg_replace('/^(#\d+ [^\n]*?: [^\n(]*)\(.*\)$/m', '$1()', $value));
                 } elseif (is_string($value)) {
                     $clean[$key] = is_string($key) && preg_match('/url|uri|referr|request|page|link/i', $key)
                         ? Pt_Commons_Redact::url($value)
@@ -130,6 +128,28 @@ final class Pt_Commons_LoggerUtility
             error_log('[ePT logger] ' . strtoupper((string) $level) . ': ' . preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) $message)
                 . ' | logging failed: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * An exception as log context: class, code, place, redacted message, a
+     * trace without argument values, and the same for up to three causes.
+     *
+     * @return array<string, mixed>
+     */
+    private static function exceptionSummary(Throwable $exception, int $depth = 0): array
+    {
+        $summary = [
+            'class' => get_class($exception),
+            'code' => $exception->getCode(),
+            'message' => Pt_Commons_Redact::logText($exception->getMessage()),
+            'file' => $exception->getFile() . ':' . $exception->getLine(),
+            'trace' => Pt_Commons_Redact::trace($exception),
+        ];
+        $previous = $exception->getPrevious();
+        if ($previous !== null && $depth < 3) {
+            $summary['previous'] = self::exceptionSummary($previous, $depth + 1);
+        }
+        return $summary;
     }
 
     /**
