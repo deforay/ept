@@ -67,16 +67,17 @@ final class Pt_Commons_JsonUtility
     }
 
     // Pretty-print JSON
+    /** Indented JSON as plain text. Escape it before putting it in HTML. */
     public static function prettyJson(array|string $json): string
     {
         $decodedJson = is_array($json) ? $json : self::decodeJson($json);
         if ($decodedJson === null) {
-            return htmlspecialchars('Error in JSON decoding: ' . json_last_error_msg(), ENT_QUOTES, 'UTF-8');
+            return 'Error in JSON decoding: ' . json_last_error_msg();
         }
 
         $encodedJson = json_encode($decodedJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         if (json_last_error() !== JSON_ERROR_NONE) {
-            return htmlspecialchars('Error in JSON encoding: ' . json_last_error_msg(), ENT_QUOTES, 'UTF-8');
+            return 'Error in JSON encoding: ' . json_last_error_msg();
         }
 
         return $encodedJson;
