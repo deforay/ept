@@ -32,6 +32,9 @@ server {
     add_header X-Frame-Options SAMEORIGIN always;
 
     location / {
+        # The app sends these two as well. Drop its copies so each is sent once.
+        proxy_hide_header X-Content-Type-Options;
+        proxy_hide_header X-Frame-Options;
         proxy_pass http://ept:80;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;

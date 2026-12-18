@@ -1,6 +1,9 @@
 <?php
 
 require_once '../constants.php';
+require_once ROOT_PATH . '/library/Pt/Commons/SecurityHeaders.php';
+
+Pt_Commons_SecurityHeaders::send();
 
 // Any origin may call the API, but without cookies: the mobile app (origin
 // https://localhost) sends its auth token in the request, never a cookie.
