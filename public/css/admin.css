@@ -8975,9 +8975,10 @@ td.center {
 }
 
 /* White with a blue border: the buttons stay visible on a striped or hovered
-   row, and the border is above 3:1 on a dim screen. */
+   row, and the border is above 3:1 on a dim screen. The expand button
+   (.clicker) keeps its orange: its colour shows the row's result. */
 .data-list table.dataTable .btn-primary,
-.data-list table.dataTable .btn-warning,
+.data-list table.dataTable .btn-warning:not(.clicker),
 .data-list table.dataTable .btn-default {
 	background: #fff;
 	border: 1px solid #4a6fa5;

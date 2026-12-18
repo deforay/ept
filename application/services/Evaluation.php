@@ -2322,7 +2322,7 @@ class Application_Service_Evaluation
         $finalResult = (isset($shipment['final_result']) && $shipment['final_result'] != '' && $shipment['final_result'] != 0)
             ? $shipment['result_name'] : $translator->_('Not Evaluated');
 
-        if (isset($shipment['display_result']) && $shipment['display_result'] === 'Fail') {
+        if (isset($shipment['final_result']) && $shipment['final_result'] == 2) {
             $btnClassName = 'btn-danger';
         } elseif ((isset($shipment['final_result']) && $shipment['final_result'] == 3) || $finalResult === $translator->_('Excluded')) {
             $btnClassName = 'btn-default';
