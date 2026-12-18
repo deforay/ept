@@ -31,7 +31,10 @@
  * so removing one and adding the same expression elsewhere in that file
  * goes unnoticed. Markup inside an earlier attribute value
  * (title="<b>x</b>") and a template literal longer than 2,000 characters
- * can hide the context of a later value.
+ * can hide the context of a later value. A tag picked by a ternary with
+ * different markup in each branch is read as the first branch. An escape
+ * helper is judged by its returned replacement chain, not every return path.
+ * Markup that builds a <script> element inside a sink string is read as HTML.
  *
  * The decade-old views hold many unescaped outputs. They are listed in
  * tests/baselines/output-escaping.json, counted per file and expression.
@@ -268,11 +271,13 @@ final class OutputEscapingScan
         if (!preg_match_all('/<[a-zA-Z]/', $before, $starts, PREG_OFFSET_CAPTURE)) {
             return 'html';
         }
-        $attr = '(?:\s+[^\s"\'=<>\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+))?)';
+        // Browsers accept an attribute right after a closing quote (name="a"id="b").
+        $gap = '(?:\s+|(?<=["\']))';
+        $attr = '(?:' . $gap . '[^\s"\'=<>\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+))?)';
         $m = null;
         foreach (array_slice(array_reverse($starts[0]), 0, 5) as [, $lt]) {
             $tag = substr($before, $lt);
-            if (preg_match('/^<[a-zA-Z][^\s>\/]*' . $attr . '*\s+([^\s"\'=<>\/]+)\s*=\s*(?:"([^"]*)|\'([^\']*)|([^\s"\'=<>`]*))$/s', $tag, $m, PREG_UNMATCHED_AS_NULL)) {
+            if (preg_match('/^<[a-zA-Z][^\s>\/]*' . $attr . '*' . $gap . '([^\s"\'=<>\/]+)\s*=\s*(?:"([^"]*)|\'([^\']*)|([^\s"\'=<>`]*))$/s', $tag, $m, PREG_UNMATCHED_AS_NULL)) {
                 break;
             }
             $m = null;
@@ -343,6 +348,11 @@ final class OutputEscapingScan
             $unsafe = self::isSafePhpAtom($expr, $ctx) ? [] : [$expr];
         }
         $literal = self::phpLiteral($expr);
+        if ($literal === null && $split['kind'] === 'ternary') {
+            // A choice between fixed fragments: carry the first one's markup on.
+            $literal = self::phpLiteral($split['parts'][0]) !== null && self::phpLiteral($split['parts'][1]) !== null
+                ? self::phpLiteral($split['parts'][0]) : null;
+        }
         $before = substr($before . ($literal ?? ' X '), -2000);
         if ($literal !== null) {
             $inScript = self::scriptState($literal, $inScript);
@@ -444,7 +454,8 @@ final class OutputEscapingScan
                 || !isset($argList[1]) || in_array('ENT_QUOTES', self::constantFlags($argList[1]), true));
         if ($name === '$this->url') {
             // Encoded values hold no quote or markup, except in bare script code.
-            return $ctx !== 'script' && self::isSafeUrlCall($name, $argList);
+            // Zend encodes with urlencode(), which a javascript: URL decodes again.
+            return !in_array($ctx, ['script', 'jsurl', 'urldq', 'urlsq'], true) && self::isSafeUrlCall($name, $argList);
         }
         $json = $name === 'json_encode'
             && array_diff(['JSON_HEX_TAG', 'JSON_HEX_AMP', 'JSON_HEX_APOS', 'JSON_HEX_QUOT'], self::constantFlags($argList[1] ?? '')) === [];
@@ -465,7 +476,9 @@ final class OutputEscapingScan
                 // A handler is JS inside an attribute: a JSON value, HTML-escaped
                 // (escape() leaves ', so only inside a double-quoted handler).
                 $jsonInside = isset($argList[0]) && (self::wholeCall($argList[0])[0] ?? '') === 'json_encode';
-                return $jsonInside && (in_array($name, ['htmlspecialchars', 'htmlentities'], true) && $htmlEscape
+                // double_encode=false would let &quot; in the data decode to a quote.
+                $doubleEncode = !isset($argList[3]) || strtolower($argList[3]) === 'true';
+                return $jsonInside && (in_array($name, ['htmlspecialchars', 'htmlentities'], true) && $htmlEscape && $doubleEncode
                     || (str_ends_with($ctx, 'dq') && $name === '$this->escape'));
             case 'script':
                 // Bare script code: only a JSON value; HTML escaping does nothing there.
@@ -850,7 +863,8 @@ final class OutputEscapingScan
                     if (!self::isSafeJs($part, $helpers, $before)) {
                         return false;
                     }
-                    $before .= ' X ';
+                    // A choice between fixed fragments carries the first one's markup on.
+                    $before .= $fixedChoice ? (string) self::jsLiteral($t[0] ?? '') : ' X ';
                     continue;
                 }
                 if (!self::isSafeJs($part, $helpers, $before)) {
@@ -1215,6 +1229,10 @@ $check('url-encoded in javascript link', $php("<a href=\"javascript:edit('<?= ra
 $check('handler after conditional attribute', $php("<input value=\"yes\"<?= \$on ? ' checked' : '' ?>\n    onchange=\"edit('<?= htmlspecialchars(\$raw) ?>')\">"), ['htmlspecialchars($raw)']);
 $check('fragment right after attribute', $php('<input value="yes"<?= $this->escape($attrs) ?>>'), ['$this->escape($attrs)']);
 $check('json in javascript link', $php('<a href="javascript:edit(<?= htmlspecialchars(json_encode($raw)) ?>)">'), ['htmlspecialchars(json_encode($raw))']);
+$check('no space between attributes', $php("<input name=\"test\"id=\"foo\" onchange=\"edit('<?= htmlspecialchars(\$raw) ?>')\">"), ['htmlspecialchars($raw)']);
+$check('conditional tag then handler', $php("<?= (\$ok ? '<button class=\"primary\"' : '<button class=\"secondary\"') . ' onclick=\"edit(' . htmlspecialchars(\$raw) . ')\">' ?>"), ['htmlspecialchars($raw)']);
+$check('json without double encoding in handler', $php("<button onclick=\"edit(<?= htmlspecialchars(json_encode(\$raw), ENT_QUOTES, 'UTF-8', false) ?>)\">"), ["htmlspecialchars(json_encode(\$raw), ENT_QUOTES, 'UTF-8', false)"]);
+$check('url helper in javascript link', $php("<a href=\"javascript:go('<?= \$this->url(['id' => \$raw]) ?>')\">"), ["\$this->url(['id' => \$raw])"]);
 // PHP: passes.
 $check('fixed attribute choice', $php("<input type=\"checkbox\" <?= \$on ? 'checked' : '' ?>>"), []);
 $check('base64 in javascript link', $php("<a href=\"javascript:edit('<?= base64_encode(\$id) ?>')\">"), []);
@@ -1290,6 +1308,8 @@ $check('php conditional attribute in sink', $js($esc . "x.html('<input value=\"y
 $check('php conditional then fragment in sink', $js($esc . "x.html('<input value=\"yes\"<?= \$on ? \" checked\" : \"\" ?>' + escapeHtml(attrs) + '>');"), [".html '<input value=\"yes\"<?= \$on ? \" checked\" : \"\" ?>' + escapeHtml(attrs) + '>'"]);
 $check('grouped join keeps context', $js($esc . "x.html(('<button title=\"' + escapeHtml(title) + '\" onclick=\"edit(\\'')\n    + escapeHtml(raw) + '\\')\">');"), [".html ('<button title=\"' + escapeHtml(title) + '\" onclick=\"edit(\\'') + escapeHtml(raw) + '\\')\">'"]);
 $check('escaped newline before handler', $js($esc . "x.html('<input value=\"yes\"\\n onchange=\"edit(\\'' + escapeHtml(raw) + '\\')\">');"), [".html '<input value=\"yes\"\\n onchange=\"edit(\\'' + escapeHtml(raw) + '\\')\">'"]);
+$check('no space between attributes in sink', $js($esc . "x.html('<select name=\"t[]\"id=\"t\" onchange=\"set(this.value, ' + escapeHtml(raw) + ')\">');"), [".html '<select name=\"t[]\"id=\"t\" onchange=\"set(this.value, ' + escapeHtml(raw) + ')\">'"]);
+$check('conditional tag then handler in sink', $js($esc . "x.html((ok ? '<button class=\"primary\"' : '<button class=\"secondary\"') + ' onclick=\"edit(\\'' + escapeHtml(raw) + '\\')\">');"), [".html (ok ? '<button class=\"primary\"' : '<button class=\"secondary\"') + ' onclick=\"edit(\\'' + escapeHtml(raw) + '\\')\">'"]);
 // JS: passes.
 $check('fixed conditional attribute in sink', $js("x.html('<input value=\"yes\"' + (on ? ' checked' : '') + '>');"), []);
 $check('url-encoded php in plain sink link', $js("x.html('<a href=\"/edit?id=<?= rawurlencode(\$id) ?>\">Edit</a>');"), []);
