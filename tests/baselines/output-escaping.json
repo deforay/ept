@@ -11,23 +11,34 @@
             "$nCount > 0 ? ' (' . $nCount . ')' : ''": 1,
             "$nCount > 99 ? '99+' : $nCount": 1,
             "$notify": 1,
-            "$trainingText": 1
+            "$this->layout()->content": 1,
+            "$trainingText": 1,
+            "json_encode($alertMsg->message)": 1
         },
         "application/layouts/scripts/home.phtml": {
             "$eptLogo": 1,
+            "$this->assetUrl(\"css/\" . $configColor . \"-theme.css\")": 1,
+            "$this->layout()->content": 1,
+            "$this->translate->_($footerText . \" This project is supported by the U.S. President's Emergency Plan for AIDS Relief (PEPFAR) through the U.S. Centers for Disease Control and Prevention (CDC).\")": 1,
             "$topBarColor": 1,
-            "($trainingText)": 1
+            "$trainingText": 1
         },
         "application/layouts/scripts/layout.phtml": {
+            "$authNameSpace->announcementMsg": 1,
             "$authNameSpace->first_name": 1,
             "$authNameSpace->last_name": 1,
+            "$configData['training_instance_text']": 1,
             "$dtFormat": 1,
+            "$footerText !== '' ? \"$footerText | \" : ''": 1,
             "$skinColorFromConfig": 1,
+            "$this->layout()->content": 1,
             "$topBarColor": 1,
             "$trainingText": 1,
-            "($authNameSpace->announcementMsg)": 1,
-            "($configData['training_instance_text'])": 1,
-            "($footerText !== '' ? \"$footerText | \" : '')": 1
+            "json_encode($alertMsg->message)": 1
+        },
+        "application/layouts/scripts/modal.phtml": {
+            "$this->layout()->content": 1,
+            "json_encode($alertMsg->message)": 1
         },
         "application/modules/admin/views/scripts/announcement/compose.phtml": {
             "$participant['participant_id']": 1,
@@ -88,6 +99,7 @@
             "$dupExclude": 2,
             "$formAction": 1,
             "$innerCount": 14,
+            "$innerCount + 1": 2,
             "$isClone ? strtoupper((string) $sourceSchemeCode) : ''": 1,
             "$jsonConfig['additionalDetailLabel'] ?? null": 1,
             "$ro": 1,
@@ -109,7 +121,6 @@
             "$value['response'] ?? null": 1,
             "$value['result_code'] ?? null": 2,
             "$value['sort_order'] ?? null": 1,
-            "($innerCount + 1)": 2,
             "(isset($row['sub_scheme']) && !empty($row['sub_scheme'])) ? $row['sub_scheme'] : ''": 1,
             "Pt_Commons_MiscUtility::encodeId($this->result['schemeResult']['scheme_id'])": 1
         },
@@ -126,12 +137,14 @@
             "$c['iso_name']": 1,
             "$dmIdForMap": 1,
             "$n['network_id']": 1,
-            "$n['network_name']": 1
+            "$n['network_name']": 1,
+            "json_encode(array_values(array_map('intval', $preSelected)))": 1
         },
         "application/modules/admin/views/scripts/data-managers/add.phtml": {
             "$cou['id']": 1,
             "$cou['iso_name']": 1,
             "$this->passLength ?? 8": 1,
+            "$this->translate->_(\"Please enter a valid password and should minimum length of \" . $this->passLength ?? 8)": 1,
             "$title": 1
         },
         "application/modules/admin/views/scripts/data-managers/bulk-import-ptcc-review.phtml": {
@@ -140,11 +153,11 @@
             "$counts['same']": 1,
             "$counts['skip']": 1,
             "$counts['upd']": 1,
+            "$fieldLabels[$field] ?? $this->escape($field)": 1,
             "$r['badge']": 1,
             "$r['status']": 1,
             "$statusLabels[$r['badge']]": 1,
             "$unmapped": 1,
-            "($fieldLabels[$field] ?? $this->escape($field))": 1,
             "sprintf($this->htmlTranslate(\"%d active PTCC(s) are not in this file and will be deactivated.\"), count($deactivated))": 1,
             "sprintf($this->htmlTranslate(\"%d of %d row(s) are ready to import\"), $importable, count($rows))": 1,
             "sprintf($this->htmlTranslate(\"%d update(s) will clear existing details because those cells are blank in the file.\"), $clearing)": 1,
@@ -157,14 +170,42 @@
             "$r['status']": 1,
             "$skippedCount": 1,
             "$updatedCount": 1,
+            "json_encode('skipped')": 1,
+            "json_encode((string)$r['country'])": 1,
+            "json_encode((string)$r['institute'])": 1,
+            "json_encode((string)$r['name'])": 1,
+            "json_encode((string)$r['primary_email'])": 1,
+            "json_encode((string)$r['reason'])": 1,
+            "json_encode((string)$r['s_no'])": 1,
             "sprintf($this->htmlTranslate(\"%d of %d row(s) were saved.\"), $savedCount, $totalCount)": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/bulk-import-ptcc.phtml": {
+            "json_encode( '<div style=\"padding:10px 6px;\">' . '<div class=\"bi-spinner\" style=\"width:38px;height:38px;margin:0 auto 14px;border:4px solid #e6e9ee;border-top-color:#337ab7;border-radius:50%;animation:bi-spin 0.8s linear infinite;\"></div>' . '<h4 style=\"margin:0 0 6px;font-weight:600;\">' . $this->htmlTranslate(\"Checking your PTCC file…\") . '</h4>' . '<div style=\"color:#8a93a0;font-size:13px;line-height:1.5;\">' . $this->htmlTranslate(\"Nothing is saved yet. This can take up to a minute for larger files.\") . '<br>' . $this->htmlTranslate(\"Please keep this window open — do not refresh or close it.\") . '</div>' . '</div>' )": 1
         },
         "application/modules/admin/views/scripts/data-managers/bulk-reset-by-list.phtml": {
             "$formAction": 1,
+            "int) ($this->ptcc ?? 0": 1,
+            "json_encode($this->translate->_('Queue Reset & Email'))": 1,
+            "json_encode($this->translate->_('Queue Reset (no email)'))": 1,
+            "json_encode($this->translate->_('Queue password reset and credentials email for %d data manager(s)?'))": 1,
+            "json_encode($this->translate->_('Queue password reset for %d data manager(s) without sending email?'))": 1,
+            "json_encode('<h4>' . $this->translate->_('Queueing…') . '</h4>')": 1,
             "sprintf($this->translate->_('%d inactive account(s) will be skipped. Inactive accounts cannot log in, so their passwords stay unchanged and they get no email.'), $inactiveCount)": 1
         },
         "application/modules/admin/views/scripts/data-managers/bulk-reset-password.phtml": {
+            "json_encode($this->translate->_('Queue Reset & Email'))": 1,
+            "json_encode($this->translate->_('Queue Reset (no email)'))": 1,
+            "json_encode($this->translate->_('Queue password reset and credentials email for %d data manager(s)?'))": 1,
+            "json_encode($this->translate->_('Queue password reset for %d data manager(s) without sending email?'))": 1,
+            "json_encode('<h4>' . $this->translate->_('Queueing…') . '</h4>')": 1,
             "sprintf($this->translate->_('%d inactive account(s) will be skipped. Inactive accounts cannot log in, so their passwords stay unchanged and they get no email.'), $inactiveCount)": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/change-primary-email.phtml": {
+            "int)($user['dm_id'] ?? 0": 2,
+            "json_encode($this->translate->_('Please enter a valid email address.'))": 1,
+            "json_encode($this->translate->_('Please fill in both email fields.'))": 1,
+            "json_encode($this->translate->_('The new email is the same as the current email.'))": 1,
+            "json_encode($this->translate->_('The two email addresses do not match.'))": 1
         },
         "application/modules/admin/views/scripts/data-managers/check-dm-duplicate.ajax.phtml": {
             "$this->result": 1
@@ -183,6 +224,7 @@
             "$this->rsUser['phone']": 1,
             "$this->rsUser['primary_email']": 1,
             "$this->rsUser['secondary_email']": 1,
+            "$this->translate->_(\"Please enter a valid password and should minimum length of \" . $this->passLength ?? 8)": 1,
             "$title": 1,
             "(isset($this->rsUser['first_name'])) ? $this->rsUser['first_name'] : \"\"": 1,
             "(isset($this->rsUser['lab'])) ? $this->rsUser['lab'] : \"\"": 1,
@@ -193,13 +235,21 @@
         "application/modules/admin/views/scripts/data-managers/export-ptcc.ajax.phtml": {
             "$this->result": 1
         },
+        "application/modules/admin/views/scripts/data-managers/get-participants-names.ajax.phtml": {
+            "json_encode($result)": 1
+        },
+        "application/modules/admin/views/scripts/data-managers/get-participants-names.phtml": {
+            "json_encode($result)": 1
+        },
         "application/modules/admin/views/scripts/data-managers/index.phtml": {
-            "$ptcc": 1
+            "$ptcc": 1,
+            "$this->translate->_($title)": 1
         },
         "application/modules/admin/views/scripts/data-managers/mapped-participants.ajax.phtml": {
             "$editUrl": 1,
             "$pCount === 1 ? $this->translate->_('1 participant') : sprintf($this->translate->_('%d participants'), $pCount)": 1,
             "$rowClass": 1,
+            "$this->translate->_(ucwords($p['status'] ?? ''))": 1,
             "sprintf($this->translate->_('Show all %d'), $pCount)": 1
         },
         "application/modules/admin/views/scripts/data-managers/reset-password.phtml": {
@@ -208,6 +258,10 @@
             "$lastLoginTs ? sprintf($this->translate->_('Last signed in %s'), date('d M Y', $lastLoginTs)) : $this->translate->_('Never signed in')": 1,
             "$mailSettingsUrl": 2,
             "$passLen": 2,
+            "$this->translate->_(ucwords((string) $lab['status']))": 1,
+            "$this->translate->_(ucwords((string) ($this->user['status'] ?? '')))": 1,
+            "json_encode($displayName !== '' ? $displayName : $this->translate->_('Participant'), JSON_HEX_TAG | JSON_HEX_AMP)": 1,
+            "json_encode(Application_Service_Common::getSupportEmail(), JSON_HEX_TAG | JSON_HEX_AMP)": 1,
             "sprintf($this->translate->_('%d times since %s'), $g['count'], date('d M Y', $g['oldest']))": 2,
             "sprintf($this->translate->_('%d+ characters'), $passLen)": 1,
             "sprintf($this->translate->_('Password reset by %s'), htmlspecialchars($g['actor'], ENT_QUOTES, 'UTF-8'))": 1,
@@ -229,6 +283,20 @@
         "application/modules/admin/views/scripts/eid-assay/change-status.ajax.phtml": {
             "$this->result": 1
         },
+        "application/modules/admin/views/scripts/email-participants/get-mail-template-by-subject.ajax.phtml": {
+            "json_encode($respons)": 1
+        },
+        "application/modules/admin/views/scripts/email-participants/get-mail-template.ajax.phtml": {
+            "json_encode(array( \"purpose\" => $this->result['mail_purpose'], \"fromName\" => $this->result['from_name'], \"fromMail\" => $this->result['mail_from'], \"subject\" => $this->result['mail_subject'], \"content\" => html_entity_decode($this->result['mail_content']), \"footer\" => html_entity_decode($this->result['mail_footer']), ))": 1
+        },
+        "application/modules/admin/views/scripts/email-participants/get-subject-list.ajax.phtml": {
+            "json_encode($response)": 1,
+            "json_encode($result)": 1
+        },
+        "application/modules/admin/views/scripts/email-participants/get-subject-list.phtml": {
+            "json_encode($response)": 1,
+            "json_encode($result)": 1
+        },
         "application/modules/admin/views/scripts/email-participants/index.phtml": {
             "$P::LAB_FILTER_ALL": 1,
             "$P::LAB_FILTER_PENDING": 1,
@@ -247,8 +315,14 @@
             "$templateNames[$purpose] ?? $this->escape(ucwords(str_replace(\"_\", \" \", $purpose)))": 1,
             "Application_Service_Participants::LAB_FILTER_ALL": 1,
             "Application_Service_Participants::MANAGER_DELIVERY_COMBINED": 1,
+            "json_encode(array_keys(Application_Service_Participants::MAIL_MERGE_FIELDS))": 1,
+            "json_encode(array_values(array_filter(Application_Service_Participants::MAIL_MERGE_FIELDS)))": 1,
             "sprintf($this->htmlTranslate(\"Time zone: %s. Recipients are worked out at the send time.\"), $this->escape($this->timezone))": 1,
             "sprintf($this->htmlTranslate(\"Times are in the %s time zone. Recipients are worked out when the email goes out, so labs enrolled after it was scheduled are included. An email that is partway out can still be paused or cancelled: the messages not yet sent are held back.\"), $this->escape($this->timezone))": 1
+        },
+        "application/modules/admin/views/scripts/enrollments/add.phtml": {
+            "json_encode($listName, JSON_HEX_TAG | JSON_HEX_AMP)": 1,
+            "json_encode($schemeId, JSON_HEX_TAG | JSON_HEX_AMP)": 1
         },
         "application/modules/admin/views/scripts/enrollments/bulk-enrollment-done.phtml": {
             "sprintf($this->htmlTranslate(\"%d participant(s) added, %d removed.\"), (int) $response['added'], (int) $response['removed'])": 1,
@@ -266,13 +340,22 @@
             "$removing": 1,
             "$statusLabels[$r['status']]": 1,
             "$statusLabels['rem']": 1,
+            "count($response['rows']) + $removing": 1,
             "sprintf($this->htmlTranslate(\"%d participant(s) are on this list but not in the file, and will be removed from it.\"), $removing)": 1,
             "sprintf($this->htmlTranslate(\"%d row(s) have a Participant ID that matches no participant.\"), $counts['err'])": 1,
             "sprintf($this->htmlTranslate(\"%d to add and %d to remove on %s: %s\"), $counts['add'], $removing, $this->escape($this->schemeName), $this->escape($listLabel))": 1,
             "sprintf($this->htmlTranslate(\"This file changes nothing on %s: %s\"), $this->escape($this->schemeName), $this->escape($listLabel))": 1
         },
+        "application/modules/admin/views/scripts/enrollments/bulk-enrollment.phtml": {
+            "json_encode( '<div style=\"padding:10px 6px;\">' . '<div class=\"bi-spinner\" style=\"width:38px;height:38px;margin:0 auto 14px;border:4px solid #e6e9ee;border-top-color:#337ab7;border-radius:50%;animation:bi-spin 0.8s linear infinite;\"></div>' . '<h4 style=\"margin:0 0 6px;font-weight:600;\">' . $this->htmlTranslate(\"Checking your enrollment file…\") . '</h4>' . '<div style=\"color:#8a93a0;font-size:13px;line-height:1.5;\">' . $this->htmlTranslate(\"Nothing is saved yet. This can take up to a minute for larger files.\") . '<br>' . $this->htmlTranslate(\"Please keep this window open — do not refresh or close it.\") . '</div>' . '</div>' )": 1,
+            "json_encode($listsByScheme, JSON_HEX_TAG | JSON_HEX_AMP)": 1
+        },
         "application/modules/admin/views/scripts/enrollments/index.phtml": {
             "$args": 7,
+            "json_encode($defaultLabel, JSON_HEX_TAG | JSON_HEX_AMP)": 1,
+            "json_encode($listNamesByScheme, JSON_HEX_TAG | JSON_HEX_AMP)": 1,
+            "json_encode($listsByScheme, JSON_HEX_TAG | JSON_HEX_AMP)": 1,
+            "json_encode(array_column($this->lists, 'scheme_name', 'scheme_id'), JSON_HEX_TAG | JSON_HEX_AMP)": 1,
             "sprintf($this->translate->_('%d archived lists. Their participants are still enrolled. Archived lists are not offered in Ship It.'), count($archived))": 1,
             "sprintf($this->translate->_('%d older lists saved without a scheme. Assign a scheme to edit one.'), count($noScheme))": 1,
             "sprintf($this->translate->_('%d participants enrolled'), $group['enrolled'])": 1
@@ -282,7 +365,9 @@
             "$fmt($row[$col['val']] ?? null)": 1,
             "$method": 1,
             "$sampleId": 3,
-            "$sysVal": 3
+            "$sysVal": 3,
+            "$this->translate->_($col['label'])": 1,
+            "count($cols) + 1": 1
         },
         "application/modules/admin/views/scripts/evaluate/delete-dts-response.ajax.phtml": {
             "$this->result": 1
@@ -296,6 +381,7 @@
         "application/modules/admin/views/scripts/evaluate/get-shipments.ajax.phtml": {
             "$next": 1,
             "$responsePercentage": 1,
+            "$this->dateFormat($this->shipments[0]['distribution_date'])": 1,
             "$views ? '<div class=\"report-flow-main\">' . implode('', $views) . '</div>' : '<span class=\"rf-none\">&ndash;</span>'": 1,
             "Application_Service_Shipments::statusCellHtml($shipment, ucfirst((string) $shipment['shipment_status']))": 1,
             "implode('', $others)": 1
@@ -319,6 +405,7 @@
             "$shipment['shipment_code']": 1,
             "$st['state']": 2,
             "$this->auditHistoryLink('shipment', $this->shipment[0]['shipment_id'], (string) $this->shipment[0]['shipment_code'])": 1,
+            "$this->dateFormat($this->shipment[0]['distribution_date'])": 2,
             "$this->id": 1,
             "$this->override": 1,
             "$this->shipment[0]['distribution_code']": 2,
@@ -344,7 +431,12 @@
             "$r ? $rangeCell($r['low'] ?? null, $r['high'] ?? null) : '—'": 1,
             "$r ? ($disp($center) . ' / ' . $disp($r['sd'] ?? null)) : '—'": 1,
             "$sampleId": 3,
+            "$this->translate->_($centerLabel)": 2,
+            "$this->translate->_($sdLabel)": 2,
             "$vlAssay": 2,
+            "int) ($assayParticipants[$memberAssayId] ?? 0": 3,
+            "int) ($assayParticipants[$vlAssay] ?? 0": 1,
+            "max(1, $numSamples - 1)": 1,
             "sprintf($this->translate->_('%s participants combined'), (int) $combined)": 1,
             "sprintf($this->translate->_('%s participants combined'), 0)": 1
         },
@@ -355,11 +447,11 @@
             "implode(\",\", $range)": 1
         },
         "application/modules/admin/views/scripts/feedback-responses/edit.phtml": {
+            "$key + 1": 1,
             "$row ?? null": 1,
             "$this->questions['question_code'] ?? null": 1,
             "$this->questions['question_text'] ?? null": 1,
-            "$this->type": 1,
-            "($key + 1)": 1
+            "$this->type": 1
         },
         "application/modules/admin/views/scripts/feedback-responses/feedback-form.phtml": {
             "$audience['hint']": 1,
@@ -368,6 +460,10 @@
             "$openForDays": 1,
             "$rowId": 1,
             "$value": 2,
+            "json_encode($finalizedOn)": 1,
+            "json_encode($questionState)": 1,
+            "json_encode(($sid && !$isClone) ? (string) $sid : '')": 1,
+            "json_encode(array_map(fn($a) => html_entity_decode($a['label'], ENT_QUOTES), $audiences))": 1,
             "sprintf($this->htmlTranslate(\"%d questions\"), (int) $row['questionCount'])": 1,
             "sprintf($this->htmlTranslate(\"Copy the %s feedback form\"), $this->escape($shipmentCode))": 1,
             "sprintf($this->htmlTranslate(\"Feedback form for %s\"), $this->escape($shipmentCode))": 1
@@ -381,6 +477,7 @@
             "$stateTitle !== '' ? 'title=\"' . $stateTitle . '\"' : ''": 1,
             "$state[0]": 1,
             "$state[1]": 1,
+            "int) ($row['responseCount'] ?? 0": 1,
             "sprintf($this->htmlTranslate(\"%d days after finalization\"), $openForDays)": 1
         },
         "application/modules/admin/views/scripts/files-for-participants/get-participants-for-files.phtml": {
@@ -440,6 +537,7 @@
             "$this->temporary_login_ban_time ?? 5": 1,
             "$this->training_instance_text": 1,
             "$tzOffset": 1,
+            "json_encode($this->translate->_(\"%active of %total schemes active\"))": 1,
             "sprintf( $lastVerify['ok'] ? $this->translate->_('Last verified on %s by %s: email works.') : $this->translate->_('Last verified on %s by %s: email does not work.'), $verifiedOn, $this->escape((string) ($lastVerify['by'] ?? '')) )": 1,
             "sprintf( $this->translate->_(\"Last checked on %s: read %d new message(s) and marked %d address(es) as bounced.\"), $this->escape(Pt_Commons_DateUtility::humanReadableDateFormat($lastRun['at'], true)), (int) $lastRun['scanned'], (int) $lastRun['hard'] )": 1,
             "sprintf($lastVerify['ok'] ? $this->translate->_('Checked automatically on %s: email works.') : $this->translate->_('Checked automatically on %s: email does not work.'), $verifiedOn)": 1,
@@ -451,6 +549,15 @@
         },
         "application/modules/admin/views/scripts/help/index.phtml": {
             "$t['html']": 1
+        },
+        "application/modules/admin/views/scripts/home-config/get-html-template-by-section.ajax.phtml": {
+            "json_encode($respons)": 1
+        },
+        "application/modules/admin/views/scripts/home-config/get-sections-list.ajax.phtml": {
+            "json_encode($result)": 1
+        },
+        "application/modules/admin/views/scripts/home-config/get-sections-list.phtml": {
+            "json_encode($result)": 1
         },
         "application/modules/admin/views/scripts/home-config/index.phtml": {
             "$answer": 1,
@@ -471,6 +578,7 @@
             "$home->subHeading3 ?? null": 1,
             "$home->title ?? null": 1,
             "$home->videoUrl ?? null": 1,
+            "$this->baseUrl('uploads/home-banner/' . $this->banner['image'])": 1,
             "$this->home_left_logo": 2,
             "$this->home_right_logo": 2,
             "isset($this->banner['image']) && trim($this->banner['image']) != '' ? $this->banner['image'] : ''": 1
@@ -539,7 +647,11 @@
             "$esc(date('Y'))": 1,
             "$esc(date('d-M-Y'))": 2,
             "$esc(strtoupper($row['scheme_type']))": 2,
-            "$renderedHtml": 1
+            "$renderedHtml": 1,
+            "int) (100 / count($statCards)": 1
+        },
+        "application/modules/admin/views/scripts/index/get-scheme-participants.ajax.phtml": {
+            "json_encode($result)": 1
         },
         "application/modules/admin/views/scripts/index/index.phtml": {
             "$barSegment($card['excluded'], '#9aa4ae')": 1,
@@ -563,7 +675,10 @@
             "$round['rowClass'] ? 'row-' . $round['rowClass'] : ''": 1,
             "$roundsInProgress": 1,
             "$roundsThisYear": 1,
-            "$stageColours[$stage['key']]": 1
+            "$stageColours[$stage['key']]": 1,
+            "int) round(($bucket['count'] / $engagementTotal) * 100": 1,
+            "json_encode(array_map('intval', array_column($schemeRows, 'notResponding')))": 1,
+            "json_encode(array_map('intval', array_column($schemeRows, 'participating')))": 1
         },
         "application/modules/admin/views/scripts/index/load-charts.ajax.phtml": {
             "$row['participantCount']": 1,
@@ -629,6 +744,10 @@
         "application/modules/admin/views/scripts/mail-template/save-push-notification.phtml": {
             "$this->result": 1
         },
+        "application/modules/admin/views/scripts/partials/re-evaluate-nudge.phtml": {
+            "json_encode($reEvalIds)": 1,
+            "json_encode($reEvalScheme)": 1
+        },
         "application/modules/admin/views/scripts/partials/re-evaluate-stale-banner.phtml": {
             "sprintf($this->htmlTranslate(\"%d shipments need re-evaluation\"), $total)": 1
         },
@@ -645,7 +764,11 @@
             "isset($this->searchData) ? $status[$this->searchData] : \"Participant Messaegs\"": 1
         },
         "application/modules/admin/views/scripts/participants/_data-manager-dual-list.phtml": {
-            "$dmlPassLen": 3
+            "$dmlPassLen": 3,
+            "json_encode($dmItems, JSON_UNESCAPED_UNICODE)": 1
+        },
+        "application/modules/admin/views/scripts/participants/_import-review-script.phtml": {
+            "json_encode( '<div style=\"padding:10px 6px;\">' . '<div style=\"width:38px;height:38px;margin:0 auto 14px;border:4px solid #e6e9ee;border-top-color:#337ab7;border-radius:50%;animation:bi-spin 0.8s linear infinite;\"></div>' . '<h4 style=\"margin:0 0 6px;font-weight:600;\">' . $this->htmlTranslate(\"Importing…\") . '</h4>' . '<div style=\"color:#8a93a0;font-size:13px;line-height:1.5;\">' . $this->htmlTranslate(\"Please keep this window open — do not refresh or close it.\") . '</div>' . '</div>' )": 1
         },
         "application/modules/admin/views/scripts/participants/add.phtml": {
             "$aff['affiliate']": 2,
@@ -661,7 +784,8 @@
             "$this->participant['email']": 1,
             "$this->participant['first_name']": 1,
             "$this->participant['last_name']": 1,
-            "$this->passLength ?? 8": 1
+            "$this->passLength ?? 8": 1,
+            "$this->translate->_(\"Please enter a valid password and should minimum length of \" . $this->passLength ?? 8)": 1
         },
         "application/modules/admin/views/scripts/participants/bulk-import-review.phtml": {
             "$counts['err']": 1,
@@ -669,15 +793,18 @@
             "$counts['same']": 1,
             "$counts['skip']": 1,
             "$counts['upd']": 1,
+            "$fieldLabels[$field] ?? $this->escape($field)": 1,
+            "$modeLabels[$duplicateMode] ?? $this->escape($duplicateMode)": 1,
             "$r['status']": 2,
             "$statusLabels[$r['status']]": 1,
-            "($fieldLabels[$field] ?? $this->escape($field))": 1,
-            "($modeLabels[$duplicateMode] ?? $this->escape($duplicateMode))": 1,
             "sprintf($this->htmlTranslate(\"%d inactive participant(s) will be made active again.\"), $reactivated)": 1,
             "sprintf($this->htmlTranslate(\"%d of %d row(s) are ready to import\"), $importable, count($rows))": 1,
             "sprintf($this->htmlTranslate(\"%d update(s) will clear existing details because those cells are blank in the file.\"), $clearing)": 1,
             "sprintf($this->htmlTranslate(\"Import %d row(s)\"), $importable)": 1,
             "sprintf($this->htmlTranslate(\"Passwords will be reset for %d existing participant(s).\"), $updatedExisting)": 1
+        },
+        "application/modules/admin/views/scripts/participants/bulk-import.phtml": {
+            "json_encode( '<div style=\"padding:10px 6px;\">' . '<div class=\"bi-spinner\" style=\"width:38px;height:38px;margin:0 auto 14px;border:4px solid #e6e9ee;border-top-color:#337ab7;border-radius:50%;animation:bi-spin 0.8s linear infinite;\"></div>' . '<h4 style=\"margin:0 0 6px;font-weight:600;\">' . $this->htmlTranslate(\"Checking your participant file…\") . '</h4>' . '<div style=\"color:#8a93a0;font-size:13px;line-height:1.5;\">' . $this->htmlTranslate(\"Nothing is saved yet. This can take up to a minute for larger files.\") . '<br>' . $this->htmlTranslate(\"Please keep this window open — do not refresh or close it.\") . '</div>' . '</div>' )": 1
         },
         "application/modules/admin/views/scripts/participants/delete-participant.ajax.phtml": {
             "$this->result": 1
@@ -721,8 +848,7 @@
             "$this->participant['testing_volume']": 1,
             "$this->participant['unique_identifier']": 1,
             "$this->participant['zip']": 1,
-            "$this->passLength ?? 8": 1,
-            "($this->passLength ?? 8)": 1,
+            "$this->passLength ?? 8": 2,
             "ucwords($this->participant['status'])": 1
         },
         "application/modules/admin/views/scripts/participants/export-participants-details.phtml": {
@@ -734,11 +860,23 @@
         "application/modules/admin/views/scripts/participants/export-unusable-emails.ajax.phtml": {
             "$this->result ?? ''": 1
         },
+        "application/modules/admin/views/scripts/participants/get-datamanager-names.ajax.phtml": {
+            "json_encode($result)": 1
+        },
+        "application/modules/admin/views/scripts/participants/get-datamanager-names.phtml": {
+            "json_encode($result)": 1
+        },
+        "application/modules/admin/views/scripts/participants/get-datamanager.ajax.phtml": {
+            "json_encode($out)": 1
+        },
         "application/modules/admin/views/scripts/participants/get-participant-list.ajax.phtml": {
             "$result": 1
         },
         "application/modules/admin/views/scripts/participants/get-participant-list.phtml": {
             "$result": 1
+        },
+        "application/modules/admin/views/scripts/participants/get-participant.ajax.phtml": {
+            "json_encode($out)": 1
         },
         "application/modules/admin/views/scripts/participants/mapped-data-managers.ajax.phtml": {
             "$activeCount === 1 ? $this->translate->_('1 data manager') : sprintf($this->translate->_('%d data managers'), $activeCount)": 1,
@@ -764,6 +902,16 @@
             "$otherErrorCount": 1,
             "$r['status']": 1,
             "$savedCount": 1,
+            "json_encode($label)": 1,
+            "json_encode((string)$r['country'])": 1,
+            "json_encode((string)$r['district'])": 1,
+            "json_encode((string)$r['email'])": 1,
+            "json_encode((string)$r['institute'])": 1,
+            "json_encode((string)$r['mobile'])": 1,
+            "json_encode((string)$r['name'])": 1,
+            "json_encode((string)$r['participant_id'])": 1,
+            "json_encode((string)$r['reason'])": 1,
+            "json_encode((string)$r['s_no'])": 1,
             "sprintf($this->htmlTranslate(\"%d of %d row(s) were saved.\"), $savedCount, $totalCount)": 1
         },
         "application/modules/admin/views/scripts/partners/edit.phtml": {
@@ -782,6 +930,7 @@
             "$this->message": 1
         },
         "application/modules/admin/views/scripts/pt-surveys/edit.phtml": {
+            "$this->dateFormat($this->result['distribution_date'])": 1,
             "$this->defaultDateFormat()": 2,
             "$this->result['distribution_code']": 1,
             "$this->result['distribution_id']": 1,
@@ -795,8 +944,12 @@
         "application/modules/admin/views/scripts/pt-surveys/ship-distribution.ajax.phtml": {
             "$this->message": 1
         },
+        "application/modules/admin/views/scripts/pt-surveys/view-shipment.phtml": {
+            "$this->dateFormat($shipment['shipment_date'])": 1
+        },
         "application/modules/admin/views/scripts/report-config/index.phtml": {
             "$selected": 1,
+            "$this->baseUrl('uploads/logo/' . $this->logo)": 1,
             "$this->logo": 1,
             "$this->reportFormatPdf": 1,
             "$this->result": 1,
@@ -840,6 +993,9 @@
             "$slot": 2,
             "$value": 1
         },
+        "application/modules/admin/views/scripts/scheme-config/partials/eid.phtml": {
+            "json_encode($this->translate->_(\"Passing Score must be a whole number between 1 and 100. Leave it blank to use the default of 100.\"))": 1
+        },
         "application/modules/admin/views/scripts/scheme-config/partials/recency.phtml": {
             "$recency['documentationScore'] ?? null": 1,
             "$recency['effectiveDate'] ?? null": 1,
@@ -850,13 +1006,15 @@
         "application/modules/admin/views/scripts/scheme-config/partials/tb.phtml": {
             "$tb['passPercentage'] ?? 95": 1,
             "$tb['reportVersion'] ?? null": 1,
-            "htmlspecialchars_decode($tb['contactInfo'] ?? '')": 1
+            "htmlspecialchars_decode($tb['contactInfo'] ?? '')": 1,
+            "json_encode($this->translate->_(\"Please enter the Contact Information here\"))": 1
         },
         "application/modules/admin/views/scripts/scheme-config/partials/vl.phtml": {
             "$vl['effectiveDate'] ?? null": 1,
             "$vl['passPercentage'] ?? 95": 1,
             "$vl['reportVersion'] ?? null": 1,
-            "htmlspecialchars_decode($vl['contentForIndividualVlReports'] ?? '')": 1
+            "htmlspecialchars_decode($vl['contentForIndividualVlReports'] ?? '')": 1,
+            "json_encode($this->translate->_(\"Please enter content for individual VL reports\"))": 1
         },
         "application/modules/admin/views/scripts/schemes/manage-test-results.phtml": {
             "$dcName": 1,
@@ -868,7 +1026,8 @@
             "$soName": 1,
             "$stName": 1,
             "$this->results[0]['scheme_name']": 1,
-            "Pt_Commons_MiscUtility::encodeId($this->results[0]['scheme_id'])": 1
+            "Pt_Commons_MiscUtility::encodeId($this->results[0]['scheme_id'])": 1,
+            "json_encode($schemeId)": 1
         },
         "application/modules/admin/views/scripts/shipment/cancel.ajax.phtml": {
             "$this->message": 1
@@ -917,6 +1076,9 @@
             "$this->selectedDistribution": 1
         },
         "application/modules/admin/views/scripts/shipment/manage-enroll.phtml": {
+            "$this->dateFormat($this->shipment['shipment']['distribution_date'])": 1,
+            "$this->dateFormat($this->shipment['shipment']['response_deadline'], true)": 1,
+            "$this->dateFormat($this->shipment['shipment']['shipment_date'])": 3,
             "$this->schemeType": 1,
             "$this->shipmentId": 6,
             "$this->shipment['shipment']['shipment_code']": 4,
@@ -963,7 +1125,9 @@
             "$rtriResultsOptions": 1,
             "$syphilisResultsOptions": 1,
             "$testResultsOptionsJs": 6,
-            "$wbChoicesJs": 2
+            "$wbChoicesJs": 2,
+            "json_encode($configSettings)": 1,
+            "json_encode($savedSettings)": 1
         },
         "application/modules/admin/views/scripts/shipment/partials/schemes/eid.phtml": {
             "$dtFormat": 2,
@@ -990,6 +1154,7 @@
             "$dtFormat": 2,
             "$feedbackFormUrl": 3,
             "$feedbackQuestionCount": 1,
+            "$isEditMode ? max(count($samples), 1) + 1 : 1": 1,
             "$rifFilled": 1,
             "$rowNo": 27,
             "$ultraFilled": 1,
@@ -1006,17 +1171,24 @@
         "application/modules/admin/views/scripts/shipment/response-switch.ajax.phtml": {
             "$this->message": 1
         },
+        "application/modules/admin/views/scripts/shipment/round-participants.phtml": {
+            "int) ($this->tabCounts[$key] ?? 0": 1
+        },
         "application/modules/admin/views/scripts/shipment/ship-it.phtml": {
             "$participant['participant_id']": 4,
             "$renderOption($existing)": 2,
+            "$this->dateFormat($this->shipment->shipment_date)": 1,
             "$this->shipment->scheme_type": 1,
             "$this->shipment->shipment_code": 1,
             "$this->shipment->shipment_id": 1,
+            "json_encode($savedShipmentParticipantIds)": 1,
             "strtoupper($this->shipment->scheme_type)": 1,
             "ucwords($names['list_name'])": 1
         },
         "application/modules/admin/views/scripts/shipment/shipment-test-kits.phtml": {
-            "$this->shipmentId ?? null": 1
+            "$this->shipmentId ?? null": 1,
+            "json_encode((object) ($this->shipmentKitPositions ?? []), JSON_UNESCAPED_UNICODE)": 1,
+            "json_encode(array_values($this->testKits), JSON_UNESCAPED_UNICODE)": 1
         },
         "application/modules/admin/views/scripts/shipment/view-enrollments.phtml": {
             "$this->shipmentCode": 1,
@@ -1037,6 +1209,7 @@
             "$this->admin['primary_email']": 1,
             "$this->admin['secondary_email']": 1,
             "$this->passLength ?? 8": 1,
+            "$this->translate->_(\"Please enter a valid password and should minimum length of \" . $this->passLength ?? 8)": 1,
             "ucwords($schemes[\"scheme_name\"])": 1
         },
         "application/modules/admin/views/scripts/test-platform/add.phtml": {
@@ -1103,17 +1276,31 @@
         "application/modules/reports/views/scripts/common/generate-password.ajax.phtml": {
             "$this->result": 1
         },
+        "application/modules/reports/views/scripts/common/get-ajax-drop-downs.ajax.phtml": {
+            "json_encode($result)": 1
+        },
+        "application/modules/reports/views/scripts/common/get-ajax-drop-downs.phtml": {
+            "json_encode($result)": 1
+        },
         "application/modules/reports/views/scripts/common/get-options-by-value.ajax.phtml": {
             "$row[$this->params['returnfield']]": 1,
             "ucwords($row[$this->params['returnfield']])": 1
         },
         "application/modules/reports/views/scripts/common/get-shipments-by-date.ajax.phtml": {
             "$shipment['shipment_code']": 1,
-            "$shipment['shipment_id']": 1
+            "$shipment['shipment_id']": 1,
+            "$this->dateFormat($shipment['shipment_date'])": 1
         },
         "application/modules/reports/views/scripts/common/get-shipments-by-scheme.ajax.phtml": {
             "$shipment['shipment_code']": 1,
-            "$shipment['shipment_id']": 1
+            "$shipment['shipment_id']": 1,
+            "$this->dateFormat($shipment['shipment_date'])": 1
+        },
+        "application/modules/reports/views/scripts/common/testkit-list.ajax.phtml": {
+            "json_encode($this->result)": 1
+        },
+        "application/modules/reports/views/scripts/common/testkit-list.phtml": {
+            "json_encode($this->result)": 1
         },
         "application/modules/reports/views/scripts/common/update-report-download-datetime.ajax.phtml": {
             "$this->result": 1
@@ -1133,6 +1320,9 @@
             "$caPdfUrl": 1,
             "$caResponsesUrl": 1
         },
+        "application/modules/reports/views/scripts/corrective-actions/pdf.phtml": {
+            "json_encode(['file' => $fileName])": 1
+        },
         "application/modules/reports/views/scripts/corrective-preventive-actions/capa-export.ajax.phtml": {
             "$this->result": 1
         },
@@ -1141,8 +1331,8 @@
         },
         "application/modules/reports/views/scripts/corrective-preventive-actions/capa.phtml": {
             "$dtFormat": 1,
-            "($key + 1)": 2,
-            "($result['shipment_score'] + $result['documentation_score'])": 1,
+            "$key + 1": 2,
+            "$result['shipment_score'] + $result['documentation_score']": 1,
             "Pt_Commons_DateUtility::humanReadableDateFormat($result['distribution_date'])": 1,
             "Pt_Commons_DateUtility::humanReadableDateFormat($result['response_deadline'])": 1,
             "Pt_Commons_DateUtility::humanReadableDateFormat($result['shipment_date'])": 1,
@@ -1168,6 +1358,7 @@
             "$shipmentId": 2,
             "$shipment['number_of_samples']": 1,
             "$shipment['participant_count']": 1,
+            "$this->dateFormat($this->shipments[0]['distribution_date'])": 1,
             "(isset($shipment['number_passed']) && $shipment['number_passed'] >= 0) ? $shipment['number_passed'] : 0": 1
         },
         "application/modules/reports/views/scripts/finalize/get-shipments.ajax.phtml": {
@@ -1175,11 +1366,13 @@
             "$reported": 1,
             "$shipment['number_of_samples']": 1,
             "$shipment['participant_count']": 1,
+            "$this->dateFormat($this->shipments[0]['distribution_date'])": 1,
             "$views ? '<div class=\"report-flow-main\">' . implode('', $views) . '</div>' : '<span class=\"rf-none\">&ndash;</span>'": 1,
             "(isset($shipment['number_passed']) && $shipment['number_passed'] >= 0) ? $shipment['number_passed'] : 0": 1,
             "Application_Service_Shipments::statusCellHtml($shipment, ucfirst((string) $shipment['status']))": 1
         },
         "application/modules/reports/views/scripts/finalize/replace-summary-report.phtml": {
+            "$this->dateFormat($this->shipment[0]['distribution_date'])": 1,
             "$this->id": 1,
             "Pt_Commons_SignedDownload::url($summaryFilePath)": 1
         },
@@ -1203,6 +1396,7 @@
             "$shipment['shipment_code']": 1,
             "$st['state']": 2,
             "$summaryReportCount": 1,
+            "$this->dateFormat($this->shipment[0]['distribution_date'])": 2,
             "$this->shipment[0]['distribution_code']": 2,
             "$this->shipment[0]['scheme_name']": 1,
             "$this->shipment[0]['shipment_code']": 1,
@@ -1235,6 +1429,10 @@
             "$shipment['shipment_code']": 1,
             "$shipment['shipment_score']": 1,
             "$start": 3,
+            "$this->baseUrl(Pt_Commons_SignedDownload::url($bulkAbsPath))": 1,
+            "$this->baseUrl(Pt_Commons_SignedDownload::url($summaryFile))": 1,
+            "$this->dateFormat($shipment['shipment_test_report_date'])": 1,
+            "$this->dateFormat($this->shipment[0]['distribution_date'])": 3,
             "$this->shipment[0]['distribution_code']": 2,
             "$this->shipment[0]['scheme_name']": 1,
             "$this->shipment[0]['shipment_code']": 1,
@@ -1248,6 +1446,7 @@
             "$reported": 1,
             "$shipment['number_of_samples']": 1,
             "$shipment['participant_count']": 1,
+            "$this->dateFormat($this->shipments[0]['distribution_date'])": 1,
             "$views ? '<div class=\"report-flow-main\">' . implode('', $views) . '</div>' : '<span class=\"rf-none\">&ndash;</span>'": 1,
             "(isset($shipment['number_passed']) && $shipment['number_passed'] >= 0) ? $shipment['number_passed'] : 0": 1,
             "Application_Service_Shipments::statusCellHtml($shipment, ucfirst((string) $shipment['status']))": 1
@@ -1270,6 +1469,7 @@
             "$shipment['scheme_name']": 1,
             "$shipment['shipment_code']": 1,
             "$st['state']": 2,
+            "$this->dateFormat($this->shipment[0]['distribution_date'])": 3,
             "$this->id": 1,
             "$this->shipment[0]['distribution_code']": 2,
             "$this->shipment[0]['scheme_name']": 1,
@@ -1326,8 +1526,11 @@
             "sprintf($this->htmlTranslate('of %s enrolled'), (int) $s['enrolled'])": 1
         },
         "application/modules/reports/views/scripts/shipments/response-chart.phtml": {
+            "!empty($this->resultDueDate) ? $this->dateFormat($this->resultDueDate) : \"\"": 1,
+            "!empty($this->shipmentStatus) ? $this->translate->_($this->shipmentStatus) : \"\"": 1,
             "$responseData": 1,
             "$responseDates": 1,
+            "$this->dateFormat($this->shipmentDate)": 1,
             "$this->shipmentCode": 1
         },
         "application/modules/reports/views/scripts/shipments/shipments-export.ajax.phtml": {
@@ -1364,6 +1567,12 @@
         "application/views/partials/date-range-presets.phtml": {
             "Pt_Commons_DateUtility::dbUtcOffset()": 1
         },
+        "application/views/partials/help-drawer.phtml": {
+            "$this->jsTranslate($audience)": 1,
+            "$this->jsTranslate($helpBaseUrl)": 1,
+            "$this->jsTranslate($helpPageKey ?? '')": 1,
+            "$this->jsTranslate($resolvedHelpSlug)": 1
+        },
         "application/views/partials/participant-performance-report.phtml": {
             "$outcome": 1,
             "$pprDataUrl": 1,
@@ -1375,7 +1584,8 @@
             "$prrDataUrl": 1,
             "$prrExportUrl": 1,
             "$prrShipmentsUrl": 1,
-            "$value": 1
+            "$value": 1,
+            "json_encode($groupings)": 1
         },
         "application/views/partials/report-filters.phtml": {
             "$id": 3,
@@ -1396,6 +1606,18 @@
             "$gridAjaxUrl": 1,
             "$gridListUrl": 1,
             "$gridStatsUrl": 1
+        },
+        "application/views/partials/spotlight.phtml": {
+            "json_encode($adminSession->admin_id ?? 'default')": 1,
+            "json_encode($spotlightItems, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT)": 1,
+            "json_encode($this->baseUrl())": 1,
+            "json_encode($this->translate->_('No results found'))": 1,
+            "json_encode($this->translate->_('Quick Actions'))": 1,
+            "json_encode($this->translate->_('Recent Shipments'))": 1,
+            "json_encode($this->translate->_('Recent'))": 1,
+            "json_encode($this->translate->_('Searching...'))": 1,
+            "json_encode($this->translate->_('Shipments'))": 1,
+            "json_encode([ $this->translate->_('Recent'), $this->translate->_('Recent Shipments'), $this->translate->_('Quick Actions'), $this->translate->_('Navigation'), $this->translate->_('Configure'), $this->translate->_('Manage'), $this->translate->_('Analyze'), $this->translate->_('Reports') ])": 1
         },
         "application/views/partials/tb-participants-per-country-report.phtml": {
             "$tbcDataUrl": 1,
@@ -1433,8 +1655,8 @@
             "$this->result": 1
         },
         "application/views/scripts/capa/capa.phtml": {
-            "($key + 1)": 2,
-            "($result['shipment_score'] + $result['documentation_score'])": 1,
+            "$key + 1": 2,
+            "$result['shipment_score'] + $result['documentation_score']": 1,
             "Pt_Commons_DateUtility::humanReadableDateFormat($result['distribution_date'])": 1,
             "Pt_Commons_DateUtility::humanReadableDateFormat($result['response_deadline'])": 1,
             "Pt_Commons_DateUtility::humanReadableDateFormat($result['shipment_date'])": 1,
@@ -1479,6 +1701,12 @@
         "application/views/scripts/common/generate-password.ajax.phtml": {
             "$this->result": 1
         },
+        "application/views/scripts/common/get-all-countries.ajax.phtml": {
+            "json_encode($result)": 1
+        },
+        "application/views/scripts/common/get-all-countries.phtml": {
+            "json_encode($result)": 1
+        },
         "application/views/scripts/common/get-corrective-actions.ajax.phtml": {
             "Pt_Evaluation_FailureReason::correctiveActionHtml($warning)": 1,
             "Pt_Evaluation_FailureReason::warningHtml($warning)": 1
@@ -1492,11 +1720,13 @@
         },
         "application/views/scripts/common/get-shipments-by-date.ajax.phtml": {
             "$shipment['shipment_code']": 1,
-            "$shipment['shipment_id']": 1
+            "$shipment['shipment_id']": 1,
+            "$this->dateFormat($shipment['shipment_date'])": 1
         },
         "application/views/scripts/common/get-shipments-by-scheme.ajax.phtml": {
             "$shipment['shipment_code']": 1,
-            "$shipment['shipment_id']": 1
+            "$shipment['shipment_id']": 1,
+            "$this->dateFormat($shipment['shipment_date'])": 1
         },
         "application/views/scripts/common/get-state-districts-wise-institute.ajax.phtml": {
             "$result": 1
@@ -1506,6 +1736,12 @@
         },
         "application/views/scripts/common/notify-status.phtml": {
             "$this->result": 1
+        },
+        "application/views/scripts/common/testkit-list.ajax.phtml": {
+            "json_encode($this->result)": 1
+        },
+        "application/views/scripts/common/testkit-list.phtml": {
+            "json_encode($this->result)": 1
         },
         "application/views/scripts/common/update-report-download-datetime.ajax.phtml": {
             "$this->result": 1
@@ -1540,7 +1776,16 @@
             "$expDate2": 1,
             "$expDate3": 1,
             "$isRquired": 2,
+            "$nameOfPcrReagent1": 1,
+            "$nameOfPcrReagent2": 1,
+            "$nameOfPcrReagent3": 1,
             "$no": 2,
+            "$pcrExpDate1": 1,
+            "$pcrExpDate2": 1,
+            "$pcrExpDate3": 1,
+            "$pcrLotNo1": 1,
+            "$pcrLotNo2": 1,
+            "$pcrLotNo3": 1,
             "$reason['collect_panel_receipt_date']": 1,
             "$reason['ntr_id']": 1,
             "$receipt['mode_id']": 1,
@@ -1552,17 +1797,25 @@
             "$testReceiptDate": 1,
             "$this->customField1": 1,
             "$this->customField2": 1,
+            "$this->dateFormat($sampleRehydrationDate)": 1,
+            "$this->dateFormat($this->shipment[\"qc_date\"])": 1,
+            "$this->dateFormat($this->shipment[\"shipment_receipt_date\"])": 1,
+            "$this->dateFormat($this->shipment[\"shipment_test_date\"])": 1,
+            "$this->dateFormat($this->shipment['response_deadline'], true)": 1,
+            "$this->dateFormat($this->shipment['shipment_date'])": 1,
             "$this->shipment['shipment_date']": 1,
+            "$this->translate->_($submitText)": 1,
             "$width": 1,
-            "($nameOfPcrReagent1)": 1,
-            "($nameOfPcrReagent2)": 1,
-            "($nameOfPcrReagent3)": 1,
-            "($pcrExpDate1)": 1,
-            "($pcrExpDate2)": 1,
-            "($pcrExpDate3)": 1,
-            "($pcrLotNo1)": 1,
-            "($pcrLotNo2)": 1,
-            "($pcrLotNo3)": 1
+            "json_encode($allowedAlgorithms[0] ?? '')": 1,
+            "json_encode($dtFormat ?? '')": 1,
+            "json_encode($this->url(array('module' => 'admin', 'controller' => 'evaluate', 'action' => 'exclude-participant')))": 1,
+            "json_encode((int) ($gene['sample_id'] ?? 0))": 1,
+            "json_encode((int) ($sample['sample_id'] ?? 0))": 1,
+            "json_encode(base64_encode($this->shipId ?? ''))": 1,
+            "json_encode(htmlspecialchars($gene['ct_value'] ?? '', ENT_QUOTES, 'UTF-8'))": 2,
+            "json_encode(htmlspecialchars($gene['remarks'] ?? '', ENT_QUOTES, 'UTF-8'))": 1,
+            "json_encode(htmlspecialchars($this->allGeneTypes[$gene['gene_id']] ?? '', ENT_QUOTES, 'UTF-8'))": 2,
+            "json_encode(htmlspecialchars($this->shipment[\"shipment_code\"] ?? '', ENT_QUOTES, 'UTF-8'))": 1
         },
         "application/views/scripts/custom-test/response.phtml": {
             "$count": 7,
@@ -1574,15 +1827,35 @@
             "$reason['ntr_id']": 1,
             "$resultText": 1,
             "$sample['sample_id']": 3,
+            "$this->dateFormat($this->shipment[\"shipment_receipt_date\"])": 1,
+            "$this->dateFormat($this->shipment['response_deadline'], true)": 1,
+            "$this->dateFormat($this->shipment['shipment_date'])": 1,
             "$this->shipment['shipment_date']": 4,
+            "$this->translate->_($submitText)": 1,
             "$userTestConfig['additionalDetailLabel'] ?? $this->translate->_('Additional Detail')": 1,
             "$userTestConfig['additionalDetailLabel'] ?? $this->translate->_('additional details')": 2,
             "(isset($sample['additional_detail']) && $sample['additional_detail'] != \"\") ? $sample['additional_detail'] : ''": 1,
-            "(isset($sample['comments']) && $sample['comments'] != \"\") ? $sample['comments'] : ''": 2
+            "(isset($sample['comments']) && $sample['comments'] != \"\") ? $sample['comments'] : ''": 2,
+            "(isset($this->shipment[\"shipment_test_date\"]) && !empty($this->shipment[\"shipment_test_date\"]) && $this->shipment[\"shipment_test_date\"] != \"0000-00-00\") ? $this->dateFormat($this->shipment[\"shipment_test_date\"]) : \"\"": 1,
+            "date('Y-m-d', strtotime((string) $this->shipment['shipment_date']))": 1
+        },
+        "application/views/scripts/data-managers/change-primary-email.phtml": {
+            "int)($user['dm_id'] ?? 0": 1,
+            "json_encode($this->translate->_('Please enter a valid email address.'))": 1,
+            "json_encode($this->translate->_('Please fill in both email fields.'))": 1,
+            "json_encode($this->translate->_('The new email is the same as the current email.'))": 1,
+            "json_encode($this->translate->_('The two email addresses do not match.'))": 1
+        },
+        "application/views/scripts/data-managers/get-participants-names.ajax.phtml": {
+            "json_encode($result)": 1
+        },
+        "application/views/scripts/data-managers/get-participants-names.phtml": {
+            "json_encode($result)": 1
         },
         "application/views/scripts/data-managers/reset-password.phtml": {
             "$csrfNamespace->token": 1,
             "$this->passLength ?? 8": 1,
+            "$this->translate->_(\"Please enter a valid password and should minimum length of \" . $this->passLength ?? 8)": 1,
             "$this->user['dm_id']": 1,
             "$this->user['institute']": 1,
             "$this->user['primary_email']": 2
@@ -1610,6 +1883,8 @@
             "$kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_label'] ?? 0": 6,
             "$kitAttributes[$testkit['TESTKITNAMEID']]['additional_info_mandatory'] ?? 0": 6,
             "$noTest": 2,
+            "$noTest + 1": 2,
+            "$noTest + 2": 1,
             "$qcDate1": 1,
             "$qcDate2": 1,
             "$qcDate3": 1,
@@ -1629,14 +1904,24 @@
             "$testReceiptDate": 1,
             "$this->customField1": 1,
             "$this->customField2": 1,
+            "$this->dateFormat($sampleRehydrationDate)": 1,
+            "$this->dateFormat($this->shipment[\"qc_date\"])": 1,
+            "$this->dateFormat($this->shipment[\"shipment_receipt_date\"])": 1,
+            "$this->dateFormat($this->shipment[\"shipment_test_date\"])": 1,
+            "$this->dateFormat($this->shipment['response_deadline'], true)": 1,
+            "$this->dateFormat($this->shipment['shipment_date'])": 1,
             "$this->shipment['shipment_date']": 1,
+            "$this->translate->_($submitText)": 1,
             "$verdictBadge($verdict, $sample)": 1,
             "$width": 49,
-            "($noTest + 1)": 2,
-            "($noTest + 2)": 1,
+            "$width * 3": 2,
+            "$width * 4": 3,
             "($sample['mandatory'] == 1) ? \" <span class='mandatory vlResultMandatory recency-mandatory rm-\" . $count . \"'>*</span>\" : \"&nbsp;&nbsp;<span class='mandatory vlResultMandatory recency-mandatory rm-\" . $count . \"' style='visibility:hidden;'>*</span>\"": 1,
-            "($width * 3)": 2,
-            "($width * 4)": 3,
+            "json_encode($allowedAlgorithms[0] ?? '')": 1,
+            "json_encode($dtFormat ?? '')": 1,
+            "json_encode($sample['sample_id'] ?? '')": 1,
+            "json_encode($this->translate->_('Enter %s'))": 1,
+            "json_encode(base64_encode($this->shipId))": 1,
             "sprintf($this->htmlTranslate(\"Please select the result for %s\"), htmlspecialchars($sample['sample_label'], ENT_QUOTES, 'UTF-8'))": 1,
             "sprintf($this->htmlTranslate('%1$d of %2$d samples had a problem in the last evaluation. They are marked below.'), $failedSampleCount, $evaluatedSampleCount)": 1,
             "sprintf($this->htmlTranslate('All %d samples were correct in the last evaluation.'), $evaluatedSampleCount)": 1
@@ -1657,8 +1942,17 @@
             "$sample['ic_qs']": 1,
             "$sample['sample_id']": 1,
             "$testReceiptDate": 1,
+            "$this->dateFormat($this->shipment[\"qc_date\"])": 1,
+            "$this->dateFormat($this->shipment[\"shipment_receipt_date\"])": 1,
+            "$this->dateFormat($this->shipment[\"shipment_test_date\"])": 1,
+            "$this->dateFormat($this->shipment['response_deadline'], true)": 1,
+            "$this->dateFormat($this->shipment['shipment_date'])": 1,
             "$this->shipment['shipment_date']": 1,
+            "$this->translate->_($submitText)": 1,
             "$verdictBadge($sample)": 1,
+            "(isset($this->shipment['attributes'][\"sample_rehydration_date\"]) && $this->shipment['attributes'][\"sample_rehydration_date\"] != '') ? $this->dateFormat($this->shipment['attributes'][\"sample_rehydration_date\"]) : ''": 1,
+            "(isset($this->shipment['attributes']['detection_assay_expiry_date']) && $this->shipment['attributes']['detection_assay_expiry_date'] != \"\") ? $this->dateFormat($this->shipment['attributes']['detection_assay_expiry_date']) : ''": 1,
+            "(isset($this->shipment['attributes']['extraction_assay_expiry_date']) && $this->shipment['attributes']['extraction_assay_expiry_date'] != \"\") ? $this->dateFormat($this->shipment['attributes']['extraction_assay_expiry_date']) : ''": 1,
             "sprintf($this->htmlTranslate(\"Please enter the HIV CT/OD for %s\"), htmlspecialchars($sample['sample_label'], ENT_QUOTES, 'UTF-8'))": 1,
             "sprintf($this->htmlTranslate(\"Please enter the IC/QS Values for %s\"), htmlspecialchars($sample['sample_label'], ENT_QUOTES, 'UTF-8'))": 1,
             "sprintf($this->htmlTranslate(\"Please select the result for %s\"), htmlspecialchars($sample['sample_label'], ENT_QUOTES, 'UTF-8'))": 1
@@ -1688,6 +1982,9 @@
             "$this->homeContent->additionalLink": 1,
             "$this->homeContent->additionalLinkText": 1,
             "$this->homeContent->videoUrl": 1,
+            "$this->translate->_($resourceHeading1)": 1,
+            "$this->translate->_($resourceHeading2)": 1,
+            "$this->translate->_($resourceHeading3)": 1,
             "Pt_Commons_MiscUtility::generateRandomNumber()": 1,
             "htmlspecialchars_decode($this->htmlHomePage['content'])": 1,
             "nl2br($ans)": 1
@@ -1741,6 +2038,7 @@
             "$scheme['scheme_name']": 2
         },
         "application/views/scripts/participant/certificate.phtml": {
+            "$this->baseUrl(Pt_Commons_SignedDownload::url($filePath))": 1,
             "$val['year']": 1,
             "strtoupper($val['scheme_type'])": 1
         },
@@ -1772,6 +2070,7 @@
             "$i": 2,
             "$label[0]": 1,
             "$row['participant_id']": 1,
+            "date('d-M-Y', strtotime('- 2 YEARS'))": 1,
             "implode(',', $participant)": 1,
             "sprintf($this->translate->_(\"%d labs still need results\"), $labs)": 1,
             "sprintf($this->translate->_(\"%d saved as drafts\"), (int) $r['drafts'])": 1,
@@ -1827,6 +2126,7 @@
             "$answers[$question['question_id']] ?? null": 2,
             "$dpd": 1,
             "$key": 4,
+            "$key + 1": 5,
             "$question['question_id']": 1,
             "$row['feedback_file']": 1,
             "$row['file_name']": 1,
@@ -1837,14 +2137,20 @@
             "$this->questions['feedback_form_results']['scheme_name']": 1,
             "$this->questions['feedback_form_results']['shipment_code']": 1,
             "$this->sID": 1,
-            "($key + 1)": 5,
             "Pt_Commons_DateUtility::humanReadableDateFormat($answers[$question['question_id']] ?? null)": 1,
             "ucwords($dpd)": 1,
             "ucwords($question['question_text'])": 1
         },
         "application/views/scripts/participant/file-downloads.phtml": {
+            "date(\"d-M-Y H:i\", $files[$descFile])": 1,
             "ucfirst($lab)": 1,
             "ucfirst($uniqueId['unique_identifier'])": 1
+        },
+        "application/views/scripts/participant/get-datamanager-names.ajax.phtml": {
+            "json_encode($result)": 1
+        },
+        "application/views/scripts/participant/get-datamanager-names.phtml": {
+            "json_encode($result)": 1
         },
         "application/views/scripts/participant/get-datamanager.ajax.phtml": {
             "$result": 1
@@ -1852,6 +2158,7 @@
         "application/views/scripts/participant/get-participant-scheme-chart.ajax.phtml": {
             "$score": 1,
             "$shipmentCode": 1,
+            "$this->render": 1,
             "$this->shipmentType": 1,
             "$val['shipment_code']": 1
         },
@@ -1880,6 +2187,7 @@
         },
         "application/views/scripts/participant/password.phtml": {
             "$meta": 2,
+            "int) ($this->passLength ?? 8": 1,
             "sprintf($this->htmlTranslate(\"Please enter a valid password (minimum %d characters)\"), (int) ($this->passLength ?? 8))": 1,
             "sprintf($this->htmlTranslate(\"Your login is mapped to %d participants. Please confirm one of these is yours before changing your password.\"), $participantCount)": 1
         },
@@ -1897,6 +2205,7 @@
         "application/views/scripts/participant/response-chart.phtml": {
             "$result[0]": 1,
             "$result[1]": 1,
+            "$this->dateFormat($this->shipmentDate)": 1,
             "$this->shipmentCode": 1
         },
         "application/views/scripts/participant/scheme.phtml": {
@@ -1979,7 +2288,13 @@
             "$receipt['mode_id']": 1,
             "$sample['sample_id']": 1,
             "$testReceiptDate": 1,
+            "$this->dateFormat($this->shipment[\"qc_date\"])": 1,
+            "$this->dateFormat($this->shipment[\"shipment_receipt_date\"])": 1,
+            "$this->dateFormat($this->shipment[\"shipment_test_date\"])": 1,
+            "$this->dateFormat($this->shipment['response_deadline'], true)": 1,
+            "$this->dateFormat($this->shipment['shipment_date'])": 1,
             "$this->shipment['shipment_date']": 1,
+            "$this->translate->_($submitText)": 1,
             "$verdictBadge($sample)": 1,
             "$w": 6,
             "($sample['mandatory'] == 1) ? \" <span class='mandatory vlResultMandatory recency-mandatory rm-\" . $count . \"'>*</span>\" : \"&nbsp;&nbsp;<span class='mandatory vlResultMandatory recency-mandatory rm-\" . $count . \"' style='visibility:hidden;'>*</span>\"": 1,
@@ -1993,12 +2308,13 @@
             "$sample['sample_id']": 118,
             "$sample['sample_label']": 36,
             "$tbSampleScore($sample)": 5,
-            "(str_replace(\"-\", \" \", $this->evaluateData['results'][$key]['refMtb']))": 3,
-            "(str_replace(\"-\", \" \", $this->evaluateData['results'][$key]['refRif']))": 3
+            "str_replace(\"-\", \" \", $this->evaluateData['results'][$key]['refMtb'])": 3,
+            "str_replace(\"-\", \" \", $this->evaluateData['results'][$key]['refRif'])": 3
         },
         "application/views/scripts/tb/response.phtml": {
             "\"<h4 style='color:red;text-align:center;'>{$this->translate->_($message)}</h4>\"": 1,
             "$asayExpiryDate": 1,
+            "$canEnterResponseDate ? date('Y-m-d', strtotime((string) $this->shipment['shipment_date'])) : date('Y-m-d')": 1,
             "$download": 1,
             "$dtFormat": 4,
             "$notPerformedStyle": 1,
@@ -2009,8 +2325,16 @@
             "$row['drug_resistance_test']": 1,
             "$row['id']": 1,
             "$row['short_name']": 1,
+            "$this->dateFormat($row['instrument_installed_on'])": 1,
+            "$this->dateFormat($row['instrument_last_calibrated_on'])": 1,
+            "$this->dateFormat($this->shipment[\"shipment_receipt_date\"])": 1,
+            "$this->dateFormat($this->shipment['response_deadline'], true)": 1,
+            "$this->dateFormat($this->shipment['shipment_date'])": 1,
             "$this->defaultDateFormat()": 1,
             "$this->shipment['shipment_date']": 2,
+            "$this->translate->_($submitText)": 1,
+            "(isset($this->shipment[\"shipment_test_date\"]) && !empty($this->shipment[\"shipment_test_date\"]) && $this->shipment[\"shipment_test_date\"] != \"0000-00-00\") ? $this->dateFormat($this->shipment[\"shipment_test_date\"]) : date('d-M-Y')": 1,
+            "(isset($this->shipment['attributes']['date_of_xpert_instrument_calibration']) && !empty($this->shipment['attributes']['date_of_xpert_instrument_calibration'])) ? $this->dateFormat($this->shipment['attributes']['date_of_xpert_instrument_calibration']) : \"\"": 1,
             "ucwords($row['name'])": 1
         },
         "application/views/scripts/vl/response.phtml": {
@@ -2030,33 +2354,29 @@
             "$scoreState": 1,
             "$span": 1,
             "$testReceiptDate": 1,
+            "$this->dateFormat($this->shipment[\"qc_date\"])": 1,
+            "$this->dateFormat($this->shipment[\"shipment_receipt_date\"])": 1,
+            "$this->dateFormat($this->shipment[\"shipment_test_date\"])": 1,
+            "$this->dateFormat($this->shipment['response_deadline'], true)": 1,
+            "$this->dateFormat($this->shipment['shipment_date'])": 1,
             "$this->shipment['shipment_date']": 1,
+            "$this->translate->_($submitText)": 1,
             "sprintf($this->htmlTranslate(\"Please enter the Viral Load result for %s\"), htmlspecialchars($sample['sample_label'], ENT_QUOTES, 'UTF-8'))": 1
+        },
+        "public/js/main.js.php": {
+            "$csrfNamespace->token": 1
         }
     },
     "js": {
         "application/modules/admin/views/scripts/announcement/compose.phtml": {
-            ".html \"<option value=''>-- <?= $this->jsTranslate(\"Select Date Range and Scheme to populate this list\") ?> --</option>\"": 1,
             ".html data": 2
         },
         "application/modules/admin/views/scripts/audit-log/index.phtml": {
             ".html '<strong>' + total.toLocaleString() + '</strong> ' + esc(T.entries)": 1,
             ".html body": 1,
-            ".html chips.map(function(c) { return '<span class=\"al-chip\">' + esc(c.text) + ' <button type=\"button\" data-key=\"' + esc(c.key) + '\" aria-label=\"' + esc(T.remove) + '\"…": 1,
+            ".html chips.map(function(c) { return '<span class=\"al-chip\">' + esc(c.text) + ' <button type=\"button\" data-key=\"' + esc(c.key) + '\" aria-label=\"' + esc(T.remove) + '\">&times;</button></span>'; }).join('')": 1,
             ".html esc(T.showing) + ' <strong>' + start + '</strong>–<strong>' + end + '</strong> ' + esc(T.of) + ' <strong>' + total.toLocaleString() + '</strong>'": 1,
             ".html html": 1
-        },
-        "application/modules/admin/views/scripts/custom-test/add.phtml": {
-            ".html '<i class=\"icon-ok\"></i> <?= $this->jsTranslate('This code is available.') ?>'": 1,
-            ".html '<i class=\"icon-warning-sign\"></i> <?= $this->jsTranslate('This code is already in use. Please choose a different one.') ?>'": 1
-        },
-        "application/modules/admin/views/scripts/custom-test/edit.phtml": {
-            ".html '<i class=\"icon-ok\"></i> <?= $this->jsTranslate('This code is available.') ?>'": 1,
-            ".html '<i class=\"icon-warning-sign\"></i> <?= $this->jsTranslate('This code is already in use. Please choose a different one.') ?>'": 1
-        },
-        "application/modules/admin/views/scripts/custom-test/import-details.phtml": {
-            ".html '<i class=\"icon-ok\"></i> <?= $this->jsTranslate('This code is available.') ?>'": 1,
-            ".html '<i class=\"icon-warning-sign\"></i> <?= $this->jsTranslate('This code is already in use. Please choose a different one.') ?>'": 1
         },
         "application/modules/admin/views/scripts/data-managers/_participant-dual-list.phtml": {
             ".html data": 3,
@@ -2098,7 +2418,7 @@
         },
         "application/modules/admin/views/scripts/files-for-participants/index.phtml": {
             ".html '<div class=\"alert alert-danger\">' + response.message + '</div>'": 1,
-            ".html '<p><?= $this->jsTranslate(\"You are about to distribute\"); ?> <strong>' + uploadedFileCount + '</strong> ' + '<?= $this->jsTranslate(\"file(s) to\"); ?> <strong>'…": 1,
+            ".html '<p><?= $this->jsTranslate(\"You are about to distribute\"); ?> <strong>' + uploadedFileCount + '</strong> ' + '<?= $this->jsTranslate(\"file(s) to\"); ?> <strong>' + checkedRows.length + '</strong> ' + '<?= $this->jsTranslate(\"participant(s)\"); ?>.</p>'": 1,
             ".html data": 2,
             ".html filesHtml": 1,
             ".html html": 3,
@@ -2114,9 +2434,6 @@
         },
         "application/modules/admin/views/scripts/index/index.phtml": {
             ".html data": 1
-        },
-        "application/modules/admin/views/scripts/job-tracking/index.phtml": {
-            ".html paused ? '<i class=\"icon-play\"></i> <span><?= $this->jsTranslate('Resume updates') ?></span>' : '<i class=\"icon-pause\"></i> <span><?= $this->jsTranslate('Pause …": 1
         },
         "application/modules/admin/views/scripts/mail-template/get-mail-template.ajax.phtml": {
             ".html data": 1
@@ -2137,12 +2454,6 @@
         "application/modules/admin/views/scripts/participants/_data-manager-dual-list.phtml": {
             ".html html": 1
         },
-        "application/modules/admin/views/scripts/participants/add.phtml": {
-            ".html \"<?= $this->jsTranslate(\"Lab Name\"); ?>\"": 1
-        },
-        "application/modules/admin/views/scripts/participants/edit.phtml": {
-            ".html \"<?= $this->jsTranslate(\"Lab Name\"); ?>\"": 1
-        },
         "application/modules/admin/views/scripts/participants/index.phtml": {
             ".html html": 2
         },
@@ -2159,12 +2470,14 @@
             ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + '\">' + html + '</div>'": 1,
             ".html '<div class=\"shipments-child-row\" style=\"' + childStyle + 'color:#a94442;\"><?= $this->jsTranslate(\"Failed to load shipments. Please try again.\"); ?></div>'": 1
         },
+        "application/modules/admin/views/scripts/schemes/manage-test-results.phtml": {
+            ".innerHTML '<td class=\"row-num\"></td>' + '<td>' + '<select name=\"resultType[]\" class=\"form-control isRequired js-type' + (IS_USER_CONFIGURED ? ' js-result-type' : '') + '\" required>' + '<option value=\"\">-- <?= $this->jsTranslate(\"Select\"); ?> --</option>' + '<option value=\"TEST\"><?= $this->jsTranslate(\"Test Result\"); ?></option>' + '<option value=\"FINAL\"><?= $this->jsTranslate(\"Final Interpretation\"); ?></option>' + '</select>' + '</td>' + '<td><input type=\"text\" name=\"response[]\" class=\"form-control isRequired\" placeholder=\"<?= $this->jsTranslate(\"Enter response\"); ?>\" required /></td>' + '<td>' + buildResultCodeCell() + '</td>' + '<td>' + '<select name=\"displayContext[]\" class=\"form-control\">' + '<option value=\"all\"><?= $this->jsTranslate(\"All\"); ?></option>' + '<option value=\"participant\"><?= $this->jsTranslate(\"Participant\"); ?></option>' + '<option value=\"admin\"><?= $this->jsTranslate(\"Admin\"); ?></option>' + '<option value=\"none\"><?= $this->jsTranslate(\"None\"); ?></option>' + '</select>' + '</td>' + '<td><input type=\"text\" name=\"sortOrder[]\" class=\"form-control js-sort\" placeholder=\"0\" /></td>' + '<td class=\"status-cell\">' + '<select name=\"status[]\" class=\"form-control js-status\">' + '<option value=\"active\"><?= $this->jsTranslate(\"Active\"); ?></option>' + '<option value=\"inactive\"><?= $this->jsTranslate(\"Inactive\"); ?></option>' + '</select>' + '</td>' + '<td class=\"action-cell\">' + '<button type=\"button\" class=\"btn-row-remove\" title=\"<?= $this->jsTranslate(\"Remove row\"); ?>\" onclick=\"removeRow(this)\">&#8722;</button>' + '</td>'": 1
+        },
         "application/modules/admin/views/scripts/shipment/edit.phtml": {
             ".html html": 1
         },
         "application/modules/admin/views/scripts/shipment/index.phtml": {
-            ".html data": 1,
-            ".innerHTML \"<span><i class='icon-refresh'></i> <?= $this->jsTranslate(\"Generating TB Forms...\"); ?></span>\"": 1
+            ".html data": 1
         },
         "application/modules/admin/views/scripts/shipment/partials/schemes/dts.phtml": {
             ".innerHTML mbdDiv.innerHTML": 1
@@ -2174,14 +2487,6 @@
         },
         "application/modules/admin/views/scripts/test-platform/standard-type.phtml": {
             ".html data": 1
-        },
-        "application/modules/admin/views/scripts/testkit/add.phtml": {
-            ".html `<option value=\"\"> -- <?= $this->jsTranslate(\"Select\") ?> -- </option> <option value=\"testkit_1\"><?= $this->jsTranslate(\"Test 1\") ?></option> <option value=\"tes…": 1,
-            ".html `<option value=\"\"> -- <?= $this->jsTranslate(\"Select\") ?> -- </option> <option value=\"testkit_1\"><?= $this->jsTranslate(\"Test 1\") ?></option>`": 1
-        },
-        "application/modules/admin/views/scripts/testkit/edit.phtml": {
-            ".html ` <option value=\"\"> -- <?= $this->jsTranslate(\"Select\") ?> -- </option> <option value=\"testkit_1\"><?= $this->jsTranslate(\"Test 1\") ?></option> <option value=\"te…": 1,
-            ".html ` <option value=\"\"> -- <?= $this->jsTranslate(\"Select\") ?> -- </option> <option value=\"testkit_1\"><?= $this->jsTranslate(\"Test 1\") ?></option> `": 1
         },
         "application/modules/admin/views/scripts/testkit/standard-kit.phtml": {
             ".html data": 1
@@ -2218,7 +2523,9 @@
         },
         "application/modules/reports/views/scripts/participant-trends/index.phtml": {
             ".html $.trim(data) === '0' ? blank : data": 1,
-            ".html '<table class=\"table table-condensed\"><thead><tr>' + '<th scope=\"col\">' + escapeText(trendsText.region) + '</th>' + $row.closest('table').find('thead th').slice…": 1,
+            ".html '<p class=\"sub\" style=\"padding:10px 0\">' + escapeText(trendsText.noRegions) + '</p>'": 1,
+            ".html '<strong>' + escapeText($('#scheme option:selected').text()) + '</strong> &middot; ' + escapeText($('#dateRange').val())": 1,
+            ".html '<table class=\"table table-condensed\"><thead><tr>' + '<th scope=\"col\">' + escapeText(trendsText.region) + '</th>' + $row.closest('table').find('thead th').slice(1).map(function () { return '<th scope=\"col\" class=\"' + this.className + '\">' + escapeText($(this).text()) + '</th>'; }).get().join('') + '</tr></thead><tbody>' + regions.map(function (r) { return '<tr><td>' + escapeText(r.region || trendsText.noRegion) + '</td>' + figureCells(r) + '</tr>'; }).join('') + '</tbody></table>'": 1,
             ".html blank": 1,
             ".html pctText(pct(sum.on_time, sum.responded))": 1,
             ".html pctText(pct(sum.passed, evaluated))": 1,
@@ -2237,8 +2544,8 @@
             ".html vadRate(total.pass, total.pass + total.fail)": 1
         },
         "application/modules/reports/views/scripts/shipments/vl-sample-analysis.phtml": {
-            ".html $.map(assays, function (r) { var name = r.assay ? vsaEscape(r.assay) + (r.assayName && r.assayName !== r.assay ? '<span class=\"cell-sub\">' + vsaEscape(r.assayNa…": 1,
-            ".html $.map(samples, function (r) { return '<tr><td>' + vsaEscape(r.label || r.sample_id) + '</td>' + '<td>' + vsaNumber(r.results) + '</td>' + '<td>' + vsaRate(r) + …": 1,
+            ".html $.map(assays, function (r) { var name = r.assay ? vsaEscape(r.assay) + (r.assayName && r.assayName !== r.assay ? '<span class=\"cell-sub\">' + vsaEscape(r.assayName) + '</span>' : '') : '<span class=\"cell-muted\">' + vsaEscape(vsaNotReported) + '</span>'; return '<tr><td>' + name + '</td>' + '<td>' + vsaNumber(r.participants) + '</td>' + '<td>' + vsaNumber(r.results) + '</td>' + '<td>' + vsaRate(r) + '</td>' + vsaScoreCells(r) + '</tr>'; }).join('')": 1,
+            ".html $.map(samples, function (r) { return '<tr><td>' + vsaEscape(r.label || r.sample_id) + '</td>' + '<td>' + vsaNumber(r.results) + '</td>' + '<td>' + vsaRate(r) + '</td>' + vsaScoreCells(r) + '</tr>'; }).join('')": 1,
             ".html html": 1
         },
         "application/modules/reports/views/scripts/testing-facility-by-ownership/index.phtml": {
@@ -2251,6 +2558,7 @@
             ".html json.axis || ''": 1
         },
         "application/views/partials/participant-response-report.phtml": {
+            ".html '<tr><td colspan=\"9\" class=\"is-bad\">' + prrEscape(prrText.failed) + '</td></tr>'": 1,
             ".html html": 1
         },
         "application/views/partials/report-skeleton.phtml": {
@@ -2258,6 +2566,7 @@
             ".html html": 1
         },
         "application/views/partials/report-zero-state.phtml": {
+            ".html '<div class=\"report-zero-state-nomatch\" role=\"status\">' + '<span>' + escapeHtml(noMatchText) + '</span> ' + '<button type=\"button\" class=\"btn btn-link btn-sm js-zero-state-clear-search\">' + escapeHtml(clearSearchText) + '</button>' + '</div>'": 1,
             ".html html(name, text)": 2,
             ".html state, [text]": 1
         },
@@ -2275,10 +2584,10 @@
         },
         "application/views/scripts/covid19/response.phtml": {
             ".html geneDetails.join()": 2,
-            ".innerHTML '<a href=\"javascript:void(0);\" onclick=\"addNewGeneTypeRow(this,' + sampleId + ')\" class=\"btn btn-primary btn-xs\"><i class=\"icon-plus\"></i></a>&nbsp;<a href=\"jav…": 1,
-            ".innerHTML '<input placeholder=\"<?= $this->htmlTranslate(\"Enter CT Value\"); ?>\" id=\"' + sampleCounter + '\" type=\"text\" name=\"cTValue[' + sampleId + '][]\" class=\"form-contr…": 1,
-            ".innerHTML '<input type=\"hidden\" id=\"hidden-gene' + sampleId + sampleCounter + '\" name=\"\"/><select onchange=\"changeGeneType(this,' + sampleId + ',' + sampleCounter + ')\" c…": 1,
-            ".innerHTML '<input type=\"text\" placeholder=\"<?= $this->htmlTranslate(\"Enter Remarks\"); ?>\" name=\"remarks[' + sampleId + '][]\" id=\"' + sampleId + '\" class=\"form-control rem…": 1,
+            ".innerHTML '<a href=\"javascript:void(0);\" onclick=\"addNewGeneTypeRow(this,' + sampleId + ')\" class=\"btn btn-primary btn-xs\"><i class=\"icon-plus\"></i></a>&nbsp;<a href=\"javascript:void(0);\" onclick=\"removeGeneTypeRow(this,' + sampleId + ',' + sampleCounter + ')\" class=\"btn btn-xs btn-danger\" title=\"<?= $this->htmlTranslate(\"Remove this row completely\"); ?>\" alt=\"<?= $this->htmlTranslate(\"Remove this row completely\"); ?>\"><i class=\"icon-minus\"></i></a>'": 1,
+            ".innerHTML '<input placeholder=\"<?= $this->htmlTranslate(\"Enter CT Value\"); ?>\" id=\"' + sampleCounter + '\" type=\"text\" name=\"cTValue[' + sampleId + '][]\" class=\"form-control checkNum ct-input' + sampleId + ' cTValue' + sampleId + sampleCounter + '\"/>'": 1,
+            ".innerHTML '<input type=\"hidden\" id=\"hidden-gene' + sampleId + sampleCounter + '\" name=\"\"/><select onchange=\"changeGeneType(this,' + sampleId + ',' + sampleCounter + ')\" class=\"form-control geneTypeInput' + sampleId + sampleCounter + '\" id=\"' + sampleId + '\" name=\"geneType[' + sampleId + '][]\"><?php echo $commonService->generateSelectOptions($this->allGeneTypes, null, '-- Select --'); ?></select>'": 1,
+            ".innerHTML '<input type=\"text\" placeholder=\"<?= $this->htmlTranslate(\"Enter Remarks\"); ?>\" name=\"remarks[' + sampleId + '][]\" id=\"' + sampleId + '\" class=\"form-control remarks' + sampleId + sampleCounter + '\"/>'": 1,
             ".innerHTML getEl(\"mbd\").innerHTML": 1
         },
         "application/views/scripts/eid/response.phtml": {
@@ -2299,7 +2608,6 @@
         },
         "application/views/scripts/participant/current-schemes.phtml": {
             ".html $.trim(data || '')": 1,
-            ".html '<option value=\"\"><?= $this->jsTranslate('--Select--') ?></option>'": 3,
             ".html html": 1
         },
         "application/views/scripts/participant/dashboard.phtml": {
@@ -2364,6 +2672,7 @@
             ".html summaryStatus": 1
         },
         "public/js/spotlight-search.js": {
+            ".html '<div class=\"spotlight-no-results\">' + '<i class=\"icon-search\"></i>' + '<p>' + this.escapeHtml(noResultsText) + '</p>' + '</div>'": 1,
             ".html html": 1
         }
     }
