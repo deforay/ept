@@ -300,20 +300,6 @@ if (!empty($resultArray['shipment'])) {
                 $pdf->SetLeftMargin(15);
                 $pdf->writeHTML($labRes, true, false, true, false, '');
 
-                // This lab's own warnings that come with a corrective action. Labs without
-                // any get no block, so their report stays on one page.
-                $warnings = Pt_Commons_JsonUtility::safeDecode((string) ($result['responseResult'][0]['failure_reason'] ?? ''));
-                $warnings = is_array($warnings) ? array_values(array_filter($warnings, static fn($w) => (is_array($w) || is_string($w)) && Pt_Evaluation_FailureReason::correctiveActionHtml($w) !== '')) : [];
-                if ($warnings !== []) {
-                    $failRes = '<span style="font-weight:bold;font-size:12px;">Corrective Actions</span><br/>';
-                    $failRes .= '<table border="1" style="font-size:11px;" cellpadding="3">';
-                    $failRes .= '<tr style="background-color:#BDD6EE;"><td style="text-align:center;font-weight:bold;width:45%;">Failure Reasons (or) Warnings</td><td style="text-align:center;font-weight:bold;width:55%;">Corrective Actions</td></tr>';
-                    foreach ($warnings as $warning) {
-                        $failRes .= '<tr><td style="width:45%;">' . Pt_Evaluation_FailureReason::warningHtml($warning) . '</td><td style="width:55%;">' . Pt_Evaluation_FailureReason::correctiveActionHtml($warning) . '</td></tr>';
-                    }
-                    $failRes .= '</table>';
-                    $pdf->writeHTML($failRes, true, false, true, false, '');
-                }
 
                 $zscorehtml = '<h5 style="text-align:center;">Results Interpretation and Recommended Actions</h5>';
                 $zscorehtml .= '<table border="1" style="text-align:center;width:650px;font-size:11px;">   ';
@@ -503,20 +489,6 @@ if (!empty($resultArray['shipment'])) {
                 $pdf->SetLeftMargin(15);
                 $pdf->writeHTML($labRes, true, false, true, false, '');
 
-                // This lab's own warnings that come with a corrective action. Labs without
-                // any get no block, so their report stays on one page.
-                $warnings = Pt_Commons_JsonUtility::safeDecode((string) ($result['responseResult'][0]['failure_reason'] ?? ''));
-                $warnings = is_array($warnings) ? array_values(array_filter($warnings, static fn($w) => (is_array($w) || is_string($w)) && Pt_Evaluation_FailureReason::correctiveActionHtml($w) !== '')) : [];
-                if ($warnings !== []) {
-                    $failRes = '<span style="font-weight:bold;font-size:12px;">Corrective Actions</span><br/>';
-                    $failRes .= '<table border="1" style="font-size:11px;" cellpadding="3">';
-                    $failRes .= '<tr style="background-color:#BDD6EE;"><td style="text-align:center;font-weight:bold;width:45%;">Failure Reasons (or) Warnings</td><td style="text-align:center;font-weight:bold;width:55%;">Corrective Actions</td></tr>';
-                    foreach ($warnings as $warning) {
-                        $failRes .= '<tr><td style="width:45%;">' . Pt_Evaluation_FailureReason::warningHtml($warning) . '</td><td style="width:55%;">' . Pt_Evaluation_FailureReason::correctiveActionHtml($warning) . '</td></tr>';
-                    }
-                    $failRes .= '</table>';
-                    $pdf->writeHTML($failRes, true, false, true, false, '');
-                }
 
                 $footerHead = '<h5>0.00 = Target Not Detected or less than lower limit of detection</h5><br/>';
                 $pdf->writeHTML($footerHead, true, false, true, false, '');
