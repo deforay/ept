@@ -55,13 +55,15 @@ class ShipmentFormController extends Zend_Controller_Action
             $pID = (int)base64_decode($this->_getParam('pid'));
         }
 
+        // Each request writes to a folder of its own. In the shipment's shared
+        // folder, the next visitor's form would replace this one, or be copied
+        // half written. Housekeeping prunes the folder after 7 days.
+        $folder = 'tb-form-' . bin2hex(random_bytes(8));
         $tbModel = new Application_Model_Tb();
-        $fileName = $tbModel->generateFormPDF($sID, $pID, false, false);
-        $shipment = (new Application_Service_Shipments())->getShipmentRowData($sID);
-        // generateFormPDF() writes into the shipment's own folder
-        $file = Application_Model_Tb::formFolder((string) ($shipment['shipment_code'] ?? '')) . '/' . $fileName;
+        $fileName = $tbModel->generateFormPDF($sID, $pID, false, false, true, $folder);
+        $file = $folder . '/' . $fileName;
         // A redirect skips the response hook that grants exports, so grant here
         Pt_Commons_TemporaryFiles::grant($file);
-        $this->redirect('/temporary/' . implode('/', array_map('rawurlencode', explode('/', $file))));
+        $this->redirect('/temporary/' . $folder . '/' . rawurlencode($fileName));
     }
 }
