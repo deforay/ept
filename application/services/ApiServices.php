@@ -487,7 +487,7 @@ class Application_Service_ApiServices
                 'number_of_records' => $numberOfRecords ?? 0,
                 'request_type' => $requestType ?? null,
                 'test_type' => $testType ?? null,
-                'api_url' => $url ?? null,
+                'api_url' => $url === null ? null : Pt_Commons_Redact::url((string) $url),
                 'data_format' => $format ?? null,
             ];
             return $db->insert('track_api_requests', $data);
