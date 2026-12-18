@@ -155,6 +155,11 @@ $check('escaped URL in malformed JSON', str_contains($R::logText('{"url":"\\/dl\
 $check('query next hidden', str_contains($R::url('/auth/index?next=L2RsL0FCQw=='), 'L2RsL0FCQw'), false);
 $check('array route values do not warn', $R::params(['module' => [], 'controller' => 'x']), ['module' => [], 'controller' => 'x']);
 $check('qualified quoted SQL identifier', str_contains($R::text("WHERE `dm`.`auth_token` = 'ABC'"), 'ABC'), false);
+$check('bracket inside a quoted list item', str_contains($R::logText('{"password":["A]BC", "DEF"]}'), 'DEF'), false);
+$check('unclosed secret list hides the line', str_contains($R::logText('{"password":["ABC", "DEF"'), 'DEF'), false);
+$check('comma-quote inside a secret', str_contains($R::text('password=ab,"cd'), 'cd'), false);
+$check('query hidden after a report link', str_contains($R::url('/api/participant/download/ABC/MTI=?AbC=1'), 'AbC=1'), false);
+$check('query hidden after a signed link', str_contains($R::url('/dl/ABC/?x=SECRET'), 'SECRET'), false);
 $check('dotted names still checked', $R::text('smtp.password=ABC'), 'smtp.password=' . $hidden);
 $started = microtime(true);
 $R::text(str_repeat('token=x ', 16000));

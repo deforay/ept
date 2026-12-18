@@ -207,23 +207,25 @@ final class Pt_Commons_Redact
         }
         $original = explode('/', $url);
         $segments = $original;
+        $credentialRoute = false;
         for ($i = 1, $n = count($segments); $i < $n; $i++) {
             // A Zend parameter name such as "token" holds the next segment.
             // An action name such as "reset-password" has a hyphen and does not.
             // "next" holds a login redirect, which can be a signed download link.
             $before = self::keyName($original[$i - 1]);
             $isParamName = !str_contains($before, '-') && (self::isSecretKey($before) || strtolower($before) === 'next');
-            if ($segments[$i] !== '' && ($isParamName || self::isCredentialRoute($original, $i))) {
+            $isCredential = self::isCredentialRoute($original, $i);
+            $credentialRoute = $credentialRoute || $isCredential;
+            if ($segments[$i] !== '' && ($isParamName || $isCredential)) {
                 $segments[$i] = self::MASK;
             }
         }
         if ($query !== '') {
             // The report download also reads its credential from the query.
-            $last = count($original);
-            while ($last > 1 && $original[$last - 1] === '') {
-                $last--;
-            }
-            $query = $query[0] === '?' && self::isCredentialRoute($original, $last) ? '?' . self::MASK : self::text($query);
+            // A credential route anywhere in the path, or ending it, hides the whole query.
+            $credentialRoute = $credentialRoute || self::isCredentialRoute($original, count($original))
+                || self::isCredentialRoute($original, count($original) - 1);
+            $query = $query[0] === '?' && $credentialRoute ? '?' . self::MASK : self::text($query);
             $query = (string) preg_replace('/([?&]next=)[^&#]*/i', '$1' . self::MASK, $query);
         }
         return $prefix . implode('/', $segments) . $query;
@@ -294,9 +296,25 @@ final class Pt_Commons_Redact
         // with a comma, semicolon or quote in it is hidden whole.
         if ($secret && ($first === '[' || $first === '{')) {
             // A list or object: hide it up to its closing bracket.
+            // Brackets inside quoted strings do not count. With no closing
+            // bracket, the rest of the line is hidden.
             $depth = 0;
+            $quote = '';
             for ($i = $offset; $i < $length && $text[$i] !== "\n"; $i++) {
-                $depth += match ($text[$i]) {
+                $char = $text[$i];
+                if ($quote !== '') {
+                    if ($char === '\\') {
+                        $i++;
+                    } elseif ($char === $quote) {
+                        $quote = '';
+                    }
+                    continue;
+                }
+                if ($char === '"' || $char === "'") {
+                    $quote = $char;
+                    continue;
+                }
+                $depth += match ($char) {
                     '[', '{' => 1,
                     ']', '}' => -1,
                     default => 0,
@@ -309,8 +327,9 @@ final class Pt_Commons_Redact
         }
         $stops = $secret ? " \t\r\n&}]" : " \t\r\n,&;{}[]\"'`";
         $run = strcspn($text, $stops, $offset);
-        // A secret ends where the next JSON key starts: ',"' or ", '".
-        if ($secret && preg_match('/[,;]\s*["\']/', substr($text, $offset, $run), $next, PREG_OFFSET_CAPTURE)) {
+        // A secret ends where the next JSON key starts: a comma, then a
+        // quoted name and a colon. Anything else stays part of the secret.
+        if ($secret && preg_match('/,\s*"[^"\\\\]{1,100}"\s*:/', substr($text, $offset, $run), $next, PREG_OFFSET_CAPTURE)) {
             $run = $next[0][1];
         }
         if (preg_match('/^(?:Bearer|Basic|Token|Digest)$/i', substr($text, $offset, $run))) {
