@@ -61,19 +61,13 @@ class DlController extends Zend_Controller_Action
             throw new Zend_Controller_Action_Exception('File not found', 404);
         }
 
-        $this->view->filePath = $realPath;
-        $this->_helper->layout()->disableLayout();
-        // The shared download view streams the file.
-        // setNoRender prevents Zend from auto-resolving dl/index.phtml.
-        $this->_helper->viewRenderer->setNoRender(true);
-        echo $this->view->render('download/index.phtml');
-
         $authTag = !empty($decoded['auth']) ? '[signed,auth]' : '[signed]';
         Application_Model_DbTable_AuditLog::record(
             'Downloaded file ' . $authTag . ' - ' . basename($realPath),
             'download',
             Application_Service_Shipments::downloadAuditExtra($realPath, !empty($decoded['auth']) ? 'Signed, sign-in required' : 'Signed')
         );
+        Pt_Commons_FileDownload::send($realPath);
     }
 
     /** True if any of the recognised ePT sessions has an identity. */

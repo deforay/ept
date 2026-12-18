@@ -11,10 +11,11 @@ declare(strict_types=1);
 
 // The session starts first: the app setup below may print notices, and a
 // session cannot start once output has begun.
-$folder = sys_get_temp_dir() . '/ept-temporary-' . bin2hex(random_bytes(6));
+$scratch = sys_get_temp_dir() . '/ept-temporary-' . bin2hex(random_bytes(6));
+$folder = "$scratch/temporary";
 mkdir("$folder/sub", 0777, true);
 ini_set('session.use_cookies', '0');
-ini_set('session.save_path', $folder);
+ini_set('session.save_path', $scratch);
 session_start();
 
 require_once __DIR__ . '/lib/sqlite-app.php';
@@ -32,8 +33,8 @@ foreach (['export.xlsx', 'a+b c.pdf', 'sub/form.pdf', '.htaccess', 'index.php', 
     @mkdir(dirname("$folder/$name"), 0777, true);
     file_put_contents("$folder/$name", 'x');
 }
-file_put_contents(dirname($folder) . '/outside.xlsx', 'x');
-symlink(dirname($folder) . '/outside.xlsx', "$folder/link.xlsx");
+file_put_contents("$scratch/outside.xlsx", 'x');
+symlink("$scratch/outside.xlsx", "$folder/link.xlsx");
 $T::$folder = $folder;
 
 // resolve()
@@ -44,7 +45,7 @@ $check('spaces and plus', $T::resolve('a+b c.pdf'), 'a+b c.pdf');
 $check('surrounding space', $T::resolve(" export.xlsx\n"), 'export.xlsx');
 $check('missing', $T::resolve('nope.xlsx'), null);
 $check('a folder', $T::resolve('sub'), null);
-$check('up and out', $T::resolve('../' . basename(dirname($folder) . '/outside.xlsx')), null);
+$check('up and out', $T::resolve('../outside.xlsx'), null);
 $check('up and back in', $T::resolve('sub/../export.xlsx'), 'export.xlsx');
 $check('a link out', $T::resolve('link.xlsx'), null);
 $check('a hidden file', $T::resolve('.htaccess'), null);
@@ -77,15 +78,38 @@ $T::grant('/temporary/sub/form.pdf');
 $check('granted by address', $T::isGranted('sub/form.pdf'), true);
 $_SESSION[$T] = [];
 for ($i = 0; $i <= Pt_Commons_TemporaryFiles::MAX_FILES; $i++) {
-    $_SESSION[$T]["old-$i.xlsx"] = $i;
+    $_SESSION[$T]["old-$i.xlsx"] = ['at' => time()];
 }
 $T::grant('export.xlsx');
 $check('the list stays capped', count($_SESSION[$T]), Pt_Commons_TemporaryFiles::MAX_FILES);
 $check('the newest grant is kept', $T::isGranted('export.xlsx'), true);
 $check('the oldest grant goes first', isset($_SESSION[$T]['old-0.xlsx']), false);
+
+// A grant holds for one account, one version of the file, and one hour
+$_SESSION[$T] = [];
+$_SESSION['datamanagers'] = ['dm_id' => 5];
+$T::grant('export.xlsx');
+$check('the data manager who made it', $T::isGranted('export.xlsx'), true);
+$_SESSION['datamanagers'] = ['dm_id' => 6];
+$check('another data manager in the same browser', $T::isGranted('export.xlsx'), false);
+unset($_SESSION['datamanagers']);
+$check('the same browser once signed out', $T::isGranted('export.xlsx'), false);
+$_SESSION['datamanagers'] = ['dm_id' => 5];
+file_put_contents("$folder/export.xlsx", 'y');
+$check('the same name written again with other content', $T::isGranted('export.xlsx'), false);
+$T::grant('export.xlsx');
+$check('the new version, once granted', $T::isGranted('export.xlsx'), true);
+$_SESSION[$T]['export.xlsx']['at'] = time() - Pt_Commons_TemporaryFiles::GRANT_SECONDS - 1;
+$check('an old grant', $T::isGranted('export.xlsx'), false);
+$_SESSION[$T]['export.xlsx'] = time();
+$check('a grant in the old form', $T::isGranted('export.xlsx'), false);
+unset($_SESSION['datamanagers']);
+
 $_SESSION[$T] = [];
 $_SESSION['administrators'] = ['admin_id' => 7];
 $check('an admin may have any file', $T::isGranted('sub/form.pdf'), true);
+$T::grant('export.xlsx');
+$check('an admin needs no grants', $_SESSION[$T], []);
 unset($_SESSION['administrators']);
 session_write_close();
 $check('no session, no file', $T::isGranted('export.xlsx'), false);
@@ -107,8 +131,17 @@ $check('no /d/ route', str_contains($bootstrap, "'d/:"), false);
 $check('no DownloadController', is_file("$root/application/controllers/DownloadController.php"), false);
 $check('the response hook is set', str_contains($bootstrap, 'setResponse(new Pt_Commons_HttpResponse())'), true);
 
-exec('rm -rf ' . escapeshellarg($folder));
-@unlink(dirname($folder) . '/outside.xlsx');
+// Headers come from the extension, and only PDFs and images open in the browser
+$headers = implode("\n", Pt_Commons_FileDownload::headers("$folder/sub/form.pdf"));
+$check('a PDF opens inline', str_contains($headers, 'Content-Disposition: inline'), true);
+$check('a PDF is not sandboxed', str_contains($headers, 'sandbox'), false);
+file_put_contents("$folder/page.html", '<script>');
+$headers = implode("\n", Pt_Commons_FileDownload::headers("$folder/page.html"));
+$check('HTML is saved, not shown', str_contains($headers, 'Content-Disposition: attachment'), true);
+$check('HTML is not served as HTML', str_contains($headers, 'Content-Type: application/octet-stream'), true);
+$check('nosniff', str_contains($headers, 'X-Content-Type-Options: nosniff'), true);
+
+exec('rm -rf ' . escapeshellarg($scratch));
 
 if ($failures > 0) {
     echo "$failures check(s) failed.\n";
