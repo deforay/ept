@@ -1037,6 +1037,7 @@
             "$dtFormat": 2,
             "$shipmentData['shipment']['shipment_id']": 1,
             "$this->auditHistoryLink('shipment', $shipmentData['shipment']['shipment_id'], (string) $shipmentData['shipment']['shipment_code'])": 1,
+            "$this->escape($deadlineDisplay)": 1,
             "implode('\",\"', array_map('addslashes', (array) $this->distributionDates))": 1
         },
         "application/modules/admin/views/scripts/shipment/enroll-shipment-participant.ajax.phtml": {
@@ -2261,6 +2262,8 @@
             "$tester['last_name']": 1,
             "$tester['phone']": 1,
             "$tester['unique_identifier']": 1,
+            "$this->url(array(\"controller\" => \"participant\", \"action\" => \"certificate\", \"pid\" => $tester['participant_id']), null, true, false)": 1,
+            "$this->url(array(\"controller\" => \"participant\", \"action\" => \"testeredit\", \"psid\" => $tester['participant_id']), null, true, false)": 1,
             "ucfirst($tester['status'])": 1
         },
         "application/views/scripts/participant/user-info.phtml": {

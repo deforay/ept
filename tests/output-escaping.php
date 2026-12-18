@@ -160,20 +160,30 @@ final class OutputEscapingScan
      *
      * @return list<string>
      */
-    public static function phpOutputs(string $source, bool $strictAll = false): array
+    public static function phpOutputs(string $source, string $context = ''): array
     {
         $tokens = token_get_all($source);
         $out = [];
         $n = count($tokens);
+        // The HTML written so far, with each PHP block as X: tells whether an
+        // output sits inside a quoted attribute.
+        $tail = '';
         for ($i = 0; $i < $n; $i++) {
             $t = $tokens[$i];
-            if (!is_array($t) || !in_array($t[0], [T_OPEN_TAG_WITH_ECHO, T_ECHO, T_PRINT], true)) {
+            if (is_array($t) && $t[0] === T_INLINE_HTML) {
+                $tail = substr($tail . $t[1], -400);
                 continue;
             }
-            // Inside a single-quoted attribute or a JS string, ' must be escaped too.
-            $strict = $strictAll;
-            if ($t[0] === T_OPEN_TAG_WITH_ECHO && $i > 0 && is_array($tokens[$i - 1]) && $tokens[$i - 1][0] === T_INLINE_HTML) {
-                $strict = $strict || (bool) preg_match('/=\s*\'[^\'"<>]*$/', $tokens[$i - 1][1]);
+            if (is_array($t) && $t[0] === T_CLOSE_TAG) {
+                $tail .= 'X';
+                continue;
+            }
+            if (!in_array($t[0], [T_OPEN_TAG_WITH_ECHO, T_ECHO, T_PRINT], true)) {
+                continue;
+            }
+            $ctx = $context;
+            if ($ctx === '') {
+                $ctx = preg_match('/=\s*\'[^\'"<>]*$/', $tail) ? 'sq' : (preg_match('/=\s*"[^\'"<>]*$/', $tail) ? 'dq' : 'html');
             }
             $depth = 0;
             $args = [''];
@@ -189,6 +199,10 @@ final class OutputEscapingScan
                     }
                     if (in_array($tok[0], [T_COMMENT, T_DOC_COMMENT], true)) {
                         continue;
+                    }
+                    if ($depth === 0 && in_array($tok[0], [T_LOGICAL_OR, T_LOGICAL_AND, T_LOGICAL_XOR], true)) {
+                        // `print $x or ...`: the output ends before a low-precedence operator.
+                        break;
                     }
                     if (in_array($tok[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
                         $depth++;
@@ -213,7 +227,7 @@ final class OutputEscapingScan
                 $args[count($args) - 1] .= $tok;
             }
             foreach ($args as $arg) {
-                foreach (self::unsafePhpParts(trim($arg), $strict) as $p) {
+                foreach (self::unsafePhpParts(trim($arg), $ctx) as $p) {
                     $out[] = self::norm($p);
                 }
             }
@@ -222,7 +236,8 @@ final class OutputEscapingScan
     }
 
     /** @return list<string> */
-    private static function unsafePhpParts(string $expr, bool $strict = false): array
+    /** @param string $ctx html, dq (double-quoted attribute), sq (single-quoted attribute) or js (a JS string a sink parses) */
+    private static function unsafePhpParts(string $expr, string $ctx = 'html'): array
     {
         if ($expr === '') {
             return [];
@@ -233,7 +248,7 @@ final class OutputEscapingScan
             // The condition is not written. Each result is checked.
             $unsafe = [];
             foreach ($split['parts'] as $branch) {
-                if (self::unsafePhpParts($branch, $strict) !== []) {
+                if (self::unsafePhpParts($branch, $ctx) !== []) {
                     return [$expr];
                 }
             }
@@ -242,16 +257,16 @@ final class OutputEscapingScan
         if ($split['kind'] === 'join') {
             $unsafe = [];
             foreach ($split['parts'] as $part) {
-                foreach (self::unsafePhpParts($part, $strict) as $p) {
+                foreach (self::unsafePhpParts($part, $ctx) as $p) {
                     $unsafe[] = $p;
                 }
             }
             return $unsafe;
         }
-        return self::isSafePhpAtom($expr, $strict) ? [] : [$expr];
+        return self::isSafePhpAtom($expr, $ctx) ? [] : [$expr];
     }
 
-    private static function isSafePhpAtom(string $expr, bool $strict = false): bool
+    private static function isSafePhpAtom(string $expr, string $ctx = 'html'): bool
     {
         if ($expr === '$this->layout()->content') {
             return true;
@@ -289,17 +304,41 @@ final class OutputEscapingScan
             return false;
         }
         [$name, $args] = $call;
+        if (in_array(T_ELLIPSIS, array_map(static fn ($t) => is_array($t) ? $t[0] : null, self::phpTokens($args)), true)) {
+            // Unpacked arguments cannot be checked one by one.
+            return false;
+        }
         $argList = self::splitPhpArgs($args);
+        if (in_array($name, self::FIXED_ARG_CALLS, true)) {
+            foreach ($argList as $arg) {
+                if (!self::isFixedPhpText($arg)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if ($ctx === 'js' && in_array($name, ['$this->htmlTranslate', 'Pt_Commons_TranslateUtility::htmlTranslate', '\Pt_Commons_TranslateUtility::htmlTranslate'], true)) {
+            return count($argList) === 1 && self::isFixedPhpText($argList[0]);
+        }
+        if ($ctx === 'js') {
+            // A JS string decodes \x3c and \u003C back into <: HTML escaping is
+            // not enough there. Only fixed text and numbers pass.
+            return in_array($name, ['intval', 'floatval', 'count', 'sizeof', 'round', 'floor', 'ceil', 'abs', 'strlen', 'mb_strlen', 'array_sum'], true);
+        }
         if (in_array($name, ['htmlspecialchars', 'htmlentities'], true)) {
             // PHP's default flags escape both quotes. Explicit flags must keep ENT_QUOTES.
             $flags = $argList[1] ?? '';
-            return $flags === '' || (str_contains($flags, 'ENT_QUOTES') && preg_match('/^[A-Z_|\s]+$/', $flags));
+            return $flags === '' || (in_array('ENT_QUOTES', self::constantFlags($flags), true));
+        }
+        if ($name === '$this->url') {
+            // A fourth argument can turn off the URL encoding.
+            return count($argList) < 4 || strtolower($argList[3]) === 'true';
         }
         if (in_array($name, self::ESCAPING_CALLS, true) || in_array($name, self::RENDER_CALLS, true)) {
             return true;
         }
         if (in_array($name, self::DOUBLE_QUOTE_ONLY_CALLS, true)) {
-            return !$strict;
+            return $ctx === 'html' || $ctx === 'dq';
         }
         if ($name === 'number_format') {
             // The separators are written as given.
@@ -311,23 +350,27 @@ final class OutputEscapingScan
             return true;
         }
         if ($name === 'json_encode') {
-            // \u003C turns back into < when a JS string is parsed, so never in strict context.
-            $flags = $argList[1] ?? '';
-            if ($strict || !preg_match('/^[A-Z_|\s]+$/', $flags)) {
+            // Script blocks only: in an attribute the JSON's own quotes end the value.
+            if ($ctx !== 'html') {
                 return false;
             }
-            $set = array_map('trim', explode('|', $flags));
-            return array_diff(['JSON_HEX_TAG', 'JSON_HEX_AMP', 'JSON_HEX_APOS', 'JSON_HEX_QUOT'], $set) === [];
-        }
-        if (in_array($name, self::FIXED_ARG_CALLS, true)) {
-            foreach ($argList as $arg) {
-                if (!self::isFixedPhpText($arg)) {
-                    return false;
-                }
-            }
-            return true;
+            return array_diff(['JSON_HEX_TAG', 'JSON_HEX_AMP', 'JSON_HEX_APOS', 'JSON_HEX_QUOT'], self::constantFlags($argList[1] ?? '')) === [];
         }
         return false;
+    }
+
+    /**
+     * The constants of a flags argument made only of NAME | NAME | ...,
+     * or [] when it is anything else.
+     *
+     * @return list<string>
+     */
+    private static function constantFlags(string $flags): array
+    {
+        if (!preg_match('/^[A-Z][A-Z0-9_]*(?:\s*\|\s*[A-Z][A-Z0-9_]*)*$/', trim($flags))) {
+            return [];
+        }
+        return array_map('trim', explode('|', $flags));
     }
 
     private static function isFixedPhpText(string $arg): bool
@@ -508,7 +551,7 @@ final class OutputEscapingScan
     {
         $out = [];
         $helpers = self::jsEscapeHelpers($source);
-        $prop = static fn (string $names): string => '(?:\s*\.\s*(?:' . $names . ')\b|\s*\[\s*([\'"])(?:' . $names . ')\1\s*\])';
+        $prop = static fn (string $names): string => '(?:\s*\??\.\s*(?:' . $names . ')\b|\s*(?:\?\.)?\s*\[\s*([\'"`])(?:' . $names . ')\1\s*\])';
         $re = '/' . $prop('html|insertAdjacentHTML') . '\s*(?:\?\.\s*)?\('
             . '|' . str_replace('\\1', '\\2', $prop('innerHTML|outerHTML')) . '\s*(?:\+|\|\||&&|\?\?)?=(?!=)'
             . '|\bdocument' . str_replace('\\1', '\\3', $prop('write|writeln')) . '\s*(?:\?\.\s*)?\(/';
@@ -537,7 +580,7 @@ final class OutputEscapingScan
             if ($value === '' || !$unsafe) {
                 continue;
             }
-            $label = trim((string) preg_replace('/[\s\'"\[\]]+|\?\./', '', $hit), '(=+|&?.');
+            $label = trim((string) preg_replace('/[\s\'"`\[\]]+|\?(?=\.)/', '', $hit), '(=+|&?.');
             $label = str_starts_with($label, 'document') ? 'document.' . ltrim(substr($label, 8), '.') : '.' . $label;
             $out[] = $label . ' ' . $value;
         }
@@ -572,6 +615,25 @@ final class OutputEscapingScan
             $from = $hit[0][1] + strlen($hit[0][0]);
             $to = isset($m[$k + 1]) ? $m[$k + 1][0][1] : strlen($source);
             $body = substr($source, $from, min($to - $from, 1500));
+            // A braced body ends at the first line that closes it at the
+            // declaration's indentation, or on the declaration's own line.
+            $lineStart = strrpos(substr($source, 0, $hit[0][1]), "\n");
+            $indent = '';
+            if (preg_match('/^[ \t]*/', substr($source, $lineStart === false ? 0 : $lineStart + 1), $im)) {
+                $indent = $im[0];
+            }
+            $close = strpos($body, "\n" . $indent . '}');
+            $firstLine = strpos($body, "\n");
+            $oneLine = $firstLine === false ? $body : substr($body, 0, $firstLine);
+            if (str_contains($oneLine, '}') && substr_count($oneLine, '{') <= substr_count($oneLine, '}')) {
+                $body = $oneLine;
+            } elseif ($close !== false) {
+                $body = substr($body, 0, $close);
+            }
+            // Every replacement must be global: /.../g or replaceAll.
+            if (preg_match('/\.replace\(\s*\/(?:[^\/\\\n]|\\.)+\/[a-fh-z]*\s*,/', $body)) {
+                continue;
+            }
             $quotes = preg_match('/&quot;|&#0*34;|&#x0*22;/i', $body) && preg_match('/&#0*39;|&#x0*27;|&apos;/i', $body);
             if ($quotes && str_contains($body, '&lt;') && str_contains($body, '&gt;') && str_contains($body, '&amp;')) {
                 $helpers[] = $name;
@@ -629,7 +691,7 @@ final class OutputEscapingScan
             return false;
         }
         foreach ($m[0] as $php) {
-            if (self::phpOutputs($php, true) !== []) {
+            if (self::phpOutputs($php, 'js') !== []) {
                 return false;
             }
         }
@@ -822,7 +884,7 @@ final class OutputEscapingScan
                 $after = ltrim(substr($s, $i, 200));
                 $continues = $before === ''
                     || preg_match('/(?:[+\-*\/%=,?:(\[{.]|\|\||&&|\?\?)$/', $before)
-                    || preg_match('/^(?:[+\-*\/%?:.,]|\|\||&&|\?\?)/', $after);
+                    || preg_match('/^(?:[+\-*\/%?:.,\[]|\|\||&&|\?\?)/', $after);
                 if (!$continues) {
                     break;
                 }
@@ -892,7 +954,16 @@ $check('htmlspecialchars without quotes', $php('<input value="<?= htmlspecialcha
 $check('json flags conditional', $php("<?= json_encode(\$raw, \$safe ? JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT : 0) ?>"), ['json_encode($raw, $safe ? JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT : 0)']);
 $check('number_format separator', $php('<?= number_format(1234, 0, ".", $raw) ?>'), ['number_format(1234, 0, ".", $raw)']);
 $check('headScript with content', $php('<?= $this->headScript("SCRIPT", $raw) ?>'), ['$this->headScript("SCRIPT", $raw)']);
+$check('echo in single-quoted attribute', $php("<input value='<?php echo \$this->escape(\$raw); ?>'>"), ['$this->escape($raw)']);
+$check('second echo in single-quoted attribute', $php("<input value='<?= (int)\$id ?>-<?= \$this->escape(\$raw) ?>'>"), ['$this->escape($raw)']);
+$check('json in double-quoted attribute', $php('<input value="<?= json_encode($raw, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>">'), ['json_encode($raw, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)']);
+$check('flags with ||', $php('<?= htmlspecialchars($raw, ENT_QUOTES || ENT_SUBSTITUTE) ?>'), ['htmlspecialchars($raw, ENT_QUOTES || ENT_SUBSTITUTE)']);
+$check('json flags with ||', $php('<?= json_encode($raw, JSON_HEX_TAG || JSON_HEX_AMP || JSON_HEX_APOS || JSON_HEX_QUOT) ?>'), ['json_encode($raw, JSON_HEX_TAG || JSON_HEX_AMP || JSON_HEX_APOS || JSON_HEX_QUOT)']);
+$check('url without encoding', $php('<?= $this->url(["name" => $raw], "default", true, false) ?>'), ['$this->url(["name" => $raw], "default", true, false)']);
+$check('unpacked arguments', $php('<?= number_format(...[1234, 0, ".", $raw]) ?>'), ['number_format(...[1234, 0, ".", $raw])']);
+$check('print then or', $php('<?php print $raw or $ok ? "a" : "b"; ?>'), ['$raw']);
 // PHP: passes.
+$check('json in script block', $php('<script>var d = <?= json_encode($x, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>'), []);
 $check('escape in double-quoted attribute', $php('<input value="<?= $this->escape($raw) ?>">'), []);
 $check('htmlspecialchars ENT_QUOTES', $php("<input value='<?= htmlspecialchars(\$raw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>'>"), []);
 $check('layout content', $php('<?= $this->layout()->content ?>'), []);
@@ -934,8 +1005,16 @@ $check('bracket insertAdjacentHTML', $js("el['insertAdjacentHTML']('beforeend', 
 $check('optional insertAdjacentHTML', $js("el.insertAdjacentHTML?.('beforeend', raw);"), [".insertAdjacentHTML 'beforeend', raw"]);
 $check('bracket write', $js("document['write'](raw);"), ['document.write raw']);
 $check('spaced innerHTML', $js('el . innerHTML = raw;'), ['.innerHTML raw']);
+$check('unrelated entities after helper', $js("function esc(s) { return s; }\nconst entities = ['&amp;', '&lt;', '&gt;', '&quot;', '&#39;'];\nx.html(esc(raw));"), ['.html esc(raw)']);
+$check('non-global replace', $js("function escapeHtml(s) {\n    return String(s).replace(/&/, '&amp;').replace(/</, '&lt;').replace(/>/, '&gt;').replace(/\"/, '&quot;').replace(/'/, '&#39;');\n}\nx.html(escapeHtml(raw));"), ['.html escapeHtml(raw)']);
+$check('htmlspecialchars inside sink string', $js("x.html('<b><?= htmlspecialchars(\$raw) ?></b>');"), [".html '<b><?= htmlspecialchars(\$raw) ?></b>'"]);
+$check('optional document', $js('document?.write(raw);'), ['document.write raw']);
+$check('optional bracket document', $js("document?.['write'](raw);"), ['document.write raw']);
+$check('template-literal name call', $js('x[`html`](raw);'), ['.html raw']);
+$check('template-literal name assign', $js('el[`innerHTML`] = raw;'), ['.innerHTML raw']);
+$check('continued with bracket', $js("el.innerHTML = \"\"\n    [0] || raw;"), ['.innerHTML "" [0] || raw']);
 // JS: passes.
-$check('htmlspecialchars inside sink string', $js("x.html('<b><?= htmlspecialchars(\$raw) ?></b>');"), []);
+$check('fixed htmlTranslate inside sink string', $js("x.html('<b><?= \$this->htmlTranslate(\"Save\") ?></b>');"), []);
 $check('getter', $js('var h = $("#x").html();'), []);
 $check('fixed html', $js("\$('#x').html('<i>loading</i>');"), []);
 $check('innerHTML compare', $js('if (el.innerHTML == "") {}'), []);
