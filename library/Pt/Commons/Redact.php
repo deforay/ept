@@ -25,20 +25,23 @@ final class Pt_Commons_Redact
     /** Keys whose value runs to the end of the line, such as a Cookie header. */
     private const string WHOLE_LINE_PATTERN = '/cookie|authorization/';
 
-    /** URL paths whose next segment is a credential: signed downloads and API report links. */
-    private const string CREDENTIAL_PATH_PATTERN = '#/(dl|api/participant/download(-[a-z-]+)?)$#i';
-
     /**
      * A key followed by "=" or ":" (not "::"). The key may be quoted with ",
      * ' or a backtick, may hold \uXXXX escapes, and may close a "[...]" name.
      * The lookbehind and possessive runs keep the scan linear on long text.
      */
-    private const string KEY_PATTERN = '/(?<![A-Za-z0-9_.%\\\\-])(["\'`]?)((?:[A-Za-z0-9_.%-]|\\\\u[0-9A-Fa-f]{4})++)\1\]?\s*+(?:=|:(?!:))\s*+/';
+    private const string KEY_PATTERN = '/(?<![A-Za-z0-9_%\\\\-])(?<!\.(?=[A-Za-z0-9_%-]))(["\'`]?)((?:[A-Za-z0-9_.%-]|\\\\u[0-9A-Fa-f]{4})++)\1\]?\s*+(?:=|:(?!:))\s*+/';
 
     private const int MAX_DEPTH = 32;
 
     /** Most key-value pairs one text scan looks at before it masks the rest. */
     private const int MAX_TEXT_KEYS = 20000;
+
+    /** Longest URL checked. A longer one is hidden whole. */
+    private const int MAX_URL_BYTES = 8192;
+
+    /** Largest embedded JSON document decoded. A larger one is scanned as text. */
+    private const int MAX_JSON_BYTES = 65536;
 
     /** Most array entries one call visits before it masks the rest. */
     private const int MAX_NODES = 100000;
@@ -84,9 +87,8 @@ final class Pt_Commons_Redact
         if (isset($params['next']) && is_string($params['next']) && $params['next'] !== '') {
             $params['next'] = self::MASK;
         }
-        $isReportDownload = strtolower((string) ($params['module'] ?? '')) === 'api'
-            && strtolower((string) ($params['controller'] ?? '')) === 'participant'
-            && str_starts_with(strtolower((string) ($params['action'] ?? '')), 'download');
+        $route = array_map(static fn ($part) => is_string($part) ? strtolower($part) : '', [$params['module'] ?? '', $params['controller'] ?? '', $params['action'] ?? '']);
+        $isReportDownload = $route[0] === 'api' && $route[1] === 'participant' && str_starts_with($route[2], 'download');
         if (!$isReportDownload) {
             return $params;
         }
@@ -107,6 +109,8 @@ final class Pt_Commons_Redact
      */
     public static function logText(string $text): string
     {
+        // JSON writes "/" as "\/". Undo that, so an escaped URL is seen too.
+        $text = str_replace('\\/', '/', $text);
         $text = preg_replace_callback(
             '#(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]*+://[^\s"\'<>()]++|(?<![\w.~/-])/[A-Za-z0-9_.~%/=+-]++(?:\?[^\s"\'<>()]*+)?#',
             static fn (array $m): string => self::url($m[0]),
@@ -187,6 +191,9 @@ final class Pt_Commons_Redact
      */
     public static function url(string $url): string
     {
+        if (strlen($url) > self::MAX_URL_BYTES) {
+            return self::MASK;
+        }
         $url = (string) preg_replace('#^([a-z][a-z0-9+.-]*+://)[^/\s]*@#i', '$1' . self::MASK . '@', $url);
         $query = '';
         $cut = strcspn($url, '?#');
@@ -200,27 +207,46 @@ final class Pt_Commons_Redact
         }
         $original = explode('/', $url);
         $segments = $original;
-        $path = $original[0];
-        $credentialRoute = false;
         for ($i = 1, $n = count($segments); $i < $n; $i++) {
             // A Zend parameter name such as "token" holds the next segment.
             // An action name such as "reset-password" has a hyphen and does not.
             // "next" holds a login redirect, which can be a signed download link.
             $before = self::keyName($original[$i - 1]);
             $isParamName = !str_contains($before, '-') && (self::isSecretKey($before) || strtolower($before) === 'next');
-            $isCredentialPath = $i <= 4 && preg_match(self::CREDENTIAL_PATH_PATTERN, $path) === 1;
-            $credentialRoute = $credentialRoute || $isCredentialPath;
-            if ($segments[$i] !== '' && ($isParamName || $isCredentialPath)) {
+            if ($segments[$i] !== '' && ($isParamName || self::isCredentialRoute($original, $i))) {
                 $segments[$i] = self::MASK;
             }
-            $path .= '/' . $original[$i];
         }
-        $credentialRoute = $credentialRoute || preg_match(self::CREDENTIAL_PATH_PATTERN, rtrim($path, '/')) === 1;
         if ($query !== '') {
             // The report download also reads its credential from the query.
-            $query = $credentialRoute && $query[0] === '?' ? '?' . self::MASK : self::text($query);
+            $last = count($original);
+            while ($last > 1 && $original[$last - 1] === '') {
+                $last--;
+            }
+            $query = $query[0] === '?' && self::isCredentialRoute($original, $last) ? '?' . self::MASK : self::text($query);
+            $query = (string) preg_replace('/([?&]next=)[^&#]*/i', '$1' . self::MASK, $query);
         }
         return $prefix . implode('/', $segments) . $query;
+    }
+
+    /**
+     * Whether the segments before $i end in a route whose next segment is a
+     * credential: a signed download (/dl/) or an API report link
+     * (/api/participant/download.../). An install prefix such as /ept may
+     * come first.
+     *
+     * @param list<string> $segments
+     */
+    private static function isCredentialRoute(array $segments, int $i): bool
+    {
+        $last = strtolower($segments[$i - 1] ?? '');
+        if ($last === 'dl') {
+            return true;
+        }
+        return $i >= 3
+            && preg_match('/^download(-[a-z-]+)?$/', $last) === 1
+            && strtolower($segments[$i - 2]) === 'participant'
+            && strtolower($segments[$i - 3]) === 'api';
     }
 
     /** A key as PHP and JSON read it: escapes decoded, cut at a NUL byte. */
@@ -266,8 +292,27 @@ final class Pt_Commons_Redact
         }
         // A secret runs to a space, "&" or a closing bracket, so a password
         // with a comma, semicolon or quote in it is hidden whole.
+        if ($secret && ($first === '[' || $first === '{')) {
+            // A list or object: hide it up to its closing bracket.
+            $depth = 0;
+            for ($i = $offset; $i < $length && $text[$i] !== "\n"; $i++) {
+                $depth += match ($text[$i]) {
+                    '[', '{' => 1,
+                    ']', '}' => -1,
+                    default => 0,
+                };
+                if ($depth === 0) {
+                    return $i - $offset + 1;
+                }
+            }
+            return $i - $offset;
+        }
         $stops = $secret ? " \t\r\n&}]" : " \t\r\n,&;{}[]\"'`";
         $run = strcspn($text, $stops, $offset);
+        // A secret ends where the next JSON key starts: ',"' or ", '".
+        if ($secret && preg_match('/[,;]\s*["\']/', substr($text, $offset, $run), $next, PREG_OFFSET_CAPTURE)) {
+            $run = $next[0][1];
+        }
         if (preg_match('/^(?:Bearer|Basic|Token|Digest)$/i', substr($text, $offset, $run))) {
             $spaces = strspn($text, " \t", $offset + $run);
             $run += $spaces + strcspn($text, $stops, $offset + $run + $spaces);
@@ -284,7 +329,7 @@ final class Pt_Commons_Redact
         if ($trimmed === '') {
             return $data;
         }
-        if ($trimmed[0] === '{' || $trimmed[0] === '[') {
+        if (($trimmed[0] === '{' || $trimmed[0] === '[') && strlen($trimmed) <= self::MAX_JSON_BYTES) {
             $decoded = json_decode($trimmed, true);
             if (is_array($decoded)) {
                 return (string) json_encode(self::walk($decoded, 0, $budget), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
