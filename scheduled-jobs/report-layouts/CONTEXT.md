@@ -29,7 +29,9 @@ These keys should be present for all participant report templates:
 - `totParticipantsRes` (array; shipment-level participant counts and scheme metadata)
 - `resultArray` (array; output of `getIndividualReportsDataForPDF()`)
 - `reportsPath` (string; base reports output directory)
-- `layout` (string; report layout key, e.g. `zimbabwe`)
+- `layout` (string; report layout key, e.g. `zimbabwe`). A layout listed in `LAYOUT_BEHAVES_AS`
+  in `generate-shipment-reports.php` arrives under the name it copies: `iressef` only replaces the
+  VL and EID participant templates and arrives as `default`, so the PDF classes treat it as `default`.
 - `resultStatus` (string; `generateReport` / `finalized` / etc.)
 - `header` (string; report header HTML/text)
 - `instituteAddressPosition` (string; `header` / `footer` / etc.)
