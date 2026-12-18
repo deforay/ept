@@ -35,9 +35,10 @@ declare(strict_types=1);
  *                                        has a report job queued or running)
  *   - uploads/track-api/*      90 days  (mtime; API request and reply copies,
  *                                        the same window as track_api_requests.
- *                                        Copies from the last 3 days also get
- *                                        any password or token hidden, in case
- *                                        old code wrote them after an upgrade)
+ *                                        Copies and stored URLs from the last
+ *                                        7 days also get any password or token
+ *                                        hidden, in case old code wrote them
+ *                                        after an upgrade)
  *
  * Usage:
  *   php bin/housekeeping.php                    full sweep
@@ -174,8 +175,11 @@ try {
         ],
         [
             'name' => 'track-api',
-            'fn'   => function (bool $dry): array {
-                [$redacted] = Pt_Commons_ApiTrackingFiles::redactRecent(3 * 86400, $dry);
+            'fn'   => function (bool $dry) use ($db): array {
+                // A week, so a few missed daily runs still catch every copy
+                // old code wrote after an upgrade.
+                [$redacted] = Pt_Commons_ApiTrackingFiles::redactRecent(7 * 86400, $dry);
+                $redacted += Pt_Commons_ApiTrackingFiles::redactStoredUrls($db, 7, $dry);
                 [$files, $bytes] = Pt_Commons_ApiTrackingFiles::pruneOlderThan(90, $dry);
                 return [$files + $redacted, $bytes];
             },

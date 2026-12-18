@@ -7,7 +7,7 @@
 // The track_api_requests rows stay, so the API history page still lists every
 // call. Opening an old call shows an empty request and reply.
 // A PHP worker not yet reloaded after the upgrade can still write an
-// unredacted copy. Daily housekeeping redacts recent copies to catch those.
+// unredacted copy or URL. Daily housekeeping redacts the last 7 days of both.
 // Safe to re-run. A rerun also deletes copies written since, which are
 // already redacted. api_url is rewritten only where redaction changes it.
 // Exits non-zero when anything is left behind, so the next upgrade tries again.
@@ -57,26 +57,7 @@ try {
     }
 
     if ($hasTable) {
-        $rewritten = 0;
-        $lastId = 0;
-        do {
-            $rows = $db->fetchAll(
-                $db->select()
-                    ->from('track_api_requests', ['api_track_id', 'api_url'])
-                    ->where('api_track_id > ?', $lastId)
-                    ->where('api_url IS NOT NULL')
-                    ->order('api_track_id')
-                    ->limit(1000)
-            );
-            foreach ($rows as $row) {
-                $lastId = (int) $row['api_track_id'];
-                $redacted = Pt_Commons_Redact::url((string) $row['api_url']);
-                if ($redacted !== $row['api_url']) {
-                    $db->update('track_api_requests', ['api_url' => $redacted], ['api_track_id = ?' => $lastId]);
-                    $rewritten++;
-                }
-            }
-        } while (count($rows) === 1000);
+        $rewritten = Pt_Commons_ApiTrackingFiles::redactStoredUrls($db, null, false);
         echo "track_api_requests.api_url: $rewritten row(s) had a token hidden" . PHP_EOL;
     } else {
         echo 'track_api_requests: no table, no stored URLs to check' . PHP_EOL;

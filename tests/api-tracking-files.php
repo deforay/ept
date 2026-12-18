@@ -5,21 +5,15 @@ declare(strict_types=1);
 // Checks the cleanup of API request and reply copies under uploads/track-api:
 // recent copies get secrets hidden, old copies are deleted, and a folder that
 // cannot be checked, or is a link, raises an error instead of passing as empty.
-// Works in the real uploads/track-api, so it skips when that folder holds copies.
+// Works in a scratch uploads folder, never the install's own.
 // Run: php tests/api-tracking-files.php
 
 require_once __DIR__ . '/lib/sqlite-app.php';
 
-$root = UPLOAD_PATH . DIRECTORY_SEPARATOR . 'track-api';
-if (is_link($root) || glob("$root/*/*") !== []) {
-    echo "api-tracking-files: skipped, uploads/track-api holds files\n";
-    exit(0);
-}
-// Empty folders left by other tests.
-foreach (['requests', 'responses'] as $kind) {
-    @rmdir("$root/$kind");
-}
-@rmdir($root);
+$uploads = sys_get_temp_dir() . '/ept-uploads-' . bin2hex(random_bytes(6));
+mkdir($uploads);
+Pt_Commons_ApiTrackingFiles::$uploads = $uploads;
+$root = $uploads . DIRECTORY_SEPARATOR . 'track-api';
 
 $failures = 0;
 $check = function (string $label, $actual, $expected) use (&$failures): void {
@@ -46,7 +40,8 @@ $read = function (string $path): string {
     $zip->close();
     return $text;
 };
-$cleanup = function () use ($root): void {
+// Removes the scratch uploads folder only.
+$cleanup = function () use ($uploads, $root): void {
     foreach (['requests', 'responses'] as $kind) {
         if (is_link("$root/$kind")) {
             unlink("$root/$kind");
@@ -60,10 +55,11 @@ $cleanup = function () use ($root): void {
     }
     @chmod($root, 0777);
     @rmdir($root);
+    @rmdir($uploads);
 };
 
 try {
-    $check('no folder means nothing to do', file_exists($root) ? [] : $F::folders(), []);
+    $check('no folder means nothing to do', $F::folders(), []);
 
     $leaked = $write('requests', 'leaked', '{"userId":"lab@example.org","key":"hunter2"}', 3600);
     $clean = $write('requests', 'clean', '{"userId":"lab@example.org","key":"(hidden)"}', 3600);
@@ -97,7 +93,28 @@ try {
             return true;
         }
     };
+
+    // Stored URLs: all rows, or only the last few days.
+    $pdo->exec('CREATE TABLE track_api_requests (api_track_id INTEGER PRIMARY KEY AUTOINCREMENT, requested_on TEXT, api_url TEXT)');
+    $db->insert('track_api_requests', ['requested_on' => date('Y-m-d H:i:s'), 'api_url' => '/api/init/get?authToken=NEW']);
+    $db->insert('track_api_requests', ['requested_on' => date('Y-m-d H:i:s', time() - 30 * 86400), 'api_url' => '/api/init/get?authToken=OLD']);
+    $db->insert('track_api_requests', ['requested_on' => date('Y-m-d H:i:s'), 'api_url' => '/api/login']);
+    $check('dry run counts the recent URL', $F::redactStoredUrls($db, 7, true), 1);
+    $check('recent URL redacted', $F::redactStoredUrls($db, 7, false), 1);
+    $urls = $db->fetchCol('SELECT api_url FROM track_api_requests ORDER BY api_track_id');
+    $check('only the recent URL changed', $urls, ['/api/init/get?authToken=(hidden)', '/api/init/get?authToken=OLD', '/api/login']);
+    $check('all rows when no window', $F::redactStoredUrls($db, null, false), 1);
     if (function_exists('posix_geteuid') && posix_geteuid() !== 0) {
+        // A copy that cannot be rewritten is reported, not counted as done.
+        $stuck = $write('requests', 'stuck', '{"key":"still-here"}', 60);
+        chmod("$root/requests", 0500);
+        clearstatcache();
+        $check('failed rewrite raises', $raised(fn () => $F::redactRecent(3 * 86400, false)), true);
+        chmod("$root/requests", 0777);
+        $check('failed copy keeps its content for the next run', str_contains($read($stuck), 'still-here'), true);
+        $F::redactRecent(3 * 86400, false);
+        $check('next run hides it', str_contains($read($stuck), 'still-here'), false);
+
         chmod($root, 0000);
         clearstatcache();
         $check('unreadable track-api raises', $raised(fn () => $F::folders()), true);

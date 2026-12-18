@@ -11,6 +11,9 @@ final class Pt_Commons_ApiTrackingFiles
 {
     public const array KINDS = ['requests', 'responses'];
 
+    /** The uploads folder to work in. Tests point it at a scratch folder. */
+    public static ?string $uploads = null;
+
     private const string SUFFIX = '.json.zip';
 
     /**
@@ -21,7 +24,7 @@ final class Pt_Commons_ApiTrackingFiles
      */
     public static function folders(): array
     {
-        $uploads = UPLOAD_PATH;
+        $uploads = self::$uploads ?? UPLOAD_PATH;
         if (!is_dir($uploads) || !is_readable($uploads) || !is_executable($uploads)) {
             throw new RuntimeException('uploads cannot be read, so uploads/track-api cannot be checked');
         }
@@ -95,6 +98,7 @@ final class Pt_Commons_ApiTrackingFiles
                 }
                 $zip = new ZipArchive();
                 if ($zip->open($path) !== true) {
+                    // Not a readable archive: nothing in it can be shown either.
                     return;
                 }
                 $entry = (string) $zip->getNameIndex(0);
@@ -118,20 +122,58 @@ final class Pt_Commons_ApiTrackingFiles
                         return;
                     }
                 }
+                $size = (int) @filesize($path);
+                if (!$dryRun) {
+                    // Each step is checked: a copy that could not be rewritten
+                    // still holds its secret, so the caller must hear of it.
+                    $zip = new ZipArchive();
+                    $written = $zip->open($path, ZipArchive::OVERWRITE) === true
+                        && $zip->addFromString($entry !== '' ? $entry : basename($path, '.zip'), $redacted)
+                        && @$zip->close();
+                    if (!$written) {
+                        throw new RuntimeException('cannot rewrite ' . basename($path) . ', its secrets are still in it');
+                    }
+                }
                 $count++;
-                $bytes += (int) @filesize($path);
-                if ($dryRun) {
-                    return;
-                }
-                $zip = new ZipArchive();
-                if ($zip->open($path, ZipArchive::OVERWRITE) !== true) {
-                    throw new RuntimeException('cannot rewrite ' . basename($path));
-                }
-                $zip->addFromString($entry !== '' ? $entry : basename($path, '.zip'), $redacted);
-                $zip->close();
+                $bytes += $size;
             });
         }
         return [$count, $bytes];
+    }
+
+    /**
+     * Hide tokens in track_api_requests.api_url, for every row, or for rows
+     * from the last $days days.
+     *
+     * @return int rows changed (or that would change, on a dry run)
+     */
+    public static function redactStoredUrls(Zend_Db_Adapter_Abstract $db, ?int $days, bool $dryRun): int
+    {
+        $changed = 0;
+        $lastId = 0;
+        do {
+            $select = $db->select()
+                ->from('track_api_requests', ['api_track_id', 'api_url'])
+                ->where('api_track_id > ?', $lastId)
+                ->where('api_url IS NOT NULL')
+                ->order('api_track_id')
+                ->limit(1000);
+            if ($days !== null) {
+                $select->where('requested_on >= ?', date('Y-m-d H:i:s', time() - $days * 86400));
+            }
+            $rows = $db->fetchAll($select);
+            foreach ($rows as $row) {
+                $lastId = (int) $row['api_track_id'];
+                $redacted = Pt_Commons_Redact::url((string) $row['api_url']);
+                if ($redacted !== $row['api_url']) {
+                    if (!$dryRun) {
+                        $db->update('track_api_requests', ['api_url' => $redacted], ['api_track_id = ?' => $lastId]);
+                    }
+                    $changed++;
+                }
+            }
+        } while (count($rows) === 1000);
+        return $changed;
     }
 
     /**
