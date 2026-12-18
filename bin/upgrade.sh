@@ -1510,15 +1510,15 @@ refresh_installed_ept_update() {
 # mirror and the instances belong to www-data, so a copy taken from them could
 # hand a compromised web app a script that root runs next time.
 if [ ${#updated_instances[@]} -gt 0 ]; then
-    ept_update_new="$(mktemp)"
-    if wget -q --https-only --max-redirect=0 -T 15 -t 2 -O "$ept_update_new" "$EPT_UPDATE_URL" &&
+    ept_update_new="$(mktemp 2>/dev/null)" || ept_update_new=""
+    if [ -n "$ept_update_new" ] && wget -q --https-only --max-redirect=0 -T 15 -t 2 -O "$ept_update_new" "$EPT_UPDATE_URL" &&
         grep -q '^refresh_installed_ept_update()' "$ept_update_new"; then
         refresh_installed_ept_update "$ept_update_new"
     else
         print warning "Could not download the latest ept-update, so the installed one was kept."
         log_action "ept-update self-refresh skipped: download failed"
     fi
-    rm -f "$ept_update_new"
+    rm -f "$ept_update_new" 2>/dev/null || true
 fi
 
 log_action "Upgrade complete. Updated: ${#updated_instances[@]}, Failed: ${#failed_instances[@]}"
