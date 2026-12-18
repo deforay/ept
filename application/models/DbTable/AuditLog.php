@@ -182,6 +182,11 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
             $to = $new[$field] ?? '';
             // Secret fields (Pt_Commons_Redact::isSecretKey) record only that they changed.
             if (array_filter(explode('.', $field), Pt_Commons_Redact::isSecretKey(...)) !== []) {
+                // A stored snapshot keeps secrets masked, so a masked side
+                // cannot be compared with the real value.
+                if (($oldRaw[$field] ?? '') === Pt_Commons_Redact::MASK || ($newRaw[$field] ?? '') === Pt_Commons_Redact::MASK) {
+                    continue;
+                }
                 $from = $from === '' ? '' : Pt_Commons_Redact::MASK;
                 $to = $to === '' ? '' : Pt_Commons_Redact::MASK;
             }
@@ -312,8 +317,7 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
         if (!empty($extra['facts']) && is_array($extra['facts'])) {
             $facts = [];
             foreach ($extra['facts'] as $label => $value) {
-                // A count such as "Passwords reset" stays readable.
-                $secret = !is_int($value) && Pt_Commons_Redact::isSecretKey((string) $label);
+                $secret = Pt_Commons_Redact::isSecretKey((string) $label);
                 $facts[] = ['label' => (string) $label, 'value' => $secret ? Pt_Commons_Redact::MASK : self::clip(self::display($value))];
             }
             $details['facts'] = $facts;
