@@ -257,7 +257,7 @@ if (!empty($resultArray['shipment'])) {
             // This lab's own warnings that come with a corrective action. Labs without
             // any get no block, so their report stays on one page.
             $warnings = Pt_Commons_JsonUtility::safeDecode((string) ($result['responseResult'][0]['failure_reason'] ?? ''));
-            $warnings = is_array($warnings) ? array_values(array_filter($warnings, static fn($w) => Pt_Evaluation_FailureReason::correctiveActionHtml($w) !== '')) : [];
+            $warnings = is_array($warnings) ? array_values(array_filter($warnings, static fn($w) => (is_array($w) || is_string($w)) && Pt_Evaluation_FailureReason::correctiveActionHtml($w) !== '')) : [];
             if ($warnings !== []) {
                 $failRes = '<span style="font-weight:bold;font-size:12px;">Suggested Corrective actions for your response :</span><br/>';
                 $failRes .= '<table border="1" style="font-size:11px;" cellpadding="3">';
