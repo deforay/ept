@@ -33,6 +33,11 @@ declare(strict_types=1);
  *                                2 days  (mtime; folders of report runs that
  *                                        were killed, skipped while the shipment
  *                                        has a report job queued or running)
+ *   - uploads/track-api/*      90 days  (mtime; API request and reply copies,
+ *                                        the same window as track_api_requests.
+ *                                        Copies from the last 3 days also get
+ *                                        any password or token hidden, in case
+ *                                        old code wrote them after an upgrade)
  *
  * Usage:
  *   php bin/housekeeping.php                    full sweep
@@ -166,6 +171,14 @@ try {
             // Folders of report runs that were killed and never run again.
             'name' => 'reports/.in-progress',
             'fn'   => fn (bool $dry) => Pt_Reports_OutputFolder::pruneAbandoned($db, days: 2, dryRun: $dry),
+        ],
+        [
+            'name' => 'track-api',
+            'fn'   => function (bool $dry): array {
+                [$redacted] = Pt_Commons_ApiTrackingFiles::redactRecent(3 * 86400, $dry);
+                [$files, $bytes] = Pt_Commons_ApiTrackingFiles::pruneOlderThan(90, $dry);
+                return [$files + $redacted, $bytes];
+            },
         ],
     ];
 
