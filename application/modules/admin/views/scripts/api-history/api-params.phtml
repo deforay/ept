@@ -31,14 +31,14 @@ $userResponse = Pt_Commons_MiscUtility::getDataFromZippedFile($folder . DIRECTOR
             </div>
             <div id="myTabContent" class="tab-content">
                 <div class="tab-pane fade in active" id="request" style="min-height:300px;">
-                    <pre><?= $this->result['api_url']; ?></pre>
+                    <pre><?= htmlspecialchars((string) $this->result['api_url'], ENT_QUOTES, 'UTF-8'); ?></pre>
                     <br>
-                    <pre><?= Pt_Commons_JsonUtility::prettyJson($userRequest); ?></pre>
+                    <pre><?= htmlspecialchars(Pt_Commons_JsonUtility::prettyJson($userRequest), ENT_QUOTES, 'UTF-8'); ?></pre>
                 </div>
                 <div class="tab-pane fade in" id="response" style="min-height:300px;">
-                    <pre><?= $this->result['api_url']; ?></pre>
+                    <pre><?= htmlspecialchars((string) $this->result['api_url'], ENT_QUOTES, 'UTF-8'); ?></pre>
                     <br>
-                    <pre><?= Pt_Commons_JsonUtility::prettyJson($userResponse); ?></pre>
+                    <pre><?= htmlspecialchars(Pt_Commons_JsonUtility::prettyJson($userResponse), ENT_QUOTES, 'UTF-8'); ?></pre>
                 </div>
             </div>
     </section>
