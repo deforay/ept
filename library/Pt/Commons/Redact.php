@@ -30,7 +30,7 @@ final class Pt_Commons_Redact
      * ' or a backtick, may hold \uXXXX escapes, and may close a "[...]" name.
      * The lookbehind and possessive runs keep the scan linear on long text.
      */
-    private const string KEY_PATTERN = '/(?<![A-Za-z0-9_%\\\\-])(?<!\.(?=[A-Za-z0-9_%-]))(["\'`]?)((?:[A-Za-z0-9_.%-]|\\\\u[0-9A-Fa-f]{4})++)\1\]?\s*+(?:=|:(?!:))\s*+/';
+    private const string KEY_PATTERN = '/(?<![A-Za-z0-9_%\\\\-])(?<!\.(?![\"\'`]))(["\'`]?)((?:[A-Za-z0-9_.%-]|\\\\u[0-9A-Fa-f]{4})++)\1\]?\s*+(?:=|:(?!:))\s*+/';
 
     private const int MAX_DEPTH = 32;
 
@@ -44,7 +44,7 @@ final class Pt_Commons_Redact
     private const int MAX_JSON_BYTES = 65536;
 
     /** Most array entries one call visits before it masks the rest. */
-    private const int MAX_NODES = 100000;
+    private const int MAX_NODES = 50000;
 
     public static function isSecretKey(string $key): bool
     {
@@ -396,6 +396,11 @@ final class Pt_Commons_Redact
     /** @return array<mixed>|string */
     private static function objectToArray(object $item): array|string
     {
+        // A decoded JSON object: take its fields one level at a time, so the
+        // node budget applies before anything nested is copied.
+        if ($item instanceof stdClass) {
+            return get_object_vars($item);
+        }
         try {
             $array = json_decode((string) json_encode($item, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), true);
         } catch (Throwable) {

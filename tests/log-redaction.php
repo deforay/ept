@@ -160,6 +160,15 @@ $check('unclosed secret list hides the line', str_contains($R::logText('{"passwo
 $check('comma-quote inside a secret', str_contains($R::text('password=ab,"cd'), 'cd'), false);
 $check('query hidden after a report link', str_contains($R::url('/api/participant/download/ABC/MTI=?AbC=1'), 'AbC=1'), false);
 $check('query hidden after a signed link', str_contains($R::url('/dl/ABC/?x=SECRET'), 'SECRET'), false);
+$started = microtime(true);
+$R::value(['x' => str_repeat('.', 64000)]);
+$R::value(['x' => str_repeat('a.', 32000)]);
+$check('long runs of dots scan quickly', microtime(true) - $started < 0.2, true);
+$inputMemory = memory_get_usage();
+$nested = json_decode('{"a":[' . str_repeat('{"b":{"c":1}},', 60000) . '{"b":{"c":1}}]}');
+$inputMemory = memory_get_usage() - $inputMemory;
+$check('nested objects use less memory than the input', $peakOf(fn () => $R::value(['d' => $nested])) < $inputMemory, true);
+$check('nested object secret hidden', $R::value(['o' => json_decode('{"p":{"password":"ABC"}}')]), ['o' => ['p' => ['password' => $hidden]]]);
 $check('dotted names still checked', $R::text('smtp.password=ABC'), 'smtp.password=' . $hidden);
 $started = microtime(true);
 $R::text(str_repeat('token=x ', 16000));
