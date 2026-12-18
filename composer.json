@@ -95,6 +95,7 @@
             "@php tests/account-sign-out.php",
             "@php tests/security-headers.php",
             "@php tests/log-redaction.php",
+            "@php tests/api-tracking-files.php",
             "@php tests/server-memory-sizing.php",
             "@php tests/custom-test-import.php"
         ],
