@@ -227,7 +227,7 @@
           .catch(function () { alert('<?= $this->jsTranslate("Delete failed (network)."); ?>'); });
     }
 
-    // Honour a deep-link like ?q=ERR-... (e.g. the "View Logs" button on the
+    // Honour a deep-link like ?q=<request ID> (e.g. the "View Logs" button on the
     // error page) by pre-filling the search box before the first load.
     (function preFillFromUrl() {
         try {

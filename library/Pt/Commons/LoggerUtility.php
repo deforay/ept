@@ -7,6 +7,7 @@ use Monolog\Logger;
 // Loaded here, so scripts that load the logger without the Zend autoloader
 // still redact instead of dropping every entry.
 require_once __DIR__ . '/Redact.php';
+require_once __DIR__ . '/RequestId.php';
 
 final class Pt_Commons_LoggerUtility
 {
@@ -206,8 +207,9 @@ final class Pt_Commons_LoggerUtility
     }
 
     /**
-     * Best-effort request/session context. Returns [] in CLI or when nothing is
-     * available; any failure is swallowed so logging never breaks the caller.
+     * Best-effort request/session context: the request ID always, the rest
+     * only when available. Any failure is swallowed so logging never breaks
+     * the caller.
      *
      * @return array<string,string>
      */
@@ -215,6 +217,8 @@ final class Pt_Commons_LoggerUtility
     {
         $ctx = [];
         try {
+            // The same ID on every line of one request, so one search finds them all.
+            $ctx['request_id'] = Pt_Commons_RequestId::get();
             if (($ip = self::clientIp()) !== null) {
                 $ctx['ip'] = $ip;
             }

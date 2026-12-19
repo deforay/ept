@@ -70,7 +70,8 @@ class Admin_LogViewerController extends Zend_Controller_Action
 
         $this->getResponse()
             ->setHeader('Content-Type', 'application/json')
-            ->setBody(json_encode($payload));
+            // One line with bytes that are not UTF-8 must not blank the whole log.
+            ->setBody(json_encode($payload, JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     public function deleteAction()

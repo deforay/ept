@@ -42,11 +42,11 @@ class ErrorController extends Zend_Controller_Action
         $this->view->codeLabel = self::labelForCode($httpCode);
         $this->view->detail = self::detailForCode($httpCode);
 
-        // Mint a short, human-quotable error ID for the genuine errors we log, so
-        // the user can read it off the page and an admin can paste it straight
-        // into the Log Viewer search to find this exact event. Dead-route 404s
-        // are not logged, so they get no ID.
-        $errorId = $isDeadRoute ? null : self::generateErrorId();
+        // The error ID is the request ID. The user reads it off the page, and
+        // an admin pastes it into the Log Viewer search. It finds every log
+        // line of this request, not only the error, and the request's audit
+        // log entries. Dead-route 404s are not logged, so they get no ID.
+        $errorId = $isDeadRoute ? null : Pt_Commons_RequestId::get();
         $this->view->errorId   = $errorId;
         $this->view->errorTime = date('Y-m-d H:i:s');
 
@@ -154,15 +154,6 @@ class ErrorController extends Zend_Controller_Action
         }
         $log = $bootstrap->getResource('Log');
         return $log;
-    }
-
-    /**
-     * Short, human-quotable identifier for a logged error. Embedded in the log
-     * line (so it is searchable in the Log Viewer) and shown on the error page.
-     */
-    private static function generateErrorId(): string
-    {
-        return 'ERR-' . date('Ymd-His') . '-' . substr(uniqid(), -6);
     }
 
     /**

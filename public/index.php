@@ -1,6 +1,12 @@
 <?php
 
 require_once '../constants.php';
+
+// PHP's fatal errors go to the app log too, with the request ID. First, so a
+// broken upgrade that fails to load Composer's packages is logged as well.
+require_once ROOT_PATH . '/library/Pt/Commons/PhpErrors.php';
+Pt_Commons_PhpErrors::register();
+
 require_once ROOT_PATH . '/library/Pt/Commons/SecurityHeaders.php';
 
 Pt_Commons_SecurityHeaders::send();
