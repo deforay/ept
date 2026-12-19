@@ -49,9 +49,6 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
     /** Most rows kept in one details list. */
     private const MAX_LIST_ROWS = 1000;
 
-    /** @var string|null one id per PHP request, shared by every entry it writes */
-    private static $requestId = null;
-
     /**
      * Write one audit log entry.
      *
@@ -396,13 +393,10 @@ class Application_Model_DbTable_AuditLog extends Zend_Db_Table_Abstract
         return $email ? ['email' => (string) $email, 'role' => 'admin', 'id' => $adminId, 'onBehalfOf' => null] : $system;
     }
 
-    /** Same id for every entry written during one PHP request. */
+    /** Same id for every entry written during one PHP request, and on its app log lines. */
     public static function requestId(): string
     {
-        if (self::$requestId === null) {
-            self::$requestId = bin2hex(random_bytes(8));
-        }
-        return self::$requestId;
+        return Pt_Commons_RequestId::get();
     }
 
     private function captureChannel(): string

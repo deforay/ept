@@ -97,6 +97,7 @@
             "@php tests/log-redaction.php",
             "@php tests/api-tracking-files.php",
             "@php tests/temporary-files.php",
+            "@php tests/php-errors.php",
             "@php tests/output-escaping.php",
             "@php tests/server-memory-sizing.php",
             "@php tests/custom-test-import.php"
