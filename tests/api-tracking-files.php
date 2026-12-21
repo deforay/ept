@@ -47,13 +47,13 @@ $cleanup = function () use ($uploads, $root): void {
             unlink("$root/$kind");
             continue;
         }
-        @chmod("$root/$kind", 0777);
+        @chmod("$root/$kind", 0700);
         foreach (glob("$root/$kind/*") ?: [] as $file) {
             unlink($file);
         }
         @rmdir("$root/$kind");
     }
-    @chmod($root, 0777);
+    @chmod($root, 0700);
     @rmdir($root);
     @rmdir($uploads);
 };
@@ -110,7 +110,7 @@ try {
         chmod("$root/requests", 0500);
         clearstatcache();
         $check('failed rewrite raises', $raised(fn () => $F::redactRecent(3 * 86400, false)), true);
-        chmod("$root/requests", 0777);
+        chmod("$root/requests", 0700);
         $check('failed copy keeps its content for the next run', str_contains($read($stuck), 'still-here'), true);
         $F::redactRecent(3 * 86400, false);
         $check('next run hides it', str_contains($read($stuck), 'still-here'), false);
@@ -121,7 +121,7 @@ try {
         chmod($locked, 0000);
         $check('unreadable copy raises', $raised(fn () => $F::redactRecent(3 * 86400, false)), true);
         $check('other copies still rewritten', str_contains($read($other), 'other-secret'), false);
-        chmod($locked, 0644);
+        chmod($locked, 0600);
         $F::redactRecent(3 * 86400, false);
         $check('unlocked copy hidden next run', str_contains($read($locked), 'locked-secret'), false);
 
@@ -130,18 +130,18 @@ try {
         chmod("$root/requests", 0500);
         clearstatcache();
         $check('failed delete raises', $raised(fn () => $F::pruneOlderThan(90, false)), true);
-        chmod("$root/requests", 0777);
+        chmod("$root/requests", 0700);
         $check('failed delete keeps the copy', file_exists($stale), true);
         $F::pruneOlderThan(90, false);
 
         chmod($root, 0000);
         clearstatcache();
         $check('unreadable track-api raises', $raised(fn () => $F::folders()), true);
-        chmod($root, 0777);
+        chmod($root, 0700);
         chmod("$root/requests", 0000);
         clearstatcache();
         $check('unreadable requests folder raises', $raised(fn () => $F::folders()), true);
-        chmod("$root/requests", 0777);
+        chmod("$root/requests", 0700);
     }
     foreach (glob("$root/responses/*") ?: [] as $file) {
         unlink($file);
