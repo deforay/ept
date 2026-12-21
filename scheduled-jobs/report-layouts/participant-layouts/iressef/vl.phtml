@@ -208,21 +208,21 @@ if (!empty($resultArray['shipment'])) {
                 $rowspan = count($result['responseResult']);
                 //if($result['responseResult'][0]['no_of_participants'] > 6 && $attributes['vl_assay']!=6) {
                 if ($result['responseResult'][0]['no_of_participants'] > 0) {
-                    $labRes .= '<table border="1" style="text-align:center;font-weight:bold;width:650px;font-size:11px;">
+                    $labRes .= '<table border="1" style="text-align:center;font-weight:bold;width:100%;font-size:11px;">
                                     <tr>
-                                        <td style="background-color:white;" colspan="2"></td>
-                                        <td style="background-color:#BDD6EE;" colspan="3">All Participants Results Summary</td>
-                                        <td style="background-color:#BDD6EE;" colspan="3">Your Lab Performance</td>
+                                        <td style="width:26%;background-color:white;" colspan="2"></td>
+                                        <td style="width:39%;background-color:#BDD6EE;" colspan="3">All Participants Results Summary</td>
+                                        <td style="width:35%;background-color:#BDD6EE;" colspan="3">Your Lab Performance</td>
                                     </tr>
                                     <tr>
-                                        <td style="background-color:#BDD6EE;width:12%;"><br><br>Sample ID </td>
-                                        <td style="background-color:#BDD6EE;">Your Results<br/>(log<sub>10</sub> copies/mL)</td>
-                                        <td style="background-color:#BDD6EE;"><br><br>Number of <br/>Participants</td>
-                                        <td style="background-color:#BDD6EE;">Assigned <br/>Value<br/>(log<sub>10</sub> copies/mL)</td>
-                                        <td style="background-color:#BDD6EE;"><br>Robust <br/>Standard <br/>Deviation</td>
-                                        <td style="background-color:#BDD6EE;"><br><br>z Score</td>
-                                        <td style="background-color:#BDD6EE;"><br><br>Grade</td>
-                                        <td style="background-color:#BDD6EE;"><br><br>Score</td>
+                                        <td style="width:13%;background-color:#BDD6EE;"><br><br>Sample ID </td>
+                                        <td style="width:13%;background-color:#BDD6EE;">Your Results<br/>(log<sub>10</sub> copies/mL)</td>
+                                        <td style="width:14%;background-color:#BDD6EE;"><br><br>Number of <br/>Participants</td>
+                                        <td style="width:13%;background-color:#BDD6EE;">Assigned <br/>Value<br/>(log<sub>10</sub> copies/mL)</td>
+                                        <td style="width:12%;background-color:#BDD6EE;"><br>Robust <br/>Standard <br/>Deviation</td>
+                                        <td style="width:9%;background-color:#BDD6EE;"><br><br>z Score</td>
+                                        <td style="width:14%;background-color:#BDD6EE;"><br><br>Grade</td>
+                                        <td style="width:12%;background-color:#BDD6EE;"><br><br>Score</td>
                                     </tr>';
 
                     foreach ($result['responseResult'] as $key => $response) {
@@ -244,15 +244,15 @@ if (!empty($resultArray['shipment'])) {
                         }
 
                         $labRes .= '<tr>
-                                <td style="text-align:center;width:12%;">' . $response['sample_label'] . '</td>
-                                <td>' . $yrResult . '</td>
-                                <td>' . $response['no_of_participants'] . '</td>
-                                <td>' . Pt_Commons_NumberUtility::decimal($response['median']) . '</td>
-                                <td>' . Pt_Commons_NumberUtility::decimal($response['sd']) . '</td>
-                                <td>' . Pt_Commons_NumberUtility::decimal($response['zscore']) . '</td>
-                                <td style="color:' . $txtcolor . ';">' . $response['grade'] . '</td>';
+                                <td style="width:13%;text-align:center;">' . $response['sample_label'] . '</td>
+                                <td style="width:13%;">' . $yrResult . '</td>
+                                <td style="width:14%;">' . $response['no_of_participants'] . '</td>
+                                <td style="width:13%;">' . Pt_Commons_NumberUtility::decimal($response['median']) . '</td>
+                                <td style="width:12%;">' . Pt_Commons_NumberUtility::decimal($response['sd']) . '</td>
+                                <td style="width:9%;">' . Pt_Commons_NumberUtility::decimal($response['zscore']) . '</td>
+                                <td style="width:14%;color:' . $txtcolor . ';">' . $response['grade'] . '</td>';
                         if ($key == 0) {
-                            $labRes .= '<td style="color:' . $color . ';vertical-align: middle;" rowspan="' . $rowspan . '"><br><br>' . $response['shipment_score'] . '</td>';
+                            $labRes .= '<td style="width:12%;color:' . $color . ';vertical-align: middle;" rowspan="' . $rowspan . '"><br><br>' . $response['shipment_score'] . '</td>';
                         }
                         $labRes .= '</tr>';
                     }
@@ -260,12 +260,12 @@ if (!empty($resultArray['shipment'])) {
                     $labRes .= '</table>';
                 } else {
 
-                    $labRes .= '<table border="1" style="text-align:center;font-weight:bold;width:650px;font-size:13px;">
+                    $labRes .= '<table border="1" style="text-align:center;font-weight:bold;width:100%;font-size:13px;">
                                     <tr>
-                                        <td style="background-color:#BDD6EE;width:12%;">Sample ID </td>
-                                        <td style="background-color:#BDD6EE;">Your Results<br/>(log<sub>10</sub> copies/mL)</td>
+                                        <td style="width:20%;background-color:#BDD6EE;">Sample ID </td>
+                                        <td style="width:40%;background-color:#BDD6EE;">Your Results<br/>(log<sub>10</sub> copies/mL)</td>
                                         <!-- <td style="background-color:#BDD6EE;"># of Labs</td> -->
-                                        <td style="background-color:#BDD6EE;">Grade</td>
+                                        <td style="width:40%;background-color:#BDD6EE;">Grade</td>
                                     </tr>';
 
                     foreach ($result['responseResult'] as $response) {
@@ -276,10 +276,10 @@ if (!empty($resultArray['shipment'])) {
                             $yrResult = Pt_Commons_NumberUtility::safeRound($response['reported_viral_load'], 2) ?? null;
                         }
                         $labRes .= '<tr>
-                                        <td style="text-align:center;width:12%;">' . $response['sample_label'] . '</td>
-                                        <td>' . $yrResult . '</td>
+                                        <td style="width:20%;text-align:center;">' . $response['sample_label'] . '</td>
+                                        <td style="width:40%;">' . $yrResult . '</td>
                                         <!-- <td>' . $response['no_of_participants'] . '</td> -->
-                                        <td>Not Graded</td>
+                                        <td style="width:40%;">Not Graded</td>
                                     </tr>';
                     }
 
@@ -302,29 +302,29 @@ if (!empty($resultArray['shipment'])) {
 
 
                 $zscorehtml = '<h5 style="text-align:center;">Results Interpretation and Recommended Actions</h5>';
-                $zscorehtml .= '<table border="1" style="text-align:center;width:650px;font-size:11px;">   ';
+                $zscorehtml .= '<table border="1" style="text-align:center;width:100%;font-size:11px;">   ';
                 $zscorehtml .= '<tr>';
-                $zscorehtml .= '<th style="background-color:#BDD6EE;"><strong>z Score</strong></th>';
-                $zscorehtml .= '<th style="background-color:#BDD6EE;"><strong>Results Interpretation</strong></th>';
-                $zscorehtml .= '<th style="background-color:#BDD6EE;"><strong>Recommended Action</strong></th>';
+                $zscorehtml .= '<th style="width:20%;background-color:#BDD6EE;"><strong>z Score</strong></th>';
+                $zscorehtml .= '<th style="width:30%;background-color:#BDD6EE;"><strong>Results Interpretation</strong></th>';
+                $zscorehtml .= '<th style="width:50%;background-color:#BDD6EE;"><strong>Recommended Action</strong></th>';
                 $zscorehtml .= '</tr>';
 
                 $zscorehtml .= '<tr>';
-                $zscorehtml .= '<td>z ≤ ±2.0</td>';
-                $zscorehtml .= '<td>Acceptable</td>';
-                $zscorehtml .= '<td>No action required</td>';
+                $zscorehtml .= '<td style="width:20%;">z ≤ ±2.0</td>';
+                $zscorehtml .= '<td style="width:30%;">Acceptable</td>';
+                $zscorehtml .= '<td style="width:50%;">No action required</td>';
                 $zscorehtml .= '</tr>';
 
                 $zscorehtml .= '<tr>';
-                $zscorehtml .= '<td>± 2.0 > z < ± 3.0</td>';
-                $zscorehtml .= '<td>Warning</td>';
-                $zscorehtml .= '<td>Closely monitor performance</td>';
+                $zscorehtml .= '<td style="width:20%;">± 2.0 > z < ± 3.0</td>';
+                $zscorehtml .= '<td style="width:30%;">Warning</td>';
+                $zscorehtml .= '<td style="width:50%;">Closely monitor performance</td>';
                 $zscorehtml .= '</tr>';
 
                 $zscorehtml .= '<tr>';
-                $zscorehtml .= '<td>z ≥ ± 3.0</td>';
-                $zscorehtml .= '<td style="color:red;">Unacceptable</td>';
-                $zscorehtml .= '<td style="color:red;">Perform corrective action</td>';
+                $zscorehtml .= '<td style="width:20%;">z ≥ ± 3.0</td>';
+                $zscorehtml .= '<td style="width:30%;color:red;">Unacceptable</td>';
+                $zscorehtml .= '<td style="width:50%;color:red;">Perform corrective action</td>';
                 $zscorehtml .= '</tr>';
 
                 $zscorehtml .= '</table>';
@@ -415,62 +415,62 @@ if (!empty($resultArray['shipment'])) {
 
                 //if($result['responseResult'][0]['no_of_participants'] > 6 && $attributes['vl_assay']!=6) {
                 if ($result['responseResult'][0]['no_of_participants'] > 0) {
-                    $labRes .= '<table border="1" style="text-align:center;font-weight:bold;width:650px;font-size:11px;">
+                    $labRes .= '<table border="1" style="text-align:center;font-weight:bold;width:100%;font-size:11px;">
                                     <tr>
-                                        <td style="background-color:#BDD6EE;width:12%;"><br><br>Specimen ID </td>
-                                        <td style="background-color:#BDD6EE;">Your Results<br/>(log<sub>10</sub> copies/mL)</td>
-                                        <td style="background-color:#BDD6EE;">Mean<br/>(log<sub>10</sub> copies/mL)</td>
-                                        <td style="background-color:#BDD6EE;"><br><br>S.D.</td>
-                                        <td style="background-color:#BDD6EE;"><br><br>No. of Labs</td>
-                                        <td style="background-color:#BDD6EE;">Lowest <br/> Acceptable Limit</td>
-                                        <td style="background-color:#BDD6EE;">Highest <br/> Acceptable Limit</td>
-                                        <td style="background-color:#BDD6EE;"><br><br>Grade</td>
+                                        <td style="width:12%;background-color:#BDD6EE;"><br><br>Specimen ID </td>
+                                        <td style="width:14%;background-color:#BDD6EE;">Your Results<br/>(log<sub>10</sub> copies/mL)</td>
+                                        <td style="width:12%;background-color:#BDD6EE;">Mean<br/>(log<sub>10</sub> copies/mL)</td>
+                                        <td style="width:10%;background-color:#BDD6EE;"><br><br>S.D.</td>
+                                        <td style="width:10%;background-color:#BDD6EE;"><br><br>No. of Labs</td>
+                                        <td style="width:14%;background-color:#BDD6EE;">Lowest <br/> Acceptable Limit</td>
+                                        <td style="width:14%;background-color:#BDD6EE;">Highest <br/> Acceptable Limit</td>
+                                        <td style="width:14%;background-color:#BDD6EE;"><br><br>Grade</td>
                                     </tr>';
                     if ($result['is_excluded'] == 'yes') {
                         foreach ($result['responseResult'] as $response) {
                             $labRes .= '<tr>
-                                            <td style="text-align:center;width:12%;">' . $response['sample_label'] . '</td>
-                                            <td>' . $response['reported_viral_load'] . '</td>
-                                            <td>' . Pt_Commons_NumberUtility::decimal($response['mean']) . '</td>
-                                            <td>' . Pt_Commons_NumberUtility::decimal($response['sd']) . '</td>
-                                            <td>' . $response['no_of_participants'] . '</td>
-                                            <td>' . Pt_Commons_NumberUtility::decimal($response['low']) . '</td>
-                                            <td>' . Pt_Commons_NumberUtility::decimal($response['high']) . '</td>
-                                            <td>Not Evaluated</td>
+                                            <td style="width:12%;text-align:center;">' . $response['sample_label'] . '</td>
+                                            <td style="width:14%;">' . $response['reported_viral_load'] . '</td>
+                                            <td style="width:12%;">' . Pt_Commons_NumberUtility::decimal($response['mean']) . '</td>
+                                            <td style="width:10%;">' . Pt_Commons_NumberUtility::decimal($response['sd']) . '</td>
+                                            <td style="width:10%;">' . $response['no_of_participants'] . '</td>
+                                            <td style="width:14%;">' . Pt_Commons_NumberUtility::decimal($response['low']) . '</td>
+                                            <td style="width:14%;">' . Pt_Commons_NumberUtility::decimal($response['high']) . '</td>
+                                            <td style="width:14%;">Not Evaluated</td>
                                         </tr>';
                         }
                     } else {
                         foreach ($result['responseResult'] as $response) {
                             $labRes .= '<tr>
-                                            <td style="text-align:center;width:12%;">' . $response['sample_label'] . '</td>
-                                            <td>' . ((isset($response['reported_viral_load']) && !empty($response['reported_viral_load']) ? $response['reported_viral_load'] : "")) . '</td>
-                                            <td>' . Pt_Commons_NumberUtility::decimal($response['mean']) . '</td>
-                                            <td>' . Pt_Commons_NumberUtility::decimal($response['sd']) . '</td>
-                                            <td>' . $response['no_of_participants'] . '</td>
-                                            <td>' . Pt_Commons_NumberUtility::decimal($response['low']) . '</td>
-                                            <td>' . Pt_Commons_NumberUtility::decimal($response['high']) . '</td>
-                                            <td>' . $response['grade'] . '</td>
+                                            <td style="width:12%;text-align:center;">' . $response['sample_label'] . '</td>
+                                            <td style="width:14%;">' . ((isset($response['reported_viral_load']) && !empty($response['reported_viral_load']) ? $response['reported_viral_load'] : "")) . '</td>
+                                            <td style="width:12%;">' . Pt_Commons_NumberUtility::decimal($response['mean']) . '</td>
+                                            <td style="width:10%;">' . Pt_Commons_NumberUtility::decimal($response['sd']) . '</td>
+                                            <td style="width:10%;">' . $response['no_of_participants'] . '</td>
+                                            <td style="width:14%;">' . Pt_Commons_NumberUtility::decimal($response['low']) . '</td>
+                                            <td style="width:14%;">' . Pt_Commons_NumberUtility::decimal($response['high']) . '</td>
+                                            <td style="width:14%;">' . $response['grade'] . '</td>
                                         </tr>';
                         }
                     }
                     $labRes .= '</table>';
                 } else {
 
-                    $labRes .= '<table border="1" style="text-align:center;font-weight:bold;width:650px;font-size:13px;">
+                    $labRes .= '<table border="1" style="text-align:center;font-weight:bold;width:100%;font-size:13px;">
                                     <tr>
-                                        <td style="background-color:#BDD6EE;width:12%;">Specimen ID </td>
-                                        <td style="background-color:#BDD6EE;">Your Results<br/>(log<sub>10</sub> copies/mL)</td>
+                                        <td style="width:20%;background-color:#BDD6EE;">Specimen ID </td>
+                                        <td style="width:40%;background-color:#BDD6EE;">Your Results<br/>(log<sub>10</sub> copies/mL)</td>
                                         <!-- <td style="background-color:#BDD6EE;"># of Labs</td> -->
-                                        <td style="background-color:#BDD6EE;">Your Grade</td>
+                                        <td style="width:40%;background-color:#BDD6EE;">Your Grade</td>
                                     </tr>';
 
                     foreach ($result['responseResult'] as $response) {
 
                         $labRes .= '<tr>
-                                        <td style="text-align:center;width:12%;">' . $response['sample_label'] . '</td>
-                                        <td>' . Pt_Commons_NumberUtility::safeRound($response['reported_viral_load'], 2) . '</td>
+                                        <td style="width:20%;text-align:center;">' . $response['sample_label'] . '</td>
+                                        <td style="width:40%;">' . Pt_Commons_NumberUtility::safeRound($response['reported_viral_load'], 2) . '</td>
                                         <!-- <td>' . $response['no_of_participants'] . '</td> -->
-                                        <td>Not Graded</td>
+                                        <td style="width:40%;">Not Graded</td>
                                     </tr>';
                     }
 
