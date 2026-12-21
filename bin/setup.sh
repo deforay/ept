@@ -266,6 +266,29 @@ fi
 
 log_action "ePT installation path is set to ${ept_path}."
 
+# Ask for the domain name now, with the other questions, so nobody has to wait
+# through the LAMP, download and composer steps to answer it.
+read -r -p "Enter domain name (press enter to use 'ept'): " hostname || hostname=""
+
+# Clean up the hostname
+if [[ -n "$hostname" ]]; then
+    hostname=$(echo "$hostname" | sed -E 's|^https?://||i')
+    hostname=$(echo "$hostname" | sed -E 's|/*$||')
+    hostname=$(echo "$hostname" | sed -E 's|:[0-9]+$||')
+    hostname=$(echo "$hostname" | cut -d'/' -f1)
+    if [[ -z "$hostname" ]]; then
+        hostname="ept"
+        print info "Using default hostname: $hostname"
+    else
+        print info "Using hostname: $hostname"
+    fi
+else
+    hostname="ept"
+    print info "Using default hostname: $hostname"
+fi
+
+log_action "Hostname: $hostname"
+
 # Check if ePT is already installed at this path
 if [ -d "${ept_path}" ] && [ -n "$(ls -A "${ept_path}" 2>/dev/null)" ]; then
     if [ -f "${ept_path}/composer.json" ] || [ -f "${ept_path}/constants.php" ]; then
@@ -614,28 +637,6 @@ install_npm_packages "${ept_path}"
 #=============================================================================
 
 print header "Configuring Apache"
-
-# Ask user for the hostname
-read -r -p "Enter domain name (press enter to use 'ept'): " hostname
-
-# Clean up the hostname
-if [[ -n "$hostname" ]]; then
-    hostname=$(echo "$hostname" | sed -E 's|^https?://||i')
-    hostname=$(echo "$hostname" | sed -E 's|/*$||')
-    hostname=$(echo "$hostname" | sed -E 's|:[0-9]+$||')
-    hostname=$(echo "$hostname" | cut -d'/' -f1)
-    if [[ -z "$hostname" ]]; then
-        hostname="ept"
-        print info "Using default hostname: $hostname"
-    else
-        print info "Using hostname: $hostname"
-    fi
-else
-    hostname="ept"
-    print info "Using default hostname: $hostname"
-fi
-
-log_action "Hostname: $hostname"
 
 # Add hostname to /etc/hosts if not already present
 if ! grep -q "127.0.0.1 ${hostname}" /etc/hosts; then
