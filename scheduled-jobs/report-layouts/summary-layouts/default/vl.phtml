@@ -230,6 +230,9 @@ if ($resultArray['shipment'] != "") {
         $pdf->writeHTML($footerHead, true, false, true, false, '');
     } elseif ($methodOfEvaluation == 'iso17043') {
 
+        // Sentence in the ISO 13528 notes below. It changes when small platforms have manual ranges.
+        $smallPlatformBasis = 'A VL platform with the most participants was used as a reference value to evaluate results for VL platforms with less than eighteen participants in this PT round.';
+
         if (count($resultArray['shipment']['vlCalculation']) > 0) {
 
             $referenceRes = '<table style="text-align:center;width:100%" align="left">';
@@ -345,6 +348,24 @@ if ($resultArray['shipment'] != "") {
                 }
             }
 
+            $manualPlatforms = [];
+            $manualSources = [];
+            foreach ($resultArray['shipment']['vlCalculation'] as $vlCal) {
+                if ($isSmallPlatform($vlCal) && vlHasManualRange($vlCal)) {
+                    $manualPlatforms[] = htmlspecialchars(trim((string) $vlCal['vlAssay']));
+                    $manualSources[] = htmlspecialchars(trim((string) ($calculatedSignatureName[$rangeSignature($vlCal)] ?? '')));
+                }
+            }
+            if ($manualPlatforms !== []) {
+                $manualSources = array_unique($manualSources);
+                $manualBasis = count($manualSources) === 1 && $manualSources[0] !== ''
+                    ? 'Values from the ' . $manualSources[0] . ' platform were set as the range'
+                    : 'Manually set ranges were used';
+                $smallPlatformBasis = isset($pools['reference'])
+                    ? $manualBasis . ' to evaluate results for ' . implode(', ', $manualPlatforms) . '. A VL platform with the most participants was used as a reference value to evaluate results for the other VL platforms with less than eighteen participants in this PT round.'
+                    : $manualBasis . ' to evaluate results for VL platforms with less than eighteen participants in this PT round.';
+            }
+
             $manualPoolCount = count(array_filter(array_keys($pools), static fn ($key) => $key !== 'reference'));
             $manualPoolNumber = 0;
             foreach ($pools as $poolKey => $pool) {
@@ -417,7 +438,7 @@ if ($resultArray['shipment'] != "") {
         $note .= '<span style="text-align:justify;font-size:11px;font-weight:normal;">The proficiency test items were prepared by trained staff using inactivated cultured HIV-1, following institutional SOPs. The PT samples were issued with instructions to report on detection using routine methods. The PT samples were tested for homogeneity prior to shipment and met program requirements.</span>';
 
         $note .= '<h5>Procedures used to establish the assigned value:</h5>';
-        $note .= '<span style="text-align:justify;font-size:11px;font-weight:normal;">The results of participating laboratories using the same VL platform were grouped together and analyzed for peer-comparison using the Normalized interquartile range (nIQR) method. Assigned value, Robust Standard Deviation, Standard Uncertainty of assigned value, z score and performance score were derived as per the Standard ISO13528: 2015(E). A VL platform with the most participants was used as a reference value to evaluate results for VL platforms with less than eighteen participants in this PT round.</span>';
+        $note .= '<span style="text-align:justify;font-size:11px;font-weight:normal;">The results of participating laboratories using the same VL platform were grouped together and analyzed for peer-comparison using the Normalized interquartile range (nIQR) method. Assigned value, Robust Standard Deviation, Standard Uncertainty of assigned value, z score and performance score were derived as per the Standard ISO13528: 2015(E). ' . $smallPlatformBasis . '</span>';
 
         /* $note .= '<h5>Subcontracting:</h5>';
         $note .= '<span style="text-align:justify;font-size:11px;font-weight:normal;">Only the transport of PT items and the ePT site administration are subcontracted.</span>'; */
