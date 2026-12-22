@@ -271,6 +271,15 @@ class Application_Service_ApiServices
                     $this->db->rollBack();
                     return ['status' => 'fail', 'message' => 'Please send the required Fields and sync the shipment data'];
                 }
+                // The same reason rules as the response forms. The app sends the reason
+                // as notTestedReason, the forms as ptNotTestedReason.
+                $notTestedProblem = Application_Service_Shipments::notTestedReasonProblem(
+                    ['ptNotTestedReason' => $param['notTestedReason'] ?? null] + $param
+                );
+                if ($notTestedProblem !== null) {
+                    $this->db->rollBack();
+                    return ['status' => 'fail', 'message' => $notTestedProblem];
+                }
                 $attributes['sample_rehydration_date'] = Pt_Commons_DateUtility::isoDateFormat($param['sampleRehydrationDate'] ?? '');
                 if (isset($param['schemeType']) && !empty($param['schemeType']) && $param['schemeType'] == 'dts') {
                     $attributes['algorithm'] = $param['algorithm'];
