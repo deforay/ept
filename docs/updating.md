@@ -139,7 +139,7 @@ These dumps are a valid source for a restore or a machine move. See [Backup, Rec
 
 ## Verify the update
 
-The run ends with an "Upgrade Summary" block listing the instances that succeeded and the instances that failed. Then check the server:
+The run ends with an "Upgrade Summary" block listing the instances that succeeded and the instances that failed. The updater requests the home page of each updated site. It lists a site that gives no answer or a server error under "Updated, but the site is not working". The command exits with status 1 if an update failed, a site is not working, or Apache or PHP-FPM did not reload. Then check the server:
 
 ```bash
 ept check

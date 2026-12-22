@@ -100,6 +100,7 @@
             "@php tests/php-errors.php",
             "@php tests/output-escaping.php",
             "@php tests/server-memory-sizing.php",
+            "@php tests/upgrade-apache-check.php",
             "@php tests/custom-test-import.php"
         ],
         "qc": [
