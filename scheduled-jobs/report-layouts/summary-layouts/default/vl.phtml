@@ -266,19 +266,16 @@ if ($resultArray['shipment'] != "") {
             $pools = [];
             foreach ($resultArray['shipment']['vlCalculation'] as $vlCal) {
                 $poolKey = null;
-                $signature = null;
                 if ($isSmallPlatform($vlCal)) {
+                    $signature = $rangeSignature($vlCal);
                     if (!vlHasManualRange($vlCal)) {
                         $poolKey = 'reference';
-                    } else {
-                        $signature = $rangeSignature($vlCal);
-                        if ($manualSignatureCount[$signature] > 1) {
-                            $poolKey = 'manual:' . $signature;
-                        }
+                    } elseif ($manualSignatureCount[$signature] > 1) {
+                        $poolKey = 'manual:' . $signature;
                     }
                 }
                 if ($poolKey !== null) {
-                    $pools[$poolKey] ??= ['sample' => [], 'assayNameTxt' => '', 'signature' => $signature ?? null];
+                    $pools[$poolKey] ??= ['sample' => [], 'assayNameTxt' => '', 'signature' => $signature];
                     $sample = &$pools[$poolKey]['sample'];
                     $t = 0;
 
@@ -394,10 +391,12 @@ if ($resultArray['shipment'] != "") {
                 $pdf->writeHTML($calRes, true, false, true, false, '');
 
                 if (!empty($noOfPaResponseTxt)) {
+                    // Name the platform whose calculated range this pool was graded on
+                    $sourcePlatform = htmlspecialchars(trim((string) ($calculatedSignatureName[$pool['signature']] ?? '')));
                     if ($poolKey === 'reference') {
-                        $basis = '*Values from Abbott m2000 RealTime platform were used as a reference to evaluate results for VL platforms with less than 18 participants in this PT round.';
-                    } elseif (isset($calculatedSignatureName[$pool['signature']])) {
-                        $basis = '*Values from the ' . $calculatedSignatureName[$pool['signature']] . ' platform were set as the range to evaluate results for these VL platforms in this PT round.';
+                        $basis = '*Values from the ' . ($sourcePlatform !== '' ? $sourcePlatform . ' platform' : 'platform with the most participants') . ' were used as a reference to evaluate results for VL platforms with less than 18 participants in this PT round.';
+                    } elseif ($sourcePlatform !== '') {
+                        $basis = '*Values from the ' . $sourcePlatform . ' platform were set as the range to evaluate results for these VL platforms in this PT round.';
                     } else {
                         $basis = '*The same range was set to evaluate results for these VL platforms in this PT round.';
                     }
