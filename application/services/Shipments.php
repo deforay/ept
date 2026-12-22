@@ -4678,6 +4678,8 @@ class Application_Service_Shipments
             $updateArray = array_merge($updateArray, $this->manualOverrideFields($params));
         }
         $updateArray['manual_override'] = (isset($params['manualOverride']) && $params['manualOverride'] != '') ? $params['manualOverride'] : 'no';
+        // Before the update: it reads the findings the update overwrites.
+        $this->clearUntickedCorrectiveActions($params);
         $updated = $db->update('shipment_participant_map', $updateArray, ['map_id = ?' => $params['smid']]);
         $this->clearPassedOverrideCorrectiveActions($updateArray, (int) $params['smid']);
         return $updated;
@@ -4777,17 +4779,7 @@ class Application_Service_Shipments
     {
         $shipmentScore = (isset($params['shipmentScore']) && $params['shipmentScore'] != '') ? $params['shipmentScore'] : 0;
         $docScore = (isset($params['documentationScore']) && $params['documentationScore'] != '') ? $params['documentationScore'] : 0;
-        $ticked = array_flip(array_map('strval', (array) ($params['manualCorrective'] ?? [])));
-        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
-        $stored = json_decode((string) $db->fetchOne(
-            $db->select()->from('shipment_participant_map', ['failure_reason'])->where('map_id = ?', (int) ($params['smid'] ?? 0))
-        ), true);
-        $kept = [];
-        foreach (is_array($stored) ? $stored : [] as $key => $finding) {
-            if (isset($ticked[self::overrideFindingToken($key, $finding)])) {
-                $kept[] = $finding;
-            }
-        }
+        [$kept] = $this->splitOverrideFindings($params);
         // The exact sum, as the evaluations compare it: 79.6 does not pass a mark of 80.
         $grandTotal = (float) $shipmentScore + (float) $docScore;
         $finalResult = $grandTotal < $this->overridePassMark((int) ($params['smid'] ?? 0)) ? 2 : 1;
@@ -4799,6 +4791,88 @@ class Application_Service_Shipments
             // reasons for a fail it no longer shows. The server clears them even if the page does not.
             'failure_reason' => json_encode($finalResult === 1 ? [] : $kept),
         ];
+    }
+
+    /**
+     * The response's stored findings, split by the manual-override form into the ones
+     * the administrator kept ticked and the ones they unticked. Reads failure_reason
+     * as it is before the save, so call it before the save overwrites it.
+     *
+     * @param array<string, mixed> $params the posted response form
+     * @return array{0: list<mixed>, 1: list<mixed>} [kept, dropped]
+     */
+    private function splitOverrideFindings(array $params): array
+    {
+        $ticked = array_flip(array_map('strval', (array) ($params['manualCorrective'] ?? [])));
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $stored = json_decode((string) $db->fetchOne(
+            $db->select()->from('shipment_participant_map', ['failure_reason'])->where('map_id = ?', (int) ($params['smid'] ?? 0))
+        ), true);
+        $kept = [];
+        $dropped = [];
+        foreach (is_array($stored) ? $stored : [] as $key => $finding) {
+            if (isset($ticked[self::overrideFindingToken($key, $finding)])) {
+                $kept[] = $finding;
+            } else {
+                $dropped[] = $finding;
+            }
+        }
+        return [$kept, $dropped];
+    }
+
+    /**
+     * The corrective action IDs of one stored finding: its correctiveActionId when it
+     * has one, or else the IDs whose English text is the finding's correctiveAction,
+     * which is all most DTS findings store.
+     *
+     * @return list<int> empty when the finding's text matches no current corrective action
+     */
+    private static function findingActionIds(mixed $finding): array
+    {
+        if (!is_array($finding)) {
+            return [];
+        }
+        if (!empty($finding['correctiveActionId'])) {
+            return [(int) $finding['correctiveActionId']];
+        }
+        return array_keys(Pt_Evaluation_Dts_CorrectiveAction::englishById(), $finding['correctiveAction'] ?? null, true);
+    }
+
+    /**
+     * A manual override removes the DTS corrective actions that belong only to the
+     * findings the administrator unticked, so the CAPA page and the corrective action
+     * reports stop listing them. An action a kept finding also has stays, with its
+     * "action taken" notes. A finding whose text matches no current action removes
+     * nothing: no match is guessed.
+     *
+     * Reads the stored findings, so call it before the save overwrites failure_reason.
+     *
+     * @param array<string, mixed> $params the posted response form
+     */
+    private function clearUntickedCorrectiveActions(array $params): void
+    {
+        if (($params['manualOverride'] ?? '') !== 'yes') {
+            return;
+        }
+        [$kept, $dropped] = $this->splitOverrideFindings($params);
+        $keptIds = [];
+        foreach ($kept as $finding) {
+            $keptIds = array_merge($keptIds, self::findingActionIds($finding));
+        }
+        $droppedIds = [];
+        foreach ($dropped as $finding) {
+            $droppedIds = array_merge($droppedIds, self::findingActionIds($finding));
+        }
+        // Two findings can share one corrective action: a kept finding keeps it.
+        $ids = array_values(array_unique(array_diff($droppedIds, $keptIds)));
+        if ($ids === []) {
+            return;
+        }
+        $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+        $db->delete('dts_shipment_corrective_action_map', [
+            'shipment_map_id = ?' => (int) $params['smid'],
+            'corrective_action_id IN (?)' => $ids,
+        ]);
     }
 
     /**
@@ -4873,6 +4947,8 @@ class Application_Service_Shipments
             $updateArray = array_merge($updateArray, $this->manualOverrideFields($params));
         }
         $updateArray['manual_override'] = (isset($params['manualOverride']) && $params['manualOverride'] != '') ? $params['manualOverride'] : 'no';
+        // Before the update: it reads the findings the update overwrites.
+        $this->clearUntickedCorrectiveActions($params);
         $db->update('shipment_participant_map', $updateArray, ['map_id = ?' => $params['smid']]);
         $this->clearPassedOverrideCorrectiveActions($updateArray, (int) $params['smid']);
     }
