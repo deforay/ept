@@ -101,15 +101,6 @@ class Application_Service_Shipments
     }
 
     /**
-     * Response status for a submission the participant is saving.
-     *
-     * A lab that comes back to say it could not test — no kits, nobody trained — has taken
-     * part, but it has not submitted results. Storing that as 'nottested' keeps the two apart
-     * at the source, instead of leaving every report, grid and dashboard to re-derive it from
-     * is_pt_test_not_performed. Recomputed on each save, so a lab that later returns and enters
-     * results goes back to 'responded'.
-     */
-    /**
      * Why a "could not test" response cannot be saved, or null when it can. The
      * response forms check the same rules: a lab that could not test must pick a
      * reason, and the "Other" reason needs a comment. Only TB saves drafts, so
@@ -138,6 +129,15 @@ class Application_Service_Shipments
         return null;
     }
 
+    /**
+     * Response status for a submission the participant is saving.
+     *
+     * A lab that comes back to say it could not test — no kits, nobody trained — has taken
+     * part, but it has not submitted results. Storing that as 'nottested' keeps the two apart
+     * at the source, instead of leaving every report, grid and dashboard to re-derive it from
+     * is_pt_test_not_performed. Recomputed on each save, so a lab that later returns and enters
+     * results goes back to 'responded'.
+     */
     private static function responseStatusForSubmission(array $params): string
     {
         return (($params['isPtTestNotPerformed'] ?? '') === 'yes') ? 'nottested' : 'responded';

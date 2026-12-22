@@ -82,6 +82,24 @@ foreach (['updateDtsResults', 'updateVlResults', 'updateEidResults', 'updateRece
     check($allowsDraft === ($method === 'updateTbResults'), "$method: only the TB save lets a draft through");
 }
 
+// The app's save checks the reason the same way, reading it from notTestedReason,
+// the field the app sends and the save stores, and refuses before it writes.
+$apiFile = __DIR__ . '/../application/services/ApiServices.php';
+$apiSource = (string) file_get_contents($apiFile);
+$apiStart = strpos($apiSource, 'function saveShipmentDetailsFromAPI(');
+$apiEnd = $apiStart === false ? false : strpos($apiSource, "\n    public function ", $apiStart + 1);
+$apiBody = $apiStart === false ? '' : substr($apiSource, $apiStart, $apiEnd === false ? null : $apiEnd - $apiStart);
+$apiBlock = '/\$notTestedProblem = Application_Service_Shipments::notTestedReasonProblem\(\s*'
+    . '\[\'ptNotTestedReason\' => \$param\[\'notTestedReason\'\] \?\? null\] \+ \$param\s*\);\s*'
+    . 'if \(\$notTestedProblem !== null\) \{\s*'
+    . '\$this->db->rollBack\(\);\s*'
+    . 'return \[\'status\' => \'fail\', \'message\' => \$notTestedProblem\];\s*\}/';
+$apiCall = preg_match($apiBlock, $apiBody, $apiFound, PREG_OFFSET_CAPTURE) ? $apiFound[0][1] : false;
+$apiWrite = preg_match('/->(update|insert|delete)\s*\(/', $apiBody, $apiMatch, PREG_OFFSET_CAPTURE) ? $apiMatch[0][1] : PHP_INT_MAX;
+check($apiCall !== false, 'the app save does not refuse a response that fails the not-tested check');
+check($apiCall !== false && $apiCall < $apiWrite, 'the app save writes before it checks the not-tested reason');
+check(str_contains($apiBody, "\$data['pt_not_tested_reason'] = \$param['notTestedReason']"), 'the app save stores the reason from a field other than the one it checks');
+
 check(!str_contains(Pt_Commons_DateUtility::appTimezoneLabel(), '+'), 'UTC label carries no offset');
 date_default_timezone_set('Asia/Kolkata');
 check(str_contains(Pt_Commons_DateUtility::appTimezoneLabel(), 'UTC+05:30'), 'a fixed-offset zone shows its offset');
