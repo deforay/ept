@@ -235,12 +235,51 @@ if ($resultArray['shipment'] != "") {
             $referenceRes = '<table style="text-align:center;width:100%" align="left">';
             $referenceRes .= '</table>';
             $pdf->writeHTML($referenceRes, true, false, true, false, '');
-            $sample = [];
-            $assayNameTxt = "";
-            $noOfPaResponseTxt = "";
-
+            // Platforms with fewer than 18 participants share one table when they were graded on
+            // the same range: those without a manual range all use the reference values, and
+            // those given identical manual ranges are pooled together. A manual range no other
+            // small platform shares keeps a table of its own.
+            $isSmallPlatform = static fn (array $vlCal): bool => (isset($vlCal['participant_response_count']) && $vlCal['participant_response_count'] < 18) || $vlCal['vlAssay'] == "Other";
+            $rangeSignature = static function (array $vlCal): string {
+                $signature = [];
+                foreach ($vlCal as $k => $val) {
+                    if (is_array($val) && isset($val['median'])) {
+                        $range = vlIsoRange($val);
+                        $signature[$k] = array_map(static fn ($v) => $v === null || $v === '' ? null : round((float) $v, 4), $range);
+                    }
+                }
+                return json_encode($signature);
+            };
+            $manualSignatureCount = [];
+            $calculatedSignatureName = [];
             foreach ($resultArray['shipment']['vlCalculation'] as $vlCal) {
-                if (!vlHasManualRange($vlCal) && (isset($vlCal['participant_response_count']) && $vlCal['participant_response_count'] < 18 || $vlCal['vlAssay'] == "Other")) {
+                if (vlHasManualRange($vlCal)) {
+                    if ($isSmallPlatform($vlCal)) {
+                        $signature = $rangeSignature($vlCal);
+                        $manualSignatureCount[$signature] = ($manualSignatureCount[$signature] ?? 0) + 1;
+                    }
+                } elseif (!$isSmallPlatform($vlCal)) {
+                    $calculatedSignatureName[$rangeSignature($vlCal)] ??= $vlCal['vlAssay'];
+                }
+            }
+
+            $pools = [];
+            foreach ($resultArray['shipment']['vlCalculation'] as $vlCal) {
+                $poolKey = null;
+                $signature = null;
+                if ($isSmallPlatform($vlCal)) {
+                    if (!vlHasManualRange($vlCal)) {
+                        $poolKey = 'reference';
+                    } else {
+                        $signature = $rangeSignature($vlCal);
+                        if ($manualSignatureCount[$signature] > 1) {
+                            $poolKey = 'manual:' . $signature;
+                        }
+                    }
+                }
+                if ($poolKey !== null) {
+                    $pools[$poolKey] ??= ['sample' => [], 'assayNameTxt' => '', 'signature' => $signature ?? null];
+                    $sample = &$pools[$poolKey]['sample'];
                     $t = 0;
 
                     foreach ($vlCal as $k => $val) {
@@ -259,13 +298,13 @@ if ($resultArray['shipment'] != "") {
                             $t++;
                         }
                     }
-                    // $responseTxt = $val['no_of_responses'];
+                    unset($sample);
                     if ($vlCal['vlAssay'] == "Other") {
                         foreach ($vlCal['otherAssayName'] as $otherAssayName => $otherAssayCount) {
-                            $assayNameTxt .= "Other - $otherAssayName (n=$otherAssayCount), ";
+                            $pools[$poolKey]['assayNameTxt'] .= "Other - $otherAssayName (n=$otherAssayCount), ";
                         }
                     } else {
-                        $assayNameTxt .= $vlCal['vlAssay'] . '(n=' . vlPlatformParticipants($vlCal[0]) . '), ';
+                        $pools[$poolKey]['assayNameTxt'] .= $vlCal['vlAssay'] . '(n=' . vlPlatformParticipants($vlCal[0]) . '), ';
                     }
                 } else {
                     $calRes = '<table border="1" style="font-weight:bold;width:100%;">
@@ -308,11 +347,19 @@ if ($resultArray['shipment'] != "") {
                     $pdf->writeHTML($calRes, true, false, true, false, '');
                 }
             }
-            if (isset($sample) && count($sample) > 0) {
+
+            $manualPoolCount = count(array_filter(array_keys($pools), static fn ($key) => $key !== 'reference'));
+            $manualPoolNumber = 0;
+            foreach ($pools as $poolKey => $pool) {
                 $platform = 'VL platforms with < 18 participants';
+                if ($poolKey !== 'reference' && isset($pools['reference'])) {
+                    $manualPoolNumber++;
+                    $platform .= ' (manual range' . ($manualPoolCount > 1 ? ' ' . $manualPoolNumber : '') . ')';
+                }
+                $noOfPaResponseTxt = '';
                 $calRes = '<table border="1" style="font-weight:bold;width:100%;">
                                     <tr>
-                                        <th colspan="8" cellpadding="8" style="font-size:12px;font-weight:normal;padding-top:5px;padding-bottom:5px;"><strong>Platform/Assay Name: </strong>VL platforms with < 18 participants</th>
+                                        <th colspan="8" cellpadding="8" style="font-size:12px;font-weight:normal;padding-top:5px;padding-bottom:5px;"><strong>Platform/Assay Name: </strong>' . $platform . '</th>
                                     </tr>
                                     <tr>
                                         <th style="background-color:#BDD6EE;text-align:center;font-size:12px;width:14%;"><br/><br/>Sample ID </th>
@@ -323,7 +370,7 @@ if ($resultArray['shipment'] != "") {
                                         <th style="background-color:#BDD6EE;text-align:center;font-size:12px;width:11%;"><br/><br/>Robust <br/>SD</th>
                                         <th style="background-color:#BDD6EE;text-align:center;font-size:12px;width:24%;" colspan="2">Participants with <br/>Passing Results <br/>(|z| < 3.0)</th>
                                     </tr>';
-                foreach ($sample as $point => $label) {
+                foreach ($pool['sample'] as $point => $label) {
                     // Skip non-sample entries (meta keys like vlAssay/otherAssayName)
                     // that carry no median, so they don't print empty "0 | - | -" rows.
                     if (!isset($label['median'])) {
@@ -342,20 +389,24 @@ if ($resultArray['shipment'] != "") {
                             <td style="font-weight:normal;text-align:center;width:12%;">' . $score . '%</td>
                         </tr>';
                     $noOfPaResponseTxt = $label['response'];
-                    /* $chart[$platform]['response'] =  $label['response'];
-                    $chart[$platform]['NumberPassed'] =  $score;
-                    $chart[$platform]['score'] =  $score;
-                    $chart[$platform]['avg'] =  round($label['NumberPassed'] / $label['response'], 2); */
                 }
                 $calRes .= '</table>';
                 $pdf->writeHTML($calRes, true, false, true, false, '');
-            }
-            if (!empty($noOfPaResponseTxt)) {
-                $note = '<h5>Number of Participants for each VL platform with less than 18 participants (Total ' . $noOfPaResponseTxt . '):</h5>';
-                $note .= '<span style="text-align:justify;font-size:9;font-weight:normal;">' . $assayNameTxt . '
-        <i><br>*Values from Abbott m2000 RealTime platform were used as a reference to evaluate results for VL platforms with less than 18 participants in this PT round.</i>
+
+                if (!empty($noOfPaResponseTxt)) {
+                    if ($poolKey === 'reference') {
+                        $basis = '*Values from Abbott m2000 RealTime platform were used as a reference to evaluate results for VL platforms with less than 18 participants in this PT round.';
+                    } elseif (isset($calculatedSignatureName[$pool['signature']])) {
+                        $basis = '*Values from the ' . $calculatedSignatureName[$pool['signature']] . ' platform were set as the range to evaluate results for these VL platforms in this PT round.';
+                    } else {
+                        $basis = '*The same range was set to evaluate results for these VL platforms in this PT round.';
+                    }
+                    $note = '<h5>Number of Participants for each VL platform with less than 18 participants (Total ' . $noOfPaResponseTxt . '):</h5>';
+                    $note .= '<span style="text-align:justify;font-size:9;font-weight:normal;">' . $pool['assayNameTxt'] . '
+        <i><br>' . $basis . '</i>
         </span><br><hr>';
-                $pdf->writeHTML($note, true, false, true, false, '');
+                    $pdf->writeHTML($note, true, false, true, false, '');
+                }
             }
         }
 
