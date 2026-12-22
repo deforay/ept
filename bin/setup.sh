@@ -34,8 +34,18 @@ mkdir -p "$(dirname "$SHARED_FN_PATH")"
 shared_fn_is_valid() {
     local file="$1"
     [ -s "$file" ] || return 1
-    grep -q '^prepare_system()' "$file" || return 1
-    grep -q '^resolve_mysql_admin()' "$file" || return 1
+    # Every helper this script calls, apart from the ones it checks for with
+    # declare -F first. A copy that lacks one would stop setup part way.
+    local fn
+    for fn in print log_action error_handling prepare_system check_ubuntu_version \
+        download_file verify_checksum spinner capture_commit_sha set_permissions restart_service \
+        configure_php_ini ensure_php_min_version ensure_nodejs install_npm_packages setup_cron \
+        resolve_mysql_admin mysql_is_up read_mysql_root_cnf_password mysql_root_cnf_path \
+        save_mysql_root_cnf ensure_gum ui_interactive ui_unattended ui_steps_total ui_step_next \
+        ui_note ui_recap ask_yes_no ask_choice ask_text ask_password \
+        normalize_hostname_input is_valid_hostname; do
+        grep -q "^${fn}()" "$file" || return 1
+    done
     bash -n "$file" 2>/dev/null
 }
 
@@ -92,55 +102,147 @@ rm -f "$shared_fn_tmp"
 # shellcheck disable=SC1090
 source "$SHARED_FN_PATH"
 
-prepare_system
+# Nothing is installed before the recap. prepare_system runs after it, so an
+# operator who answers No there leaves the machine as it was, apart from gum
+# (see below) and a stopped MySQL that the questions start.
+# lsb_release may not be installed yet. prepare_system installs it and checks
+# the version again after the recap.
+if command -v lsb_release >/dev/null 2>&1; then
+    check_ubuntu_version "22.04"
+fi
 
 log_file="/tmp/ept-setup-$(date +'%Y%m%d-%H%M%S').log"
 
 # Error trap
 trap 'error_handling "${BASH_COMMAND}" "$LINENO" "$?"' ERR
 
-# --- DB strategy resolution: env/flag/prompt ---
-resolve_db_strategy() {
-    local strategy="$1"        # from flag (optional)
-    local env_strategy="${EPT_DB_STRATEGY:-}"
-    local resolved=""
-
-    # explicit CLI flag wins
-    if [[ -n "$strategy" ]]; then
-        resolved="$strategy"
-    elif [[ -n "$env_strategy" ]]; then
-        resolved="$env_strategy"
-    fi
-
-    # normalize
-    case "$resolved" in
-        drop|DROP)     resolved="drop"   ;;
-        rename|RENAME) resolved="rename" ;;
-        use|USE|keep|KEEP) resolved="use" ;;
-        "") resolved="" ;;
-        *)  echo "Unknown db strategy: $resolved"; resolved="";;
+# normalize_db_strategy <value>
+# Prints rename, use, drop or nothing. Returns 1 for any other value, so a typo
+# in --db-strategy stops setup instead of quietly becoming the default.
+normalize_db_strategy() {
+    case "${1,,}" in
+        rename) echo "rename" ;;
+        use | keep) echo "use" ;;
+        drop) echo "drop" ;;
+        "") echo "" ;;
+        *) return 1 ;;
     esac
-
-    echo "$resolved"
 }
 
-prompt_db_strategy() {
-    local tty="/dev/tty"
-    {
-        echo
-        echo "Existing ePT database detected. Choose what to do:"
-        echo "  1) DROP   - delete current database and create a fresh one"
-        echo "  2) RENAME - back up to ept_YYYYMMDD_HHMMSS and create fresh (default)"
-        echo "  3) USE    - keep existing database as-is and skip import"
-    } >"$tty"
-
-    read -r -p "Enter choice [1=DROP, 2=RENAME(default), 3=USE]: " choice <"$tty"
-    case "${choice:-2}" in
-        1) echo "drop"   ;;
-        2) echo "rename" ;;
-        3) echo "use"    ;;
-        *) echo "rename" ;;
+# ask_db_strategy <outvar> <db-name>
+ask_db_strategy() {
+    local __out="$1" db="$2" choice
+    ask_choice choice "rename" "What should setup do with the existing '${db}' database?" \
+        "rename:Keep a copy, then start fresh:Renamed to ${db}_YYYYMMDD_HHMMSS. Nothing is lost. Safest." \
+        "use:Leave it alone and use it:No import. Choose this when reinstalling over live data." \
+        "drop:Delete it:The existing data is destroyed permanently."
+    case "$choice" in
+        rename) print info "Setup keeps a copy of the existing database, then starts fresh." ;;
+        use) print info "Setup uses the existing database as it is." ;;
+        drop) print warning "Setup deletes the existing database." ;;
     esac
+    log_action "DB strategy chosen: ${choice}"
+    printf -v "$__out" '%s' "$choice"
+}
+
+# import_sql_with_progress <db> <sql-file> [expected-tables]
+#
+# Loads a .sql, .sql.gz or .zip file into <db>, printing how many tables exist
+# so far. Without it, the import is silent for minutes and looks hung.
+#
+# By default MySQL writes its logs to disk after every statement. init.sql runs
+# about 300 table statements, which takes minutes on a slow virtual disk. The
+# import turns that off, then restores the old settings. The settings are
+# restored on every way out: success, failure, Ctrl-C, a closed ssh session
+# (HUP) and kill (TERM). Each setting is restored on its own, so a failure to
+# change the second one still restores the first.
+import_sql_with_progress() {
+    local db="$1" file="$2" total="${3:-}"
+    local err pid="" rc start n last_line=0 tty=0 old_flush="" old_sync="" saved_traps
+    [ -t 1 ] && tty=1
+    err="$(mktemp)" || return 1
+    saved_traps="$(trap -p INT TERM HUP EXIT)"
+
+    # Stops the import and its children (cat or gunzip, and mysql), waits for
+    # them, then restores the settings. Killing only the subshell would leave
+    # mysql writing into the database while the operator starts setup again.
+    _import_cleanup() {
+        if [ -n "$pid" ]; then
+            pkill -TERM -P "$pid" 2>/dev/null
+            kill -TERM "$pid" 2>/dev/null
+            wait "$pid" 2>/dev/null
+            pid=""
+        fi
+        if [ -n "$old_flush" ]; then
+            mysql -e "SET GLOBAL innodb_flush_log_at_trx_commit = ${old_flush}" 2>/dev/null ||
+                print warning "Could not restore innodb_flush_log_at_trx_commit=${old_flush}. Restarting MySQL restores it."
+            old_flush=""
+        fi
+        if [ -n "$old_sync" ]; then
+            mysql -e "SET GLOBAL sync_binlog = ${old_sync}" 2>/dev/null ||
+                print warning "Could not restore sync_binlog=${old_sync}. Restarting MySQL restores it."
+            old_sync=""
+        fi
+    }
+    # The handlers are in place before the first setting changes.
+    trap '_import_cleanup; rm -f "$err"; trap - INT; kill -INT $$' INT
+    trap '_import_cleanup; rm -f "$err"; trap - TERM; kill -TERM $$' TERM
+    trap '_import_cleanup; rm -f "$err"; trap - HUP; kill -HUP $$' HUP
+    trap '_import_cleanup; rm -f "$err"' EXIT
+
+    # The old value is recorded before the change. Restoring a value that did
+    # not change is harmless, and a signal between the two cannot lose it.
+    n="$(mysql -Nse "SELECT @@GLOBAL.innodb_flush_log_at_trx_commit" 2>/dev/null || true)"
+    if [[ "$n" =~ ^[0-9]+$ ]]; then
+        old_flush="$n"
+        mysql -e "SET GLOBAL innodb_flush_log_at_trx_commit = 2" 2>/dev/null || true
+    fi
+    n="$(mysql -Nse "SELECT @@GLOBAL.sync_binlog" 2>/dev/null || true)"
+    if [[ "$n" =~ ^[0-9]+$ ]]; then
+        old_sync="$n"
+        mysql -e "SET GLOBAL sync_binlog = 0" 2>/dev/null || true
+    fi
+
+    (
+        set -o pipefail
+        case "$file" in
+            *.gz) gunzip -c "$file" ;;
+            *.zip) unzip -p "$file" ;;
+            *) cat "$file" ;;
+        esac | mysql "$db"
+    ) </dev/null >/dev/null 2>"$err" &
+    pid=$!
+
+    start=$SECONDS
+    while kill -0 "$pid" 2>/dev/null; do
+        n="$(mysql -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${db}'" 2>/dev/null || echo "?")"
+        if ((tty)); then
+            printf '\r   Importing: %s%s tables so far, %ds\033[K' "$n" "${total:+ of ${total}}" $((SECONDS - start))
+        elif ((SECONDS - last_line >= 30)); then
+            # A log file gets one line every 30 seconds, not a line per poll.
+            echo "Importing: ${n}${total:+ of ${total}} tables so far, $((SECONDS - start))s"
+            last_line=$SECONDS
+        fi
+        sleep 2
+    done
+    rc=0
+    wait "$pid" || rc=$?
+    pid=""
+    ((tty)) && printf '\n'
+
+    _import_cleanup
+    trap - INT TERM HUP EXIT
+    eval "$saved_traps"
+
+    if ((rc != 0)); then
+        print error "The import into '${db}' failed after $((SECONDS - start))s:"
+        tail -n 20 "$err"
+        rm -f "$err"
+        return "$rc"
+    fi
+    rm -f "$err"
+    print success "Imported into '${db}' in $((SECONDS - start))s."
+    return 0
 }
 
 mysql_exec() { mysql -e "$*"; }
@@ -154,45 +256,92 @@ handle_database_setup_and_import() {
     db_exists=$(mysql -sse "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='${db_name}';")
     db_not_empty=$(mysql -sse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${db_name}';")
 
-    # Helper: rename + reset database
+    # Helper: move the tables into a dated copy, then start an empty database.
+    # Each step is checked, and the original is dropped only once the copy is
+    # known to hold every table. MySQL cannot move a table that has triggers
+    # into another database, and a view or a routine does not move with the
+    # tables. A database that has any of these is refused before anything
+    # changes, so nothing is half moved.
     perform_backup_rename() {
+        local ts new_db_name rename_sql sep t n_tables n_moved n_left n_other
+        local _tables=()
         echo "Backing up and resetting '${db_name}'..."
         log_action "Renaming existing '${db_name}' database to backup and recreating..."
+
+        n_other=$(mysql -Nse "SELECT
+                (SELECT COUNT(*) FROM information_schema.views WHERE table_schema='${db_name}')
+              + (SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='${db_name}')
+              + (SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='${db_name}')
+              + (SELECT COUNT(*) FROM information_schema.events WHERE event_schema='${db_name}');") || {
+            print error "Could not read '${db_name}' from MySQL. Nothing was changed."
+            return 1
+        }
+        if [[ ! "$n_other" =~ ^[0-9]+$ ]] || ((n_other > 0)); then
+            print error "'${db_name}' has views, triggers, routines or events. Setup cannot keep a copy of those by renaming."
+            print info "Back it up with mysqldump, then run setup again with --db-strategy=drop or --db-strategy=use."
+            log_action "Backup rename refused: ${db_name} has ${n_other} views/triggers/routines/events."
+            return 1
+        fi
+
+        if ! mapfile -t _tables < <(mysql -Nse "SELECT TABLE_NAME FROM information_schema.tables
+                                        WHERE table_schema='${db_name}' AND TABLE_TYPE='BASE TABLE';" || echo "__ept_query_failed__") ||
+            [[ " ${_tables[*]} " == *" __ept_query_failed__ "* ]]; then
+            print error "Could not list the tables in '${db_name}'. Nothing was changed."
+            return 1
+        fi
+        n_tables=${#_tables[@]}
+
         ts="$(date +%Y%m%d_%H%M%S)"
         new_db_name="${db_name}_${ts}"
-        mysql_exec "CREATE DATABASE \`${new_db_name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
+        mysql_exec "CREATE DATABASE \`${new_db_name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" || {
+            print error "Could not create the backup database '${new_db_name}'. Nothing was changed."
+            return 1
+        }
 
-        # Collect all base tables
-        mapfile -t _tables < <(mysql -Nse "SELECT TABLE_NAME FROM information_schema.tables
-                                        WHERE table_schema='${db_name}' AND TABLE_TYPE='BASE TABLE';")
-
-        if ((${#_tables[@]})); then
+        if ((n_tables)); then
             rename_sql="RENAME TABLE "
             sep=""
             for t in "${_tables[@]}"; do
                 rename_sql+="${sep}\`${db_name}\`.\`${t}\` TO \`${new_db_name}\`.\`${t}\`"
                 sep=", "
             done
-            mysql_exec "SET FOREIGN_KEY_CHECKS=0; ${rename_sql}; SET FOREIGN_KEY_CHECKS=1;"
+            # One RENAME TABLE statement is atomic: every table moves, or none.
+            # An error from the client does not prove that nothing moved: the
+            # rename can succeed and the connection drop before the answer
+            # arrives. So the empty copy is removed only once both databases
+            # are counted and the original still has every table.
+            if ! mysql_exec "SET FOREIGN_KEY_CHECKS=0; ${rename_sql}; SET FOREIGN_KEY_CHECKS=1;"; then
+                n_moved=$(mysql -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${new_db_name}';") || n_moved=""
+                n_left=$(mysql -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${db_name}';") || n_left=""
+                if [[ "$n_moved" == "0" && "$n_left" == "$n_tables" ]]; then
+                    mysql_exec "DROP DATABASE IF EXISTS \`${new_db_name}\`;" || true
+                    print error "Could not move the tables of '${db_name}' into a copy. '${db_name}' is unchanged."
+                else
+                    print error "Moving the tables of '${db_name}' into '${new_db_name}' failed part way. Setup stops and deletes neither."
+                    print info "'${new_db_name}' has ${n_moved:-?} tables and '${db_name}' has ${n_left:-?}. Check both before you run setup again."
+                fi
+                log_action "Backup rename failed: moved=${n_moved} left=${n_left} expected=${n_tables}"
+                return 1
+            fi
         fi
 
-        # Recreate views in backup (strip DEFINER)
-        while read -r view; do
-            [[ -z "$view" ]] && continue
-            def=$(mysql -Nse "SHOW CREATE VIEW \`${db_name}\`.\`${view}\`\G" | sed -n 's/^ *Create View: \(.*\)$/\1/p' | sed -E 's/DEFINER=`[^`]+`@`[^`]+` //')
-            [[ -n "$def" ]] && mysql -D "${new_db_name}" -e "$def"
-        done < <(mysql -Nse "SELECT TABLE_NAME FROM information_schema.views WHERE table_schema='${db_name}';")
+        n_moved=$(mysql -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${new_db_name}';") || n_moved=""
+        n_left=$(mysql -Nse "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${db_name}';") || n_left=""
+        if [[ "$n_moved" != "$n_tables" || "$n_left" != "0" ]]; then
+            print error "The copy '${new_db_name}' has ${n_moved:-?} of ${n_tables} tables, and '${db_name}' still has ${n_left:-?}. Setup stops without deleting anything."
+            log_action "Backup rename check failed: moved=${n_moved} expected=${n_tables} left=${n_left}"
+            return 1
+        fi
 
-        # Remove the now-empty schema and recreate fresh
-        mysql_exec "DROP DATABASE \`${db_name}\`;"
-        mysql_exec "CREATE DATABASE \`${db_name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
+        mysql_exec "DROP DATABASE \`${db_name}\`;" || return 1
+        mysql_exec "CREATE DATABASE \`${db_name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" || return 1
         echo "Backup complete: ${new_db_name}"
+        log_action "Backup complete: ${new_db_name} (${n_tables} tables)"
     }
 
-    local strategy
-    strategy="$(resolve_db_strategy "$DB_STRATEGY_FLAG")"
+    local strategy="$DB_STRATEGY_FLAG"
     if [[ -z "$strategy" && "$db_exists" -eq 1 && "$db_not_empty" -gt 0 ]]; then
-        strategy="$(prompt_db_strategy)"
+        ask_db_strategy strategy "$db_name"
     fi
     echo "Selected strategy: ${strategy:-create}"
 
@@ -201,11 +350,11 @@ handle_database_setup_and_import() {
             drop)
                 echo "Dropping existing '${db_name}' database..."
                 log_action "Dropping existing '${db_name}' database..."
-                mysql_exec "SET FOREIGN_KEY_CHECKS=0; DROP DATABASE IF EXISTS \`${db_name}\`; SET FOREIGN_KEY_CHECKS=1;"
-                mysql_exec "CREATE DATABASE \`${db_name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
+                mysql_exec "SET FOREIGN_KEY_CHECKS=0; DROP DATABASE IF EXISTS \`${db_name}\`; SET FOREIGN_KEY_CHECKS=1;" || return 1
+                mysql_exec "CREATE DATABASE \`${db_name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" || return 1
                 ;;
             rename)
-                perform_backup_rename
+                perform_backup_rename || return 1
                 ;;
             use)
                 echo "Using existing '${db_name}' database as-is. Skipping schema import."
@@ -213,31 +362,41 @@ handle_database_setup_and_import() {
                 return 0
                 ;;
             *)
-                echo "No valid db strategy supplied; defaulting to RENAME."
-                perform_backup_rename
+                echo "No database strategy given. Keeping a copy, then starting fresh."
+                perform_backup_rename || return 1
                 ;;
         esac
     else
         # Ensure DB exists if we got here with empty/non-existent db
-        mysql -e "CREATE DATABASE IF NOT EXISTS \`${db_name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
+        mysql -e "CREATE DATABASE IF NOT EXISTS \`${db_name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" || return 1
     fi
 
     # Import SQL file if provided
     if [[ -n "$sql_file" && -f "$sql_file" ]]; then
         echo "Importing base schema into '${db_name}' from: ${sql_file}"
-        if [[ "$sql_file" == *".gz" ]]; then
-            gunzip -c "$sql_file" | mysql "$db_name"
-        elif [[ "$sql_file" == *".zip" ]]; then
-            unzip -p "$sql_file" | mysql "$db_name"
-        else
-            mysql "$db_name" < "$sql_file"
-        fi
-        echo "Database import completed."
+        import_sql_with_progress "$db_name" "$sql_file" || return 1
         log_action "Database import completed (strategy: ${strategy:-create})."
     elif [[ -f "${ept_path}/sql/init.sql" ]]; then
         echo "No SQL file provided. Using bundled init.sql..."
-        mysql "$db_name" < "${ept_path}/sql/init.sql"
-        echo "Database import completed (init.sql)."
+        # init.sql names the ept database itself. Drop those two lines, so
+        # --db-name gets the tables instead of a database called ept.
+        local init_copy init_tables
+        init_copy="$(mktemp --suffix=.sql)" || return 1
+        # A full disk can cut the copy short. Every CREATE TABLE of init.sql
+        # must be in it, or the import would run without some tables.
+        init_tables="$(grep -c '^CREATE TABLE' "${ept_path}/sql/init.sql")"
+        if [[ ! "$init_tables" =~ ^[0-9]+$ ]] || ((init_tables == 0)); then
+            print error "${ept_path}/sql/init.sql has no tables. The download may be incomplete. Run setup again."
+            return 1
+        fi
+        if ! sed -e '/^CREATE DATABASE IF NOT EXISTS `ept`/d' -e '/^USE `ept`;/d' "${ept_path}/sql/init.sql" >"$init_copy" ||
+            [ "$(grep -c '^CREATE TABLE' "$init_copy")" != "$init_tables" ]; then
+            print error "Could not prepare a copy of init.sql in $(dirname "$init_copy"). Is the disk full?"
+            rm -f "$init_copy"
+            return 1
+        fi
+        import_sql_with_progress "$db_name" "$init_copy" "$init_tables" || { rm -f "$init_copy"; return 1; }
+        rm -f "$init_copy"
         log_action "Database import completed using bundled init.sql (strategy: ${strategy:-create})."
     else
         echo "No SQL file provided and no bundled init.sql found. Database '${db_name}' created empty."
@@ -246,72 +405,6 @@ handle_database_setup_and_import() {
     fi
 }
 
-
-# Save the current trap settings
-current_trap=$(trap -p ERR)
-
-# Disable the error trap temporarily
-trap - ERR
-
-echo "Enter the ePT installation path [press enter to select /var/www/ept]: "
-read -t 60 ept_path
-
-# Check if read command timed out or no input was provided
-if [ $? -ne 0 ] || [ -z "$ept_path" ]; then
-    ept_path="/var/www/ept"
-    echo "Using default path: $ept_path"
-else
-    echo "ePT installation path is set to ${ept_path}."
-fi
-
-log_action "ePT installation path is set to ${ept_path}."
-
-# Ask for the domain name now, with the other questions, so nobody has to wait
-# through the LAMP, download and composer steps to answer it.
-read -r -p "Enter domain name (press enter to use 'ept'): " hostname || hostname=""
-
-# Clean up the hostname
-if [[ -n "$hostname" ]]; then
-    hostname=$(echo "$hostname" | sed -E 's|^https?://||i')
-    hostname=$(echo "$hostname" | sed -E 's|/*$||')
-    hostname=$(echo "$hostname" | sed -E 's|:[0-9]+$||')
-    hostname=$(echo "$hostname" | cut -d'/' -f1)
-    if [[ -z "$hostname" ]]; then
-        hostname="ept"
-        print info "Using default hostname: $hostname"
-    else
-        print info "Using hostname: $hostname"
-    fi
-else
-    hostname="ept"
-    print info "Using default hostname: $hostname"
-fi
-
-log_action "Hostname: $hostname"
-
-# Check if ePT is already installed at this path
-if [ -d "${ept_path}" ] && [ -n "$(ls -A "${ept_path}" 2>/dev/null)" ]; then
-    if [ -f "${ept_path}/composer.json" ] || [ -f "${ept_path}/constants.php" ]; then
-        print warning "ePT installation detected at ${ept_path}"
-
-        current_trap_temp=$(trap -p ERR)
-        trap - ERR
-
-        if ask_yes_no "An existing ePT installation was found. Do you want to proceed with setup (this will update/overwrite the installation)?" "yes"; then
-            print info "Proceeding with setup. Existing installation will be backed up."
-            log_action "User chose to proceed with setup over existing installation"
-        else
-            print info "Setup cancelled by user."
-            log_action "Setup cancelled - existing installation found"
-            exit 0
-        fi
-
-        eval "$current_trap_temp"
-    fi
-fi
-
-# Restore the previous error trap
-eval "$current_trap"
 
 # Initialize variables
 ept_sql_file=""
@@ -356,23 +449,29 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Validate SQL file/URL if specified
+# The database name goes into SQL and into application.ini. MySQL allows 64
+# characters, and the backup copy adds _YYYYMMDD_HHMMSS (16), so 48 is the most.
+if [[ ! "$ept_db_name" =~ ^[A-Za-z0-9_]{1,48}$ ]]; then
+    print error "'${ept_db_name}' is not a usable database name."
+    print info "Use letters, digits and _ only, up to 48 characters, for example --db-name=ept."
+    exit 1
+fi
+
+# The flag wins over EPT_DB_STRATEGY. Either one is checked here, before any
+# change, so --db-strategy=Use reads as "use" and a typo stops setup.
+_strategy_given="${DB_STRATEGY_FLAG:-${EPT_DB_STRATEGY:-}}"
+if ! DB_STRATEGY_FLAG="$(normalize_db_strategy "$_strategy_given")"; then
+    print error "Unknown database strategy '${_strategy_given}'."
+    print info "Use --db-strategy=rename (keep a copy, then start fresh), use (leave it alone) or drop (delete it)."
+    exit 1
+fi
+
+# Validate the SQL file now. A URL is downloaded after the recap, once the
+# download tools are installed.
+sql_url=""
 if [[ -n "$ept_sql_file" ]]; then
     if [[ "$ept_sql_file" =~ ^https?:// ]]; then
-        # Download the SQL file from URL
         sql_url="$ept_sql_file"
-        sql_filename=$(basename "$sql_url" | sed 's/[?#].*//')
-        # Preserve the original extension (.sql, .sql.gz, .gz, .zip)
-        ept_sql_file="/tmp/${sql_filename}"
-
-        print info "Downloading SQL file from: ${sql_url}"
-        if ! download_file "$ept_sql_file" "$sql_url" "Downloading SQL file..."; then
-            print error "Failed to download SQL file from: ${sql_url}"
-            log_action "Failed to download SQL file from: ${sql_url}"
-            exit 1
-        fi
-        print success "SQL file downloaded to: ${ept_sql_file}"
-        log_action "SQL file downloaded from ${sql_url} to ${ept_sql_file}"
     else
         if [[ "$ept_sql_file" != /* ]]; then
             ept_sql_file="$(pwd)/$ept_sql_file"
@@ -383,6 +482,458 @@ if [[ -n "$ept_sql_file" ]]; then
             exit 1
         fi
     fi
+fi
+
+# gum draws the menus and input boxes. Without it the questions are plain text.
+# It is the one package setup may add before the recap, because the questions
+# use it. The flags are checked first, so a typo installs nothing.
+gum_was_installed=false
+command -v gum >/dev/null 2>&1 && gum_was_installed=true
+ensure_gum || true
+mysql_was_started=false
+
+# What a stop before the recap leaves behind, for the operator.
+_stopped_before_install() {
+    local changed=()
+    if ! $gum_was_installed && command -v gum >/dev/null 2>&1; then
+        changed+=("installed gum for the questions")
+    fi
+    $mysql_was_started && changed+=("started MySQL")
+    if ((${#changed[@]})); then
+        print info "Stopped. ePT is not installed. Setup only $(printf '%s' "${changed[0]}")${changed[1]:+ and ${changed[1]}}."
+    else
+        print info "Stopped. Nothing is installed."
+    fi
+}
+
+#=============================================================================
+# QUESTIONS
+#=============================================================================
+# Every question is asked here, before anything is installed. Setup then runs
+# to the end without stopping, and declining at the recap costs nothing.
+
+# Validator for the install folder, passed to ask_text. A relative path lands
+# wherever setup was started, and setup replaces the contents of the folder, so
+# a system folder is refused. The check runs on the real folder, after .. and
+# symlinks are resolved, so /var/www/../lib is refused as /var/lib. The path
+# goes into root's crontab and the Apache config, so it may hold only letters,
+# digits and . _ - /. The real folder is left in _validated_install_path.
+_validated_install_path=""
+_validate_install_path() {
+    local candidate="$1"
+    _validated_install_path=""
+    if [[ "$candidate" != /* ]]; then
+        print error "'${candidate}' is not a full path. A full path starts with /"
+        print info "To keep the suggested folder, type /var/www/ept or press enter."
+        return 1
+    fi
+    if [[ ! "$candidate" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
+        print error "The folder path can hold only letters, digits and . _ - /"
+        return 1
+    fi
+    candidate="$(realpath -m -- "$candidate" 2>/dev/null || true)"
+    if [[ ! "$candidate" =~ ^/[A-Za-z0-9._/-]*$ ]]; then
+        print error "'${1}' leads to '${candidate}', which holds characters setup cannot use."
+        return 1
+    fi
+    case "$candidate" in
+        / | /bin | /boot | /dev | /etc | /home | /lib | /lib64 | /opt | /proc | /root | /run | /sbin | /srv | /sys | /tmp | /usr | /usr/* | /var | /var/www | /var/lib | /var/lib/* | /var/log | /var/log/* | /etc/* | /boot/* | /proc/* | /sys/* | /dev/* | /run/*)
+            print error "${candidate} is a system folder or inside one. Setup replaces the contents of the install folder."
+            print info "Use a folder of its own, for example /var/www/ept."
+            return 1
+            ;;
+    esac
+    [ "$candidate" != "${1%/}" ] && print info "'${1}' is the folder ${candidate}. Setup installs there."
+    _validated_install_path="$candidate"
+    return 0
+}
+
+# Validator for the domain name, passed to ask_text. ask_text hands back what
+# was typed, so the cleaned-up name goes in _validated_hostname.
+_validated_hostname=""
+_validate_domain() {
+    local normalized
+    normalized="$(normalize_hostname_input "$1")"
+    if ! is_valid_hostname "$normalized"; then
+        print error "'${1}' is not a valid domain name."
+        print info "Type a name such as ept.example.org, or press enter to use ept."
+        return 1
+    fi
+    _validated_hostname="$normalized"
+    return 0
+}
+
+# A real domain has a dot and is not an IP address. Only a real domain can get a
+# Let's Encrypt certificate.
+_is_public_domain() {
+    [[ "$1" == *.* && "$1" != "localhost" && ! "$1" =~ ^[0-9]+(\.[0-9]+){3}$ ]]
+}
+
+# ask_yes_no and friends return non-zero for "no". The ERR trap must not read
+# that as a failure, so it is off while the questions run.
+current_trap=$(trap -p ERR)
+trap - ERR
+
+# --- How setup reaches MySQL ---
+# none:     MySQL is not installed. lamp-setup.sh installs it with the root
+#           password chosen here.
+# socket:   root signs in from the system root account with no password, as on
+#           a fresh Ubuntu MySQL. Any password "works" there, so nothing can be
+#           checked. The password chosen here becomes root's password.
+# password: root needs its password, and MySQL checks every answer.
+# An installed MySQL that is stopped is started now. Otherwise the database
+# question below could not be asked until after the installs.
+#
+# A server counts as installed by the same test lamp-setup.sh uses: mysqld,
+# its config files, its service unit and its server package. apt remove takes
+# the unit and the package away and leaves the binary and /etc/init.d/mysql.
+# Such a half-removed MySQL is "broken": lamp-setup.sh reinstalls it, and its
+# data folder, with the old root password, may still be there.
+#
+# MySQL reads ~/.mylogin.cnf even with --no-defaults, and a login path there can
+# name another server. MYSQL_TEST_LOGIN_FILE points every mysql call of this
+# run, lamp-setup.sh included, at a file that does not exist. A saved login
+# path then cannot make a wrong password look right, or send a DROP DATABASE
+# to another machine.
+export MYSQL_TEST_LOGIN_FILE=/nonexistent/ept-setup-mylogin.cnf
+_mysql_server_intact() {
+    command -v mysqld >/dev/null 2>&1 &&
+        [ -f /etc/mysql/my.cnf ] &&
+        [ -f /etc/mysql/mysql.conf.d/mysqld.cnf ] &&
+        [ -d /etc/mysql/conf.d ] &&
+        { [ -f /lib/systemd/system/mysql.service ] || [ -f /usr/lib/systemd/system/mysql.service ]; } &&
+        { _pkg_installed 'mysql-server-*' || _pkg_installed 'mysql-community-server*'; }
+}
+# The same test as lamp-setup.sh's pkg_installed. It reads the error flag and
+# the state, not the selection, so a package on apt-mark hold still counts.
+_pkg_installed() {
+    grep -qx "ok installed" < <(dpkg-query -W -f='${db:Status-Eflag} ${db:Status-Status}\n' "$1" 2>/dev/null)
+}
+mysql_state=none
+if ! _mysql_server_intact && { command -v mysqld >/dev/null 2>&1 || [ -d /etc/mysql ]; }; then
+    mysql_state=broken
+elif _mysql_server_intact; then
+    if ! mysql_is_up; then
+        # Start and wait only. ensure_mysql_running would also put back an old
+        # mysqld.cnf backup, and nothing may change before the recap.
+        print info "MySQL is installed but not running. Starting it, to check its databases..."
+        systemctl start mysql >/dev/null 2>&1 || service mysql start >/dev/null 2>&1 || true
+        for _ in $(seq 1 30); do
+            mysql_is_up && break
+            sleep 1
+        done
+        mysql_is_up && mysql_was_started=true
+        if ! mysql_is_up; then
+            print error "MySQL is installed here but does not start. Fix MySQL, then run setup again."
+            print info "See: journalctl -u mysql -n 50"
+            log_action "Existing MySQL does not start; setup stopped before install."
+            exit 1
+        fi
+    fi
+    if env -u MYSQL_PWD mysql --no-defaults -u root -e 'SELECT 1' >/dev/null 2>&1; then
+        mysql_state=socket
+    else
+        mysql_state=password
+    fi
+fi
+log_action "MySQL state: ${mysql_state}"
+
+_root_password_works() {
+    [ -n "$1" ] && MYSQL_PWD="$1" mysql --no-defaults -u root -e 'SELECT 1' >/dev/null 2>&1
+}
+
+# Runs mysql as root with the access found above.
+_mysql_root() {
+    if [ "$mysql_state" = "socket" ]; then
+        env -u MYSQL_PWD mysql --no-defaults -u root "$@"
+    else
+        MYSQL_PWD="$mysql_root_password" mysql --no-defaults -u root "$@"
+    fi
+}
+
+# A saved password is used only once MySQL accepts it. A stale one would
+# otherwise pass the questions and make lamp-setup.sh ask in the middle of the
+# install, or loop when nobody is there to answer.
+_env_password="${MYSQL_ROOT_PASSWORD:-}"
+_cnf_password="$(read_mysql_root_cnf_password 2>/dev/null || true)"
+mysql_root_password=""
+mysql_password_label=""
+case "$mysql_state" in
+    password)
+        if _root_password_works "$_env_password"; then
+            mysql_root_password="$_env_password"
+            mysql_password_label="from MYSQL_ROOT_PASSWORD, checked"
+        elif _root_password_works "$_cnf_password"; then
+            mysql_root_password="$_cnf_password"
+            mysql_password_label="saved in $(mysql_root_cnf_path), checked"
+        elif [ -n "${_env_password}${_cnf_password}" ]; then
+            print warning "MySQL rejects the saved root password."
+        fi
+        ;;
+    socket | none | broken)
+        if [ -n "$_env_password" ]; then
+            mysql_root_password="$_env_password"
+            mysql_password_label="new, from MYSQL_ROOT_PASSWORD"
+        elif [ -n "$_cnf_password" ]; then
+            mysql_root_password="$_cnf_password"
+            mysql_password_label="new, from $(mysql_root_cnf_path)"
+        fi
+        ;;
+esac
+need_mysql_password=false
+[ -z "$mysql_root_password" ] && need_mysql_password=true
+
+# The first admin account is asked for when setup builds a new database from
+# init.sql. A database imported with --db brings its own accounts. Values in
+# EPT_ADMIN_FIRST_NAME, EPT_ADMIN_LAST_NAME, EPT_ADMIN_EMAIL and
+# EPT_ADMIN_PASSWORD are used without asking.
+admin_first="${EPT_ADMIN_FIRST_NAME:-}"
+admin_last="${EPT_ADMIN_LAST_NAME:-}"
+admin_email="${EPT_ADMIN_EMAIL:-}"
+admin_password="${EPT_ADMIN_PASSWORD:-}"
+admin_from_env=false
+[ -n "$admin_first" ] && [ -n "$admin_last" ] && [ -n "$admin_email" ] && [ -n "$admin_password" ] && admin_from_env=true
+admin_step=false
+if [ -z "$ept_sql_file" ] && ! $admin_from_env && ui_interactive; then
+    admin_step=true
+fi
+
+# Count the steps that apply, so "Step 2 of 4" stays true.
+_steps=2
+$need_mysql_password && _steps=$((_steps + 1))
+$admin_step && _steps=$((_steps + 1))
+ui_steps_total "$_steps"
+
+# --- Install folder ---
+ui_step_next "Where to install"
+ask_text ept_path "/var/www/ept" "Installation folder" _validate_install_path "/var/www/ept"
+# ask_text skips the validator when nobody is there to answer, so check again.
+if ! _validate_install_path "$ept_path" >/dev/null; then
+    _validate_install_path "$ept_path"
+    exit 1
+fi
+ept_path="$_validated_install_path"
+log_action "ePT installation path is set to ${ept_path}."
+
+if [ -f "${ept_path}/composer.json" ] || [ -f "${ept_path}/constants.php" ]; then
+    ui_note "ePT is already installed in ${ept_path}." \
+        "Setup backs up the current installation, then replaces it."
+    if ask_yes_no "Continue and replace the current installation?" "yes"; then
+        log_action "User chose to proceed with setup over existing installation"
+    else
+        _stopped_before_install
+        log_action "Setup cancelled - existing installation found"
+        exit 0
+    fi
+fi
+
+# --- Domain name ---
+ui_step_next "Domain name"
+ui_note "The address people type in a browser to reach ePT, for example ept.example.org." \
+    "Its DNS record must point to this machine." \
+    "Press enter to use ept, which works only in a browser on this machine."
+_validated_hostname=""
+_hostname_answer=""
+ask_text _hostname_answer "ept" "Domain name" _validate_domain "e.g. ept.example.org"
+hostname="${_validated_hostname:-ept}"
+log_action "Hostname: $hostname"
+
+# HTTPS needs a real domain and a machine the internet can reach. The public
+# IP only helps the operator check the DNS record. curl may not be installed
+# yet, so wget is tried too, and the question is asked without the IP.
+setup_ssl=false
+if _is_public_domain "$hostname"; then
+    public_ip=$(curl -s --max-time 5 https://ifconfig.me 2>/dev/null ||
+        wget -qO- -T 5 -t 1 https://ifconfig.me 2>/dev/null || true)
+    [[ "$public_ip" =~ ^[0-9a-fA-F.:]+$ ]] || public_ip=""
+    if [[ -n "$public_ip" ]]; then
+        ui_note "This machine's public IP address is ${public_ip}." \
+            "Let's Encrypt gives ${hostname} a free certificate if its DNS record points there."
+    else
+        ui_note "Let's Encrypt gives ${hostname} a free certificate if its DNS record points to this machine" \
+            "and the machine can be reached from the internet on port 80."
+    fi
+    if ask_yes_no "Set up HTTPS for ${hostname} with Let's Encrypt?" "no"; then
+        setup_ssl=true
+    fi
+fi
+
+# --- MySQL root password ---
+if $need_mysql_password; then
+    ui_step_next "MySQL root password"
+    if [ "$mysql_state" = "password" ]; then
+        # The password exists and must be recalled. Asking twice only repeats
+        # a typo, and MySQL checks it straight away.
+        ui_note "MySQL is already installed on this machine." \
+            "Enter its current root password." \
+            "If you do not know it, ask the person who installed MySQL."
+        while true; do
+            if ! ask_password mysql_root_password "MySQL root password" ""; then
+                print error "MySQL is already installed, and setup has no root password that MySQL accepts."
+                print info "Run setup again in a terminal and type the password when asked,"
+                print info "or start setup with MYSQL_ROOT_PASSWORD set."
+                log_action "Existing MySQL, no working password, and no terminal to ask for it."
+                exit 1
+            fi
+            if _root_password_works "$mysql_root_password"; then
+                print success "MySQL accepted the password."
+                break
+            fi
+            print error "MySQL rejected this password. Type it again."
+        done
+        mysql_password_label="typed, checked"
+    else
+        if ! ui_interactive; then
+            :
+        elif [ "$mysql_state" = "broken" ]; then
+            ui_note "MySQL is only partly installed here. Setup reinstalls it and keeps its data." \
+                "If this MySQL had a root password before, type that one." \
+                "Otherwise choose a new one, and write it down."
+        elif [ "$mysql_state" = "socket" ]; then
+            ui_note "MySQL is installed, and its root account has no password yet." \
+                "Choose one now. Setup gives it to root, and ePT signs in with it." \
+                "Write it down before you continue. Backups and restores need it."
+        else
+            ui_note "MySQL is not installed yet. Choose a new root password for it now." \
+                "Write it down before you continue. Backups and restores need it."
+        fi
+        if ask_password mysql_root_password "New MySQL root password" "Type the same password again"; then
+            mysql_password_label="new, typed"
+        else
+            # Nobody is there to choose one. A random password is safer than
+            # stopping, and setup saves it in root's .my.cnf.
+            mysql_root_password="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 24)"
+            if [ "${#mysql_root_password}" -ne 24 ]; then
+                print error "Could not generate a MySQL root password. Start setup with MYSQL_ROOT_PASSWORD set."
+                exit 1
+            fi
+            print info "No terminal to ask on. Setup generated a MySQL root password and saves it in $(mysql_root_cnf_path)."
+            mysql_password_label="new, generated, saved in $(mysql_root_cnf_path)"
+            log_action "Generated a MySQL root password (unattended)."
+        fi
+    fi
+fi
+# lamp-setup.sh reads this, so it does not ask a second time.
+export MYSQL_ROOT_PASSWORD="$mysql_root_password"
+
+# --- Existing database ---
+# MySQL is running here whenever it is installed, so this is known now and not
+# discovered after the installs. A failed query stops setup: "no tables" and
+# "could not look" must not read the same.
+_existing_tables=0
+_existing_admins=0
+if [ "$mysql_state" = "socket" ] || [ "$mysql_state" = "password" ]; then
+    if ! _existing_tables=$(_mysql_root -Nse \
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${ept_db_name}'" 2>/dev/null) ||
+        [[ ! "$_existing_tables" =~ ^[0-9]+$ ]]; then
+        print error "Setup could not read the list of databases from MySQL."
+        log_action "Could not count tables in ${ept_db_name}; setup stopped before install."
+        exit 1
+    fi
+fi
+if ((_existing_tables > 0)); then
+    if [ -z "$DB_STRATEGY_FLAG" ]; then
+        ui_note "MySQL already has a '${ept_db_name}' database with ${_existing_tables} tables."
+        ask_db_strategy DB_STRATEGY_FLAG "$ept_db_name"
+    fi
+    if [ "$DB_STRATEGY_FLAG" = "use" ]; then
+        _existing_admins=$(_mysql_root -Nse "SELECT COUNT(*) FROM \`${ept_db_name}\`.system_admin" 2>/dev/null || echo 0)
+        [[ "$_existing_admins" =~ ^[0-9]+$ ]] || _existing_admins=0
+    fi
+fi
+case "$DB_STRATEGY_FLAG" in
+    rename) _db_label="keep a copy, then start fresh" ;;
+    use) _db_label="leave it alone and use it" ;;
+    drop) _db_label="delete it" ;;
+    *) _db_label="keep a copy, then start fresh" ;;
+esac
+((_existing_tables > 0)) || _db_label="none found"
+if [[ -n "$ept_sql_file" ]]; then
+    _import_label="$ept_sql_file"
+elif [ "$DB_STRATEGY_FLAG" = "use" ] && ((_existing_tables > 0)); then
+    _import_label="none, the existing database is used"
+else
+    _import_label="new database (bundled init.sql)"
+fi
+
+# --- First admin account ---
+# The database kept with "use" may already have admins. Then there is nothing
+# to ask, and the step count is one too high, which only happens then.
+_validate_required() {
+    if [ -z "$1" ]; then
+        print error "This answer is required."
+        return 1
+    fi
+}
+# Close to PHP's FILTER_VALIDATE_EMAIL, which seed-admin.php applies. PHP is
+# not installed yet, so it cannot be asked here. This is a little stricter: no
+# quotes or other rare characters before the @.
+_validate_email() {
+    local re='^[A-Za-z0-9_%+-]+(\.[A-Za-z0-9_%+-]+)*@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$'
+    if [[ ! "$1" =~ $re ]]; then
+        print error "'${1}' is not an email address."
+        return 1
+    fi
+}
+if $admin_step && ((_existing_admins == 0)); then
+    ui_step_next "First admin account"
+    ui_note "This person signs in to the admin panel at $($setup_ssl && echo https || echo http)://${hostname}/admin." \
+        "ePT asks them to change the password at the first sign-in."
+    ask_text admin_first "" "First name" _validate_required
+    ask_text admin_last "" "Last name" _validate_required
+    ask_text admin_email "" "Email, used to sign in" _validate_email
+    while true; do
+        if ! ask_password admin_password "Password, at least 6 characters" "Type the same password again"; then
+            admin_password=""
+            break
+        fi
+        ((${#admin_password} >= 6)) && break
+        print error "The password has ${#admin_password} characters. It needs at least 6."
+    done
+fi
+if ((_existing_admins > 0)); then
+    _admin_label="${_existing_admins} already in the database"
+elif [ -n "$admin_email" ] && [ -n "$admin_password" ]; then
+    _admin_label="${admin_first} ${admin_last} <${admin_email}>"
+elif ui_interactive; then
+    _admin_label="asked at the end, if the database has none"
+else
+    _admin_label="none. Create one later with: sudo php ${ept_path}/bin/seed-admin.php"
+fi
+
+if ui_interactive; then
+    ui_recap \
+        "Install folder: ${ept_path}" \
+        "Address: $($setup_ssl && echo https || echo http)://${hostname}/" \
+        "MySQL root password: ${mysql_password_label:-none}" \
+        "Database: ${ept_db_name}" \
+        "Existing database: ${_db_label}" \
+        "Import: ${_import_label}" \
+        "First admin: ${_admin_label}"
+    if ! ask_yes_no "Is this correct?" "yes"; then
+        _stopped_before_install
+        print info "Run the same command again to start over."
+        log_action "Operator rejected the recap; setup stopped before install."
+        exit 0
+    fi
+fi
+
+eval "$current_trap"
+
+prepare_system
+
+if [[ -n "$sql_url" ]]; then
+    sql_filename=$(basename "$sql_url" | sed 's/[?#].*//')
+    # Preserve the original extension (.sql, .sql.gz, .gz, .zip)
+    ept_sql_file="/tmp/${sql_filename}"
+    print info "Downloading SQL file from: ${sql_url}"
+    if ! download_file "$ept_sql_file" "$sql_url" "Downloading SQL file..."; then
+        print error "Failed to download SQL file from: ${sql_url}"
+        log_action "Failed to download SQL file from: ${sql_url}"
+        exit 1
+    fi
+    print success "SQL file downloaded to: ${ept_sql_file}"
+    log_action "SQL file downloaded from ${sql_url} to ${ept_sql_file}"
 fi
 
 # New machines get PHP 8.5 on every supported Ubuntu. PHP 8.4 gets bug fixes
@@ -679,28 +1230,7 @@ restart_service apache || {
 # starts or reloads.
 if declare -F reload_php_fpm >/dev/null; then reload_php_fpm || true; fi
 
-# --- Optional SSL setup with Certbot ---
-setup_ssl=false
-
-# Check if hostname looks like a real domain (not localhost/ept/IP-only)
-if [[ "$hostname" == *.* && "$hostname" != "localhost" && ! "$hostname" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    # Check if the server has a public IP by querying an external service
-    public_ip=$(curl -s --max-time 5 https://ifconfig.me 2>/dev/null || echo "")
-
-    if [[ -n "$public_ip" ]]; then
-        print info "Public IP detected: ${public_ip}"
-
-        current_trap_ssl=$(trap -p ERR)
-        trap - ERR
-
-        if ask_yes_no "Do you want to set up SSL (HTTPS) using Let's Encrypt for ${hostname}?" "no"; then
-            setup_ssl=true
-        fi
-
-        eval "$current_trap_ssl"
-    fi
-fi
-
+# --- Optional SSL setup with Certbot (chosen with the questions) ---
 if [ "$setup_ssl" = true ]; then
     print info "Installing Certbot..."
     apt-get install -y certbot python3-certbot-apache >/dev/null 2>&1 || {
@@ -776,29 +1306,27 @@ if [ -n "$mysql_root_password" ]; then
         print success "MySQL root password verified."
         save_mysql_root_cnf "$mysql_root_password"
     else
-        print warning "Existing password did not work; prompting for a new one."
+        print warning "The saved MySQL root password does not work. Type the current one."
         mysql_root_password=""
     fi
 fi
 
 if [ -z "$mysql_root_password" ]; then
-    while true; do
-        read -r -sp "Enter MySQL root password: " mysql_root_password
-        echo
-        read -r -sp "Confirm MySQL root password: " mysql_root_password_confirm
-        echo
-
-        if [ "$mysql_root_password" != "$mysql_root_password_confirm" ]; then
-            print error "Passwords do not match. Please try again."
-        elif [ -z "$mysql_root_password" ]; then
-            print error "Password cannot be empty. Please try again."
-        else
+    # MySQL is running now, so the password is checked as it is typed.
+    for _attempt in 1 2 3; do
+        if ! ask_password mysql_root_password "MySQL root password" ""; then
+            print error "There is no terminal to type the MySQL root password in."
+            print info "Run setup again in a terminal, or start it with MYSQL_ROOT_PASSWORD set."
+            exit 1
+        fi
+        if MYSQL_PWD="${mysql_root_password}" mysql --no-defaults -u root -e "SELECT 1" >/dev/null 2>&1; then
             break
         fi
+        print error "MySQL rejected this password."
+        mysql_root_password=""
     done
-
-    if ! MYSQL_PWD="${mysql_root_password}" mysql --no-defaults -u root -e "SELECT 1" >/dev/null 2>&1; then
-        print error "Unable to verify the password. Please check and try again."
+    if [ -z "$mysql_root_password" ]; then
+        print error "MySQL rejected the password 3 times. Check it, then run setup again."
         exit 1
     fi
 
@@ -831,7 +1359,7 @@ if [ -f "$app_ini" ]; then
     sed -i "s|^resources.db.params.host\s*=.*|resources.db.params.host = 127.0.0.1|" "$app_ini"
     sed -i "s|^resources.db.params.username\s*=.*|resources.db.params.username = root|" "$app_ini"
     ini_write_value "$app_ini" "resources.db.params.password" "$mysql_root_password"
-    sed -i "s|^resources.db.params.dbname\s*=.*|resources.db.params.dbname = ${ept_db_name}|" "$app_ini"
+    ini_write_value "$app_ini" "resources.db.params.dbname" "$ept_db_name"
 
     # Update domain
     if [ "$setup_ssl" = true ]; then
@@ -853,7 +1381,11 @@ if [ -f "$app_ini" ]; then
 fi
 
 # Handle database setup and SQL import
-handle_database_setup_and_import "$ept_db_name" "$ept_sql_file"
+if ! handle_database_setup_and_import "$ept_db_name" "$ept_sql_file"; then
+    print error "The database step failed. Setup stops here. ePT is copied to ${ept_path}, but its database is not ready."
+    log_action "Database setup failed; setup stopped."
+    exit 1
+fi
 
 # MySQL configuration
 mysql_cnf="/etc/mysql/mysql.conf.d/mysqld.cnf"
@@ -917,10 +1449,9 @@ fi
 find "$(dirname "$mysql_cnf")" -maxdepth 1 -type f -name "$(basename "$mysql_cnf").bak.*" -exec rm -f {} \;
 
 print info "Applying SET PERSIST sql_mode='' to override MySQL defaults..."
-persist_result=$(MYSQL_PWD="${mysql_root_password}" mysql -u root -e "SET PERSIST sql_mode = '';" 2>&1)
-persist_status=$?
-
-if [ $persist_status -eq 0 ]; then
+# The assignment is the if condition. On its own line, a failure would trip the
+# ERR trap and stop setup before the warning below.
+if persist_result=$(MYSQL_PWD="${mysql_root_password}" mysql -u root -e "SET PERSIST sql_mode = '';" 2>&1); then
     print success "Successfully persisted sql_mode=''"
     log_action "Applied SET PERSIST sql_mode = '';"
 else
@@ -954,11 +1485,35 @@ sudo -u www-data composer post-update
 print info "Running run-once scripts..."
 sudo -u www-data php "${ept_path}/bin/run-once.php"
 
-# Seed initial admin account (only if system_admin table is empty)
+# Seed initial admin account (only if system_admin table is empty). The
+# details were asked with the questions, so this step does not stop. A run with
+# no terminal and no details leaves a note instead of waiting for input.
 admin_count=$(mysql -Nse "SELECT COUNT(*) FROM \`${ept_db_name}\`.system_admin WHERE 1;" 2>/dev/null || echo "-1")
+[[ "$admin_count" =~ ^-?[0-9]+$ ]] || admin_count=-1
 if [ "$admin_count" -eq 0 ]; then
-    print info "No admin accounts found. Starting admin setup..."
-    php "${ept_path}/bin/seed-admin.php"
+    if [ -n "$admin_email" ] && [ -n "$admin_password" ]; then
+        print info "Creating the first admin account..."
+        if ! EPT_ADMIN_FIRST_NAME="$admin_first" EPT_ADMIN_LAST_NAME="$admin_last" \
+            EPT_ADMIN_EMAIL="$admin_email" EPT_ADMIN_PASSWORD="$admin_password" \
+            php "${ept_path}/bin/seed-admin.php"; then
+            # Most likely ePT refused the email address. Ask again here when
+            # someone is at the keyboard.
+            if ui_interactive; then
+                print warning "The admin account was not created. Type the details again."
+                php "${ept_path}/bin/seed-admin.php" ||
+                    print warning "The admin account was not created. Create it with: sudo php ${ept_path}/bin/seed-admin.php"
+            else
+                print warning "The admin account was not created. Create it with: sudo php ${ept_path}/bin/seed-admin.php"
+            fi
+        fi
+    elif ui_interactive; then
+        print info "No admin accounts found. Starting admin setup..."
+        php "${ept_path}/bin/seed-admin.php" || print warning "The admin account was not created. Create it with: sudo php ${ept_path}/bin/seed-admin.php"
+    else
+        print warning "There is no admin account. Create one with: sudo php ${ept_path}/bin/seed-admin.php"
+        log_action "No admin account created (unattended, no EPT_ADMIN_* values)."
+    fi
+    admin_password=""
 elif [ "$admin_count" -eq -1 ]; then
     print warning "system_admin table not found. Skipping admin seed."
 else

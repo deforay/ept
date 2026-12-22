@@ -925,45 +925,748 @@ ensure_mysql_running() {
 }
 
 
+# ===========================================================================
+# Questions
+#
+# Every question setup.sh and upgrade.sh ask goes through the ask_* functions
+# below. They speak plain text everywhere, and use gum for menus and input boxes
+# when gum is installed. Nothing here depends on gum: a cron-triggered upgrade,
+# CI and `bash setup.sh </dev/null` have no terminal, and those runs take each
+# question's default without stopping.
+#
+# Set EPT_UI=plain to force the plain prompts. Set EPT_UNATTENDED=1 to answer
+# every question with its default. Set EPT_SKIP_GUM=1 to stop setup and upgrade
+# from installing gum.
+# ===========================================================================
+
+
+
 # Ask user yes/no
+# ask_yes_no <question> [default] [timeout-seconds]
+#
+# There is no timeout unless one is asked for. There used to be a flat 15
+# seconds, which could only ever fire when a human WAS at the keyboard —
+# a run with no terminal returns the default at the top of this function and
+# never reaches the read — so its whole effect was to answer for operators who
+# stopped to think. On a question like "reuse your previous answers?" that is
+# the machine making the decision the operator came to make.
 ask_yes_no() {
     local prompt="$1"
     local default="${2:-no}"
-    local timeout=15
+    local timeout="${3:-0}"
     local answer
 
     # Normalize default
     default=$(echo "$default" | awk '{print tolower($0)}')
     [[ "$default" != "yes" && "$default" != "no" ]] && default="no"
 
-    # If stdin is not a terminal, fallback to default
-    if [ ! -t 0 ]; then
+    # With no terminal, or EPT_UNATTENDED set, take the default.
+    if ! ui_interactive; then
         [[ "$default" == "yes" ]] && return 0 || return 1
     fi
 
-    echo -n "$prompt (y/n) [default: $default, auto in ${timeout}s]: "
-
-    read -t "$timeout" answer
-    if [ $? -ne 0 ]; then
-        print info "No input received in ${timeout} seconds. Using default: $default"
-        [[ "$default" == "yes" ]] && return 0 || return 1
+    # gum confirm has no timeout of its own, so it is only used for the
+    # untimed case — which, since the timeout is now opt-in, is nearly all of
+    # them. Its exit status is the answer: 0 for yes, 1 for no.
+    if [ "$timeout" -eq 0 ] 2>/dev/null && [ "$(ui_renderer)" = "gum" ]; then
+        local affirmative="Yes" negative="No" default_flag="--default=true"
+        [ "$default" = "no" ] && default_flag="--default=false"
+        local rc=0
+        gum confirm "$prompt" --affirmative "$affirmative" --negative "$negative" "$default_flag" || rc=$?
+        # On a gum failure, fall through to the plain question below.
+        if ! _ui_gum_failed "$rc"; then
+            # gum clears the buttons, so print the answer under the question.
+            if ((rc == 0)); then _ui_answered "$affirmative"; else _ui_answered "$negative"; fi
+            return "$rc"
+        fi
     fi
 
-    # Treat empty input (Enter) as choosing default
-    answer=$(echo "$answer" | awk '{print tolower($0)}')
-    if [ -z "$answer" ]; then
-        print info "Using default: $default"
-        [[ "$default" == "yes" ]] && return 0 || return 1
-    fi
+    # A typo is asked again. Taking the default on one turned "yse" into a no,
+    # and the operator learned that only from what happened next.
+    while true; do
+        if [ "$timeout" -gt 0 ] 2>/dev/null; then
+            echo -n "$prompt (y/n) [default: $default, continues with $default in ${timeout}s]: " >&2
+            if ! read -t "$timeout" answer; then
+                echo >&2
+                print info "No answer in ${timeout} seconds. Continuing with: $default"
+                [[ "$default" == "yes" ]] && return 0 || return 1
+            fi
+        else
+            echo -n "$prompt (y/n) [default: $default]: " >&2
+            if ! read -r answer; then
+                [[ "$default" == "yes" ]] && return 0 || return 1
+            fi
+        fi
 
-    case "$answer" in
-        y | yes) return 0 ;;
-        n | no)  return 1 ;;
-        *)
-            print warning "Invalid input. Using default: $default"
+        # Enter on its own chooses the default.
+        answer=$(echo "$answer" | awk '{print tolower($0)}' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+        if [ -z "$answer" ]; then
+            print info "Using default: $default"
             [[ "$default" == "yes" ]] && return 0 || return 1
-        ;;
-    esac
+        fi
+
+        case "$answer" in
+            y | yes) return 0 ;;
+            n | no)  return 1 ;;
+            *) print warning "'$answer' is not an answer. Type y for yes or n for no." ;;
+        esac
+    done
+}
+
+# The keyboard is stdin and every prompt is drawn on stderr. stdout is left
+# out, so `sudo ./setup.sh | tee setup.log` still asks its questions.
+ui_interactive() {
+    ui_unattended && return 1
+    [ -t 0 ] && [ -t 2 ]
+}
+
+# DEBIAN_FRONTEND is not a sign of an unattended run. upgrade.sh exports it for
+# apt, and reading it here made an interactive upgrade skip its backups.
+ui_unattended() {
+    [ -n "${EPT_UNATTENDED:-}" ] || [ -n "${CI:-}" ]
+}
+
+# Every caller runs this as $(ui_renderer), where stdout is the pipe of the
+# substitution and never the terminal. It used ui_interactive, whose stdout
+# test therefore always failed, so gum was installed on every machine and never
+# drawn a single prompt. gum reads the keyboard on stdin and draws on stderr,
+# so those are the two that must be the terminal.
+ui_renderer() {
+    local cols
+    if [ "${EPT_UI:-}" = "plain" ] || ui_unattended || ! [ -t 0 ] || ! [ -t 2 ]; then
+        printf 'plain'
+    elif ! command -v gum >/dev/null 2>&1; then
+        printf 'plain'
+    else
+        # gum 2.0.2 crashes on a terminal that reports no size, which some web
+        # consoles and scripted ssh sessions do.
+        cols="$(stty size 2>/dev/null | awk '{print $2}')"
+        if [[ "$cols" =~ ^[0-9]+$ ]] && ((cols > 0)); then
+            printf 'gum'
+        else
+            printf 'plain'
+        fi
+    fi
+}
+
+# _ui_gum_failed <exit-status>
+#
+# Handles a gum exit that is not an answer. 0 is an answer, and so is 1: Enter,
+# "No" in a confirm, or Esc, which keeps the default. 130 is Ctrl+C, so the
+# whole run stops, as Ctrl+C at a plain prompt does. Anything else means gum
+# itself failed (a crash exits 2). The rest of the run then uses plain prompts,
+# and the caller asks the same question again. Returns 0 when the caller must
+# ask again.
+_ui_gum_failed() {
+    local rc="$1"
+    ((rc == 0 || rc == 1)) && return 1
+    if ((rc == 130)); then
+        printf '\n' >&2
+        print info "Stopped." >&2
+        kill -INT $$
+        exit 130
+    fi
+    export EPT_UI=plain
+    print warning "The gum prompt failed (exit ${rc}). Asking in plain text instead." >&2
+    log_action "gum failed with exit ${rc}; switched to plain prompts"
+    return 0
+}
+
+
+# Run one quiet step with a live "<label>... 12s" line, so a slow link reads as
+# progress rather than a hang. The command runs in the background with its
+# output discarded and stdin detached, so nothing it does can wait on the
+# terminal. Ctrl-C stops the step as well as the script: an orphaned apt-get
+# would otherwise keep the dpkg lock while the operator re-runs setup.
+ui_quiet_step() {
+    local label="$1"
+    shift
+    local pid start rc tty=0
+    [ -t 1 ] && tty=1
+    start=$SECONDS
+
+    "$@" </dev/null >/dev/null 2>&1 &
+    pid=$!
+    trap 'kill "$pid" 2>/dev/null; trap - INT; kill -INT $$' INT
+
+    if ((tty)); then
+        while kill -0 "$pid" 2>/dev/null; do
+            printf '\r   \033[2m%s... %ds\033[0m\033[K' "$label" $((SECONDS - start))
+            sleep 1
+        done
+    fi
+    wait "$pid"
+    rc=$?
+    trap - INT
+
+    if ((tty)); then
+        if ((rc == 0)); then
+            printf '\r   \033[2m%s... done (%ds)\033[0m\033[K\n' "$label" $((SECONDS - start))
+        else
+            printf '\r   \033[2m%s... gave up after %ds\033[0m\033[K\n' "$label" $((SECONDS - start))
+        fi
+    fi
+    return "$rc"
+}
+
+_gum_fetch_key() {
+    curl -fsSL --proto =https --max-time 20 https://repo.charm.sh/apt/gpg.key |
+        gpg --batch --yes --dearmor -o "$1"
+}
+
+# gum is a single static binary and a nicety, never a requirement. A machine on
+# a bad link must not have its install blocked by it. Anything that goes wrong here
+# leaves the plain renderer in place and says nothing.
+#
+# Installed from Charm's apt repo rather than a pinned .deb so it upgrades with
+# everything else on the machine. The apt update is scoped to just that list
+# file: refreshing every index on a slow link costs minutes, and nothing here is
+# worth minutes.
+ensure_gum() {
+    command -v gum >/dev/null 2>&1 && return 0
+    ui_interactive || return 1
+    [ "${EPT_UI:-}" = "plain" ] && return 1
+    [ "${EPT_SKIP_GUM:-}" = "1" ] && return 1
+    [ "$(id -u)" -eq 0 ] || return 1
+
+    local keyring="/etc/apt/keyrings/charm.gpg"
+    local list="/etc/apt/sources.list.d/charm.list"
+
+    # Say so before going quiet. prepare_system has just finished its own apt
+    # work, so the install below routinely waits on the dpkg lock while
+    # apt-daily finishes — and a silent wait immediately before the first
+    # question is indistinguishable from a hang.
+    print info "Preparing the installer (skip with EPT_UI=plain)..."
+
+    # Every apt call is bounded twice: DPkg::Lock::Timeout so it gives up on a
+    # held lock instead of blocking forever, and an outer timeout so a stalled
+    # transfer cannot hold the install either. Neither failure matters — this is
+    # cosmetic, and the plain prompts are already there.
+    local apt_opts=(-o DPkg::Lock::Timeout=20)
+    # -k: apt-get can sit out a SIGTERM mid-dpkg, and a timeout that only asks
+    # politely is not a bound.
+    local runner=()
+    command -v timeout >/dev/null 2>&1 && runner=(timeout -k 10 90)
+
+    # On failure, only the files this run created are removed. A machine that
+    # already used Charm's repository keeps its configuration.
+    local made_keyring=false made_list=false
+    _gum_undo() {
+        $made_list && rm -f "$list"
+        $made_keyring && rm -f "$keyring"
+        print info "Continuing with plain prompts."
+    }
+
+    if [ ! -s "$keyring" ]; then
+        made_keyring=true
+        mkdir -p /etc/apt/keyrings || return 1
+        # --batch --yes: an empty keyring left by an interrupted run otherwise
+        # makes gpg ask "Overwrite?" on the tty, with its stderr hidden.
+        if ! ui_quiet_step "Fetching the gum signing key" _gum_fetch_key "$keyring"; then
+            _gum_undo
+            return 1
+        fi
+        chmod 0644 "$keyring"
+    fi
+
+    if [ ! -s "$list" ]; then
+        made_list=true
+        printf 'deb [signed-by=%s] https://repo.charm.sh/apt/ * *\n' "$keyring" >"$list" || { _gum_undo; return 1; }
+    fi
+
+    # The index refresh is scoped to this one list file on purpose: refreshing
+    # every index on a slow link costs minutes, and nothing here is worth minutes.
+    #
+    # On any failure the repo is removed again rather than left behind. An
+    # unreachable third-party repo makes every later `apt-get update` on the
+    # machine noisy and non-zero — including the ones that run unattended, with
+    # nobody there to read the error — and gum is not worth that.
+    if ! ui_quiet_step "Reading the gum package list" \
+        env DEBIAN_FRONTEND=noninteractive "${runner[@]}" apt-get update "${apt_opts[@]}" \
+        -o Dir::Etc::sourcelist="$list" \
+        -o Dir::Etc::sourceparts=- \
+        -o APT::Get::List-Cleanup=0; then
+        _gum_undo
+        return 1
+    fi
+
+    if ! ui_quiet_step "Installing gum" \
+        env DEBIAN_FRONTEND=noninteractive "${runner[@]}" apt-get install -y \
+        --no-install-recommends "${apt_opts[@]}" gum; then
+        _gum_undo
+        return 1
+    fi
+
+    command -v gum >/dev/null 2>&1
+}
+
+# --- Step header ------------------------------------------------------------
+# "Step 3 of 7" is not decoration. It tells an operator part-way through a long
+# install whether they are nearly done, which is the difference between reading
+# the question and hitting enter to get past it.
+ui_step() {
+    local current="$1" total="$2" title="$3"
+    if [ "$(ui_renderer)" = "gum" ]; then
+        gum style --foreground 51 --bold "── Step ${current} of ${total} · ${title} " >&2
+    else
+        printf '\n\033[1;96m── Step %s of %s · %s\033[0m\n' "$current" "$total" "$title" >&2
+    fi
+}
+
+# Step numbering, counted rather than hard-coded. Questions that turn out not
+# to apply are not asked, so the numbers have to be assigned as the run goes:
+# a hard-coded "Step 5 of 6" is a promise the flow cannot keep once a step is
+# skipped, and skipping steps is the point.
+ui_steps_total() {
+    _ui_step_total="$1"
+    _ui_step_n=0
+}
+
+ui_step_next() {
+    _ui_step_n=$((${_ui_step_n:-0} + 1))
+    ui_step "$_ui_step_n" "${_ui_step_total:-?}" "$1"
+}
+
+# Supporting text under a question. Always shown, never abbreviated: the whole
+# point is that the operator learns what the question means without asking.
+ui_note() {
+    local line
+    for line in "$@"; do
+        printf '   \033[2m%s\033[0m\n' "$line" >&2
+    done
+}
+
+# --- Menu -------------------------------------------------------------------
+# ask_choice <outvar> <default-key> <question> <key:label:description> ...
+#
+# Menus exist so that the answer space is closed. A free-text question about
+# what kind of machine this is can be answered with a URL; a menu cannot.
+ask_choice() {
+    local __outvar="$1" default_key="$2" question="$3"
+    shift 3
+
+    local keys=() labels=() descs=() entry
+    for entry in "$@"; do
+        keys+=("${entry%%:*}")
+        local rest="${entry#*:}"
+        labels+=("${rest%%:*}")
+        descs+=("${rest#*:}")
+    done
+
+    local count=${#keys[@]} i default_index=1
+    for ((i = 0; i < count; i++)); do
+        [ "${keys[$i]}" = "$default_key" ] && default_index=$((i + 1))
+    done
+
+    if ! ui_interactive; then
+        printf -v "$__outvar" '%s' "$default_key"
+        log_action "Non-interactive: ${question} -> ${default_key}"
+        return 0
+    fi
+
+    printf '\n \033[1m%s\033[0m\n\n' "$question" >&2
+
+    if [ "$(ui_renderer)" = "gum" ]; then
+        local options=() chosen
+        for ((i = 0; i < count; i++)); do
+            options+=("${labels[$i]} — ${descs[$i]}")
+        done
+        local rc=0
+        chosen=$(gum choose --height "$((count + 2))" \
+            --selected "${labels[$((default_index - 1))]} — ${descs[$((default_index - 1))]}" \
+            "${options[@]}") || rc=$?
+        if _ui_gum_failed "$rc"; then
+            ask_choice "$__outvar" "$default_key" "$question" "$@"
+            return $?
+        fi
+        for ((i = 0; i < count; i++)); do
+            if [ "$chosen" = "${labels[$i]} — ${descs[$i]}" ]; then
+                _ui_answered "${labels[$i]}"
+                printf -v "$__outvar" '%s' "${keys[$i]}"
+                log_action "${question} -> ${keys[$i]}"
+                return 0
+            fi
+        done
+        _ui_answered "${labels[$((default_index - 1))]}"
+        printf -v "$__outvar" '%s' "$default_key"
+        log_action "${question} -> ${default_key} (default)"
+        return 0
+    fi
+
+    for ((i = 0; i < count; i++)); do
+        printf '   \033[1;96m%d)\033[0m %s\n' "$((i + 1))" "${labels[$i]}" >&2
+        printf '      \033[2m%s\033[0m\n' "${descs[$i]}" >&2
+    done
+    echo >&2
+
+    # No timeout. A question about what this machine IS must not answer itself
+    # because the operator took a minute to think about it.
+    local reply
+    while true; do
+        printf ' Choose 1-%d [%d]: ' "$count" "$default_index" >&2
+        read -r reply || reply=""
+        reply="${reply// /}"
+        if [ -z "$reply" ]; then
+            printf -v "$__outvar" '%s' "${keys[$((default_index - 1))]}"
+            log_action "${question} -> ${keys[$((default_index - 1))]} (default)"
+            return 0
+        fi
+        if [[ "$reply" =~ ^[0-9]+$ ]] && [ "$reply" -ge 1 ] && [ "$reply" -le "$count" ]; then
+            printf -v "$__outvar" '%s' "${keys[$((reply - 1))]}"
+            log_action "${question} -> ${keys[$((reply - 1))]}"
+            return 0
+        fi
+        print error "Enter a number between 1 and ${count}."
+    done
+}
+
+# --- Multiple choice --------------------------------------------------------
+# ask_multi <question> <item> ...
+#
+# Prints the chosen items to stdout one per line; everything it shows the
+# operator goes to stderr, so a caller can read the answer straight out of a
+# command substitution. Read it with mapfile, since an item may contain spaces.
+#
+# An empty answer means everything. Both callers already meant that by it, and
+# it is the safe reading of "I have not decided": an upgrade of all instances
+# is what the same command does without -i.
+#
+# Typed numbers are validated rather than filtered. The pickers this replaces
+# built their list by silently dropping anything out of range, so asking for
+# "1,3" of two instances updated instance 1 and said nothing about 3 — the
+# operator watched an upgrade run and had no reason to doubt it covered what
+# they asked for.
+ask_multi() {
+    local question="$1"
+    shift
+
+    local items=("$@")
+    local count=${#items[@]}
+    [ "$count" -gt 0 ] || return 0
+
+    if ! _ui_can_ask; then
+        printf '%s\n' "${items[@]}"
+        return 0
+    fi
+
+    local gum_ok=false
+    if [ "$(ui_renderer)" = "gum" ]; then
+        local chosen rc
+        # gum 2 picks with x, not the space bar. Enter on a highlighted item
+        # without x picks nothing, which means all, so say so first.
+        printf '   \033[2mPress x to pick an item, then enter. Enter with nothing picked means all.\033[0m\n' >&2
+        while true; do
+            rc=0
+            chosen=$(gum choose --no-limit --height "$((count + 2))" \
+                --header "$question" "${items[@]}") || rc=$?
+            # Esc exits 1 with nothing picked. It reads as "cancel", and must
+            # not become "all", so the list is shown again. Ctrl+C stops.
+            if ((rc == 1)); then
+                print info "Esc does not cancel here. Pick with x and press enter, or press Ctrl+C to stop." >&2
+                continue
+            fi
+            break
+        done
+        # On a gum failure, fall through to the plain question below.
+        _ui_gum_failed "$rc" || gum_ok=true
+    fi
+    if $gum_ok; then
+        printf ' \033[1m%s\033[0m\n' "$question" >&2
+        if [ -z "$chosen" ]; then
+            _ui_answered "All"
+            printf '%s\n' "${items[@]}"
+        else
+            _ui_answered "$(printf '%s' "$chosen" | paste -sd, - | sed 's/,/, /g')"
+            printf '%s\n' "$chosen"
+        fi
+        return 0
+    fi
+
+    printf '\n \033[1m%s\033[0m\n\n' "$question" >&2
+    local i
+    for ((i = 0; i < count; i++)); do
+        printf '   \033[1;96m%d)\033[0m %s\n' "$((i + 1))" "${items[$i]}" >&2
+    done
+    echo >&2
+
+    # Commas and spaces both separate numbers, so "1 2", "1,2" and "1, 2" mean
+    # the same. Stripping the spaces used to turn "1 2" into 12. Numbers are
+    # read in base 10, so "08" is 8 and not an octal error.
+    local reply nums=() n picked=() bad bad_found seen
+    while true; do
+        printf ' Numbers separated by commas or spaces, or enter for all: ' >&2
+        _ui_read_line reply || reply=""
+
+        # Only an empty answer or "all" means all. Stray commas (",", "1,,3",
+        # "1,") are a slip and are asked again, not read as "all" or "1 and 3".
+        reply="$(printf '%s' "$reply" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+        if [ -z "$reply" ] || [ "${reply,,}" = "all" ]; then
+            printf '%s\n' "${items[@]}"
+            return 0
+        fi
+        if [[ "$reply" =~ ^, || "$reply" =~ ,$ || "$reply" =~ ,[[:space:]]*, ]]; then
+            print error "'${reply}' has an empty place between commas. Type numbers such as 1,3 or 1 3." >&2
+            continue
+        fi
+        reply="${reply//,/ }"
+        read -ra nums <<< "$reply"
+
+        picked=()
+        bad=""
+        bad_found=false
+        seen=""
+        for n in "${nums[@]}"; do
+            if [[ "$n" =~ ^[0-9]+$ ]] && ((10#$n >= 1 && 10#$n <= count)); then
+                n=$((10#$n))
+                # "1,1" is a slip, not a request to do it twice.
+                case " ${seen} " in
+                    *" ${n} "*) continue ;;
+                esac
+                seen="${seen} ${n}"
+                picked+=("${items[$((n - 1))]}")
+            else
+                bad="$n"
+                bad_found=true
+                break
+            fi
+        done
+
+        # >&2, like every other line this function shows. stdout is the answer
+        # here — the caller reads it out of a command substitution — so a
+        # complaint printed there would come back as a selected item.
+        if $bad_found; then
+            print error "'${bad}' is not one of 1-${count}." >&2
+            continue
+        fi
+        if [ ${#picked[@]} -eq 0 ]; then
+            print error "Nothing selected." >&2
+            continue
+        fi
+
+        printf '%s\n' "${picked[@]}"
+        return 0
+    done
+}
+
+# ask_multi is reached from paths the operator asked for explicitly (-i, or
+# answering yes to "run maintenance scripts?"), and one of them has to survive
+# `curl | bash` — where stdin is the script and ui_interactive is therefore
+# false, but a terminal is still right there. The unattended flags still win:
+# a cron or remote-triggered run must never stop on a question.
+_ui_can_ask() {
+    ui_unattended && return 1
+    ui_interactive && return 0
+    [ -r /dev/tty ] && [ -w /dev/tty ]
+}
+
+_ui_read_line() {
+    if [ -t 0 ]; then
+        read -r "$1"
+    else
+        read -r "$1" < /dev/tty
+    fi
+}
+
+# --- Free text --------------------------------------------------------------
+# ask_text <outvar> <default> <question> [validator-fn] [placeholder]
+#
+# The validator is a function name taking the candidate answer; it prints its
+# own complaint and returns non-zero to re-ask. An invalid answer is never
+# silently swapped for the default — that is how an operator ends up believing
+# they configured something they did not.
+# What was answered, printed under the question. gum clears its input box and
+# menu when enter is pressed, and leaves nothing on screen: the answers looked
+# skipped, and the password prompts vanished entirely. The plain prompts keep
+# what was typed on screen, so they need none of this.
+_ui_answered() {
+    printf '   \033[1;96m›\033[0m %s\n' "$1" >&2
+}
+
+ask_text() {
+    local __outvar="$1" default="$2" question="$3" validator="${4:-}" placeholder="${5:-}"
+
+    if ! ui_interactive; then
+        printf -v "$__outvar" '%s' "$default"
+        log_action "Non-interactive: ${question} -> ${default}"
+        return 0
+    fi
+
+    local reply
+    while true; do
+        if [ "$(ui_renderer)" = "gum" ]; then
+            printf '\n \033[1m%s\033[0m\n' "$question" >&2
+            # gum draws the placeholder in grey. Operators read it as an example
+            # to type over, not as the answer that enter gives. Print the
+            # default as well. Skip this hint when the placeholder is a separate
+            # example, because the caller's own note explains the default.
+            if [ -n "$default" ] && { [ -z "$placeholder" ] || [ "$placeholder" = "$default" ]; }; then
+                printf '   \033[2mpress enter for: %s\033[0m\n' "$default" >&2
+            fi
+            local rc=0
+            reply=$(gum input --placeholder "${placeholder:-$default}" --value "") || rc=$?
+            if _ui_gum_failed "$rc"; then
+                continue
+            fi
+        else
+            printf '\n \033[1m%s\033[0m\n' "$question" >&2
+            [ -n "$default" ] && printf '   \033[2mpress enter for: %s\033[0m\n' "$default" >&2
+            printf ' > ' >&2
+            read -r reply || reply=""
+        fi
+
+        reply="$(printf '%s' "$reply" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+        [ -z "$reply" ] && reply="$default"
+
+        if [ -n "$validator" ] && ! "$validator" "$reply"; then
+            continue
+        fi
+
+        [ "$(ui_renderer)" = "gum" ] && _ui_answered "${reply:-(none)}"
+        printf -v "$__outvar" '%s' "$reply"
+        return 0
+    done
+}
+
+# --- Password ---------------------------------------------------------------
+# _read_masked <outvar> [timeout-seconds]
+#
+# Reads a password and prints one * per character. With no echo at all, an
+# operator cannot tell whether the keyboard works, and types the password again
+# on top of the first attempt. Backspace removes the last character and its *.
+# With a timeout, returns 1 when no key arrives for that many seconds.
+_read_masked() {
+    local __out="$1" __timeout="${2:-}" __pw="" __ch
+    local __topt=()
+    [ -n "$__timeout" ] && __topt=(-t "$__timeout")
+    printf -v "$__out" '%s' ''
+    local __rc
+    while true; do
+        __rc=0
+        IFS= read -rs -n1 "${__topt[@]}" __ch || __rc=$?
+        if ((__rc != 0)); then
+            # A timeout returns more than 128. End of input returns 1.
+            ((__rc > 128)) && return 1
+            break
+        fi
+        # Enter arrives as an empty read. Ctrl-D arrives as a byte because
+        # read -n1 turns off line mode, so treat it as the end of input too.
+        [ -z "$__ch" ] && break
+        [ "$__ch" = $'\x04' ] && break
+        if [ "$__ch" = $'\x7f' ] || [ "$__ch" = $'\b' ]; then
+            if [ -n "$__pw" ]; then
+                __pw="${__pw%?}"
+                printf '\b \b' >&2
+            fi
+            continue
+        fi
+        __pw+="$__ch"
+        printf '*' >&2
+    done
+    printf -v "$__out" '%s' "$__pw"
+    return 0
+}
+
+# --- Password ---------------------------------------------------------------
+# ask_password <outvar> <question> [confirm-question]
+#
+# Typed twice and compared, because the MySQL root password is being CHOSEN at
+# this prompt rather than recalled, and a typo is only discovered later by
+# whoever tries to restore a backup.
+#
+# Pass an empty confirm-question to ask once. That is for the other case: a
+# password that already exists and is being RECALLED, where there is nothing to
+# protect against — the wrong answer is rejected by MySQL a second later, and
+# asking twice only invites the operator to type their typo twice.
+ask_password() {
+    local __outvar="$1" question="$2" confirm_question="${3-Confirm password}"
+    local first second
+
+    if ! ui_interactive; then
+        printf -v "$__outvar" '%s' ''
+        return 1
+    fi
+
+    while true; do
+        if [ "$(ui_renderer)" = "gum" ]; then
+            printf '\n \033[1m%s\033[0m\n' "$question" >&2
+            local rc=0
+            first=$(gum input --password) || rc=$?
+            if _ui_gum_failed "$rc"; then
+                continue
+            fi
+            _ui_answered "********"
+            if [ -n "$confirm_question" ]; then
+                printf ' \033[1m%s\033[0m\n' "$confirm_question" >&2
+                rc=0
+                second=$(gum input --password) || rc=$?
+                if _ui_gum_failed "$rc"; then
+                    continue
+                fi
+                _ui_answered "********"
+            else
+                second="$first"
+            fi
+        else
+            printf '\n \033[1m%s\033[0m\n > ' "$question" >&2
+            _read_masked first
+            if [ -n "$confirm_question" ]; then
+                printf '\n \033[1m%s\033[0m\n > ' "$confirm_question" >&2
+                _read_masked second
+            else
+                second="$first"
+            fi
+            echo >&2
+        fi
+
+        if [ -z "$first" ]; then
+            print error "The password cannot be empty. Type a password, then press enter."
+            continue
+        fi
+        if [ "$first" != "$second" ]; then
+            print error "The two passwords do not match. Type them again."
+            continue
+        fi
+        [ -n "$confirm_question" ] && print success "The passwords match."
+
+        printf -v "$__outvar" '%s' "$first"
+        return 0
+    done
+}
+
+# --- Recap ------------------------------------------------------------------
+# ui_recap "Label: value" ...
+#
+# Everything collected, on one screen, before the unattended phase starts. This
+# is the last moment at which a wrong answer is free to fix, and it is the only
+# place the operator sees their answers next to each other.
+ui_recap() {
+    print header "Check your answers before setup starts"
+    local line
+    for line in "$@"; do
+        printf '   \033[1;96m%-24s\033[0m %s\n' "${line%%:*}" "${line#*: }"
+    done
+    echo
+}
+
+normalize_hostname_input() {
+    local raw="$1"
+    raw="$(printf '%s' "$raw" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')"
+    raw="$(printf '%s' "$raw" | sed -E 's|^[A-Za-z][A-Za-z0-9+.-]*://||')"
+    raw="${raw%%\?*}"
+    raw="${raw%%/*}"
+    raw="${raw##*@}"
+    raw="${raw%%:*}"
+    raw="${raw%.}"
+    printf '%s' "$raw" | tr '[:upper:]' '[:lower:]'
+}
+
+is_valid_hostname() {
+    local name="$1"
+    [ -n "$name" ] || return 1
+    [ ${#name} -le 253 ] || return 1
+    [[ "$name" == *..* ]] && return 1
+    [[ "$name" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || return 1
+    return 0
 }
 
 # Generic INI getter for dotted keys (with section variants + production fallback)
@@ -1181,15 +1884,19 @@ resolve_mysql_admin() {
     fi
 
     # Ask on the terminal when there is one. Works under `curl | bash` over
-    # ssh. Cron has no terminal, so it skips straight past.
-    if (exec </dev/tty) 2>/dev/null; then
+    # ssh. Cron has no terminal, so it skips straight past, and so does a run
+    # marked unattended. The prompt gives up after 60 seconds without a key.
+    if ! ui_unattended && (exec </dev/tty) 2>/dev/null; then
         for attempt in 1 2; do
             pw=""
-            if ! read -r -t 60 -s -p "MySQL root password (saved for next time, Enter to skip): " pw </dev/tty; then
-                echo
+            # One * per character, so the operator can see the typing arrive.
+            printf 'MySQL root password (saved for next time, Enter to skip): ' >&2
+            if ! _read_masked pw 60 </dev/tty; then
+                echo >&2
+                print warning "No answer in 60 seconds. Continuing without MySQL admin access."
                 break
             fi
-            echo
+            echo >&2
             [ -n "$pw" ] || break
             if try_mysql_admin "$pw" --no-defaults -u root; then
                 save_mysql_root_cnf "$pw" && print success "MySQL root password saved to ${cnf}"
@@ -1238,6 +1945,14 @@ setup_cron() {
     local ept_path="$1"
     local cron_job="* * * * * cd ${ept_path} && ./cron.sh"
 
+    # The path goes into root's crontab unquoted, and cron reads % as a line
+    # break. Refuse anything but letters, digits and . _ - / rather than run a
+    # command nobody wrote.
+    if [[ ! "$ept_path" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
+        print error "Cannot add a cron job for '${ept_path}'. The path may hold only letters, digits and . _ - /"
+        return 1
+    fi
+
     # Ensure cron.sh is executable
     chmod +x "${ept_path}/cron.sh"
 
@@ -1256,7 +1971,7 @@ setup_cron() {
     local updated_crontab
     updated_crontab="$(
         printf '%s\n' "$current_crontab" |
-        sed -E "/^[[:space:]]*#?[[:space:]]*\*[[:space:]]\*[[:space:]]\*[[:space:]]\*[[:space:]]\*[[:space:]]+cd[[:space:]]+$(printf '%s' "${ept_path}" | sed 's|/|\\/|g')[[:space:]]+&&[[:space:]]+\\./cron\\.sh$/d"
+        sed -E "/^[[:space:]]*#?[[:space:]]*\*[[:space:]]\*[[:space:]]\*[[:space:]]\*[[:space:]]\*[[:space:]]+cd[[:space:]]+$(printf '%s' "${ept_path}" | sed -E 's|[][\\/.^$*+?(){}\|]|\\&|g')[[:space:]]+&&[[:space:]]+\\./cron\\.sh$/d"
     )"
 
     # Write back crontab with our job appended

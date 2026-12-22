@@ -58,8 +58,17 @@ mkdir -p "$(dirname "$SHARED_FN_PATH")"
 shared_fn_is_valid() {
     local file="$1"
     [ -s "$file" ] || return 1
-    grep -q '^prepare_system()' "$file" || return 1
-    grep -q '^resolve_mysql_admin()' "$file" || return 1
+    # Every helper this script calls, apart from the ones it checks for with
+    # declare -F first. A copy that lacks one would stop the upgrade part way.
+    local fn
+    for fn in print log_action error_handling prepare_system download_file verify_checksum \
+        spinner capture_commit_sha set_permissions restart_service configure_php_ini \
+        ensure_php_min_version ensure_composer ensure_opcache ensure_nodejs install_npm_packages \
+        ensure_mysql_running use_sury_repo is_valid_application_path to_absolute_path setup_cron \
+        resolve_mysql_admin mysql_admin_run ensure_gum ui_interactive ui_unattended \
+        ask_yes_no ask_text ask_multi; do
+        grep -q "^${fn}()" "$file" || return 1
+    done
     bash -n "$file" 2>/dev/null
 }
 
@@ -130,6 +139,10 @@ on_exit_restore_mysql() {
 trap on_exit_restore_mysql EXIT
 
 prepare_system
+
+# gum draws the menus and input boxes. Without it the questions are plain text.
+# A cron-triggered upgrade has no terminal, so nothing is installed or asked.
+ensure_gum || true
 
 DEFAULT_EPT_PATH="/var/www/ept"
 
@@ -290,32 +303,11 @@ if [ "$auto_detect" = true ]; then
         exit 1
     fi
 
-    # Show numbered list
-    echo ""
-    print info "Found ${#detected_paths[@]} installation(s):"
-    for i in "${!detected_paths[@]}"; do
-        echo "  $((i+1))) ${detected_paths[$i]}"
-    done
-    echo ""
+    print info "Found ${#detected_paths[@]} installation(s)."
 
     if [ "$interactive_select" = true ]; then
         # Interactive mode: let user pick which instances to update
-        printf "Enter instance numbers to update (e.g., 1,2,3) or press Enter for all: "
-        read -r selection < /dev/tty
-
-        if [ -z "$selection" ]; then
-            ept_paths=("${detected_paths[@]}")
-        else
-            IFS=',' read -ra selected_nums <<< "$selection"
-            for num in "${selected_nums[@]}"; do
-                num=$(echo "$num" | xargs)  # trim whitespace
-                idx=$((num - 1))
-                if [[ $idx -ge 0 ]] && [[ $idx -lt ${#detected_paths[@]} ]]; then
-                    ept_paths+=("${detected_paths[$idx]}")
-                fi
-            done
-        fi
-
+        mapfile -t ept_paths < <(ask_multi "Which installations should be updated?" "${detected_paths[@]}")
         if [ ${#ept_paths[@]} -eq 0 ]; then
             print error "No valid instances selected"
             exit 1
@@ -343,12 +335,8 @@ elif [ -n "$ept_path" ]; then
     log_action "EPT path is set to ${ept_path}"
 else
     # Interactive prompt for path (existing behavior)
-    echo "Enter the EPT installation path [press enter for /var/www/ept]: "
-    if read -t 60 ept_path < /dev/tty && [ -n "$ept_path" ]; then
-        : # user provided a value
-    else
-        ept_path=""
-    fi
+    # No terminal (cron, a web-triggered upgrade): ask_text takes the default.
+    ask_text ept_path "$DEFAULT_EPT_PATH" "Installation folder to update" "" "$DEFAULT_EPT_PATH"
     ept_path="$(resolve_ept_path "$ept_path")"
     if ! is_valid_application_path "$ept_path"; then
         print error "The specified path does not appear to be a valid EPT installation. Please check the path and try again."
@@ -928,16 +916,22 @@ for p in "${ept_paths[@]}"; do
     set_permissions "$p/logs" "full"
 done
 
-# Function to list databases and get the database list
+# Function to list databases and get the database list. The query runs on its
+# own first: inside mapfile's process substitution its failure was invisible,
+# and an empty list then "backed up" nothing and reported success.
 get_databases() {
+    local out
+    databases=()
     print info "Fetching available databases..."
-    local IFS=$'\n'
-    databases=($(mysql_admin_run mysql -e "SHOW DATABASES;" | sed 1d | egrep -v 'information_schema|mysql|performance_schema|sys|phpmyadmin'))
-    local -i cnt=1
-    for db in "${databases[@]}"; do
-        echo "$cnt) $db"
-        ((cnt++))
-    done
+    if ! out="$(mysql_admin_run mysql -Ne "SHOW DATABASES;")"; then
+        print error "Could not list the databases."
+        return 1
+    fi
+    mapfile -t databases < <(printf '%s\n' "$out" | grep -Ev '^(information_schema|mysql|performance_schema|sys|phpmyadmin)$' || true)
+    if [ ${#databases[@]} -eq 0 ]; then
+        print error "MySQL lists no databases to back up."
+        return 1
+    fi
 }
 
 # Function to back up selected databases
@@ -945,6 +939,7 @@ backup_database() {
     local IFS=$'\n'
     local db_list=("${databases[@]}")
     local timestamp=$(date +%Y%m%d-%H%M%S)
+    local failed=0
     for i in "$@"; do
         local db="${db_list[$i]}"
         print info "Backing up database: $db"
@@ -956,39 +951,49 @@ backup_database() {
         else
             print error "Failed to backup database: $db"
             log_action "Failed to backup database: $db"
+            failed=$((failed + 1))
         fi
     done
+    return "$failed"
 }
 
 if [ "$skip_backup" = false ]; then
     if [ "$mysql_admin_ok" != true ]; then
         print warning "Skipping database backup: no MySQL admin access."
     elif ask_yes_no "Do you want to backup the database" "no"; then
-        read -r -p "Enter the backup location [press enter to select /var/ept-backup/db/]: " backup_location < /dev/tty
+        ask_text backup_location "/var/ept-backup/db/" "Backup folder" "" "/var/ept-backup/db/"
         backup_location="${backup_location:-/var/ept-backup/db/}"
         if [ ! -d "$backup_location" ]; then
             print info "Backup directory does not exist. Creating it now..."
             mkdir -p "$backup_location" || { print error "Failed to create backup directory."; exit 1; }
         fi
         cd "$backup_location" || exit
-        get_databases
-        echo "Enter the numbers of the databases you want to backup, separated by space or comma, or type 'all' for all databases:"
-        read -r input_selections < /dev/tty
-        selected_indexes=()
-        if [[ "$input_selections" == "all" ]]; then
-            selected_indexes=("${!databases[@]}")
-        else
-            IFS=', ' read -ra selections <<<"$input_selections"
-            for selection in "${selections[@]}"; do
-                if [[ "$selection" =~ ^[0-9]+$ ]]; then
-                    selected_indexes+=($(($selection - 1)))
-                else
-                    echo "Invalid selection: $selection. Ignoring."
-                fi
+        db_backup_ok=false
+        if get_databases; then
+            mapfile -t selected_databases < <(ask_multi "Which databases should be backed up?" "${databases[@]}")
+            selected_indexes=()
+            for selected in "${selected_databases[@]}"; do
+                for i in "${!databases[@]}"; do
+                    if [ "${databases[$i]}" = "$selected" ]; then
+                        selected_indexes+=("$i")
+                    fi
+                done
             done
+            if ((${#selected_indexes[@]})) && backup_database "${selected_indexes[@]}"; then
+                db_backup_ok=true
+            fi
         fi
-        backup_database "${selected_indexes[@]}"
-        log_action "Database backup completed."
+        if $db_backup_ok; then
+            log_action "Database backup completed."
+        else
+            # The operator asked for a backup and did not get one. Going on
+            # is their call, not the script's. With nobody to ask, it stops.
+            log_action "Database backup failed or incomplete."
+            if ! ask_yes_no "The database backup did not complete. Continue the upgrade without it?" "no"; then
+                print info "Stopped before the upgrade. Nothing was updated."
+                exit 1
+            fi
+        fi
     else
         print info "Skipping database backup as per user request."
         log_action "Skipping database backup as per user request."
