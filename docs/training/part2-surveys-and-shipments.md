@@ -22,9 +22,9 @@
 - Select the scheme in **Scheme Type** (e.g., Dried Tube Specimen - HIV Serology)
 - Click **New Shipment**
 - Scroll down and configure:
-  - **Shipment Code** — auto-generated, can be customized
-  - **Result Due Date** — deadline for participant submissions
-  - **Samples** — add 3–5 samples using the **+Sample/Control** button, and set expected results for each
+    - **Shipment Code** — auto-generated, can be customized
+    - **Result Due Date** — deadline for participant submissions
+    - **Samples** — add 3–5 samples using the **+Sample/Control** button, and set expected results for each
 - Click **Add Shipment**. The shipment list opens again with your new shipment.
 
 ## 2.3 Enroll Participants to the Shipment
@@ -48,6 +48,7 @@
 ---
 
 ## Trainer Notes
+
 - Demonstrate one complete cycle: create survey → add shipment → enroll → ship
 - Highlight that a single PT Survey can contain multiple shipments (different schemes)
 - Emphasize that shipping is the trigger — nothing is visible to participants until this step

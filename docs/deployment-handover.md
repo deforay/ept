@@ -12,9 +12,9 @@ Obtain the programme owner, hosting owner and acceptance reviewer names.
 
 1. Run the version check from the installation directory:
 
-   ```bash
-   php bin/check-version-sync.php
-   ```
+    ```bash
+    php bin/check-version-sync.php
+    ```
 
 2. Record the deployment identifier from `VERSION.txt`, where present.
 3. For a Git checkout, record `git rev-parse HEAD` and `git status --short`.

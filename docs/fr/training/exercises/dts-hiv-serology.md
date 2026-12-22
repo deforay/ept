@@ -7,6 +7,7 @@ Cet exercice parcourt un cycle PT complet pour le programme **Échantillon sur t
 **Durée :** 20 à 30 minutes
 
 **Prérequis :**
+
 - Accès à une installation ePT de formation ou de test
 - Identifiants de connexion d'un administrateur (administrateur PT ou responsable PT)
 - Le modèle Excel d'importation groupée des participants (téléchargé à l'étape 1)
@@ -39,9 +40,9 @@ Cet exercice parcourt un cycle PT complet pour le programme **Échantillon sur t
 3. Cliquez sur **Importation groupée des participants**
 4. Téléchargez le modèle Excel en cliquant sur le lien du côté droit de la page
 5. Ouvrez le fichier et remplissez les informations de **8 nouveaux participants** :
-   - Les champs à **en-tête rouge** sont obligatoires (ID du participant, nom, etc.)
-   - Utilisez une convention de nommage facile à reconnaître ensuite, par exemple de `TRAIN-001` à `TRAIN-008`
-   - Définissez un mot de passe dont vous vous souviendrez pour l'étape 7. Si le mot de passe est vide, le participant reçoit le mot de passe par défaut partagé
+    - Les champs à **en-tête rouge** sont obligatoires (ID du participant, nom, etc.)
+    - Utilisez une convention de nommage facile à reconnaître ensuite, par exemple de `TRAIN-001` à `TRAIN-008`
+    - Définissez un mot de passe dont vous vous souviendrez pour l'étape 7. Si le mot de passe est vide, le participant reçoit le mot de passe par défaut partagé
 6. Enregistrez le fichier Excel et téléversez-le sur la même page
 7. Vérifiez les lignes sur l'écran de vérification. Rien n'est encore enregistré.
 8. Cliquez sur **Importer … ligne(s)**
@@ -77,18 +78,18 @@ L'inscription au programme est une configuration unique. Lorsque vous inscrivez 
 1. Votre nouvelle enquête PT doit apparaître dans la liste. Cliquez sur **Ajouter une expédition**. La liste des expéditions de l'enquête s'ouvre.
 2. Sélectionnez **Échantillon sur tube séché - Sérologie du VIH** dans **Type de programme**, puis cliquez sur **Nouvelle expédition**
 3. Faites défiler la page vers le bas et configurez :
-   - **Code de l'expédition** : gardez la valeur par défaut ou modifiez-la
-   - **Date limite de soumission des résultats** : choisissez une date située au moins quelques jours plus tard
-   - **Échantillons** : ajoutez **5 échantillons** avec le bouton **+Échantillon/Contrôle**
+    - **Code de l'expédition** : gardez la valeur par défaut ou modifiez-la
+    - **Date limite de soumission des résultats** : choisissez une date située au moins quelques jours plus tard
+    - **Échantillons** : ajoutez **5 échantillons** avec le bouton **+Échantillon/Contrôle**
 4. Pour chaque échantillon, définissez le **résultat de référence attendu**. Variez les résultats pour que les participants puissent être évalués correctement :
 
-   | Échantillon | Résultat attendu suggéré |
-   |--------|--------------------------|
-   | Échantillon 1 | VIH positif |
-   | Échantillon 2 | VIH négatif |
-   | Échantillon 3 | VIH positif |
-   | Échantillon 4 | VIH négatif |
-   | Échantillon 5 | VIH positif |
+    | Échantillon | Résultat attendu suggéré |
+    |--------|--------------------------|
+    | Échantillon 1 | VIH positif |
+    | Échantillon 2 | VIH négatif |
+    | Échantillon 3 | VIH positif |
+    | Échantillon 4 | VIH négatif |
+    | Échantillon 5 | VIH positif |
 
 5. Cliquez sur **Ajouter une expédition**
 
@@ -129,10 +130,10 @@ Répétez cette étape pour **au moins 3 des 8 participants** que vous avez cré
 4. Trouvez l'expédition créée à l'étape 4
 5. Cliquez sur **Saisir la réponse**
 6. Remplissez le formulaire de résultats pour chaque échantillon :
-   - **Kit de test** : sélectionnez n'importe quel kit de test dans la liste déroulante pour le Test-1 (et pour les Test-2 et Test-3, le cas échéant)
-   - **Résultats de chaque test** : sélectionnez RÉACTIF ou NON RÉACTIF pour chaque test
-   - **Interprétation finale** : sélectionnez POSITIF ou NÉGATIF
-   - **Champs de documentation** : renseignez le numéro de lot, la date d'expiration, etc. (ils comptent pour le score de documentation)
+    - **Kit de test** : sélectionnez n'importe quel kit de test dans la liste déroulante pour le Test-1 (et pour les Test-2 et Test-3, le cas échéant)
+    - **Résultats de chaque test** : sélectionnez RÉACTIF ou NON RÉACTIF pour chaque test
+    - **Interprétation finale** : sélectionnez POSITIF ou NÉGATIF
+    - **Champs de documentation** : renseignez le numéro de lot, la date d'expiration, etc. (ils comptent pour le score de documentation)
 7. Cliquez sur **Envoyer**
 8. Si une page de vérification s'ouvre, vérifiez les réponses, puis cliquez sur le bouton vert **Confirmer la réponse** en bas de la page
 9. Déconnectez-vous et recommencez avec le participant suivant
@@ -162,9 +163,9 @@ Répétez cette étape pour **au moins 3 des 8 participants** que vous avez cré
 3. Trouvez votre expédition (utilisez la zone de recherche) et cliquez sur **Voir**
 4. Faites défiler jusqu'en bas de la page et cliquez sur le bouton vert **Évaluer**
 5. Examinez le tableau des résultats. Vous devez voir :
-   - les participants ayant soumis des résultats corrects marqués **Réussi**
-   - les participants ayant soumis des résultats incorrects marqués **Échec**
-   - un **Score de réponse** (exactitude des tests) et un **Score de documentation** pour chaque participant
+    - les participants ayant soumis des résultats corrects marqués **Réussi**
+    - les participants ayant soumis des résultats incorrects marqués **Échec**
+    - un **Score de réponse** (exactitude des tests) et un **Score de documentation** pour chaque participant
 
 > **Remarque :** vous pouvez lancer l'évaluation plusieurs fois, et elle reste invisible pour les participants. Utilisez-la pour vérifier que les résultats sont correctement notés avant de générer les rapports.
 
@@ -191,11 +192,11 @@ Répétez cette étape pour **au moins 3 des 8 participants** que vous avez cré
 1. Allez dans **Rapports → Rapport sur les expéditions**
 2. Trouvez votre expédition et cliquez sur le **lien vert du code de l'expédition**
 3. Ouvrez le fichier Excel téléchargé. Il contient cinq feuilles, dont les noms restent en anglais :
-   - **Participant List** : le code, le nom et les coordonnées de chaque participant
-   - **Results Reported** : les kits de test et les résultats déclarés par chaque participant pour chaque échantillon
-   - **Panel Score** : les réponses correctes par échantillon, leur nombre et le pourcentage de réponses correctes
-   - **Documentation Score** : le score de documentation de chaque participant
-   - **Total Score** : le score du panel, le score de documentation, le score total, la performance globale et les motifs d'échec
+    - **Participant List** : le code, le nom et les coordonnées de chaque participant
+    - **Results Reported** : les kits de test et les résultats déclarés par chaque participant pour chaque échantillon
+    - **Panel Score** : les réponses correctes par échantillon, leur nombre et le pourcentage de réponses correctes
+    - **Documentation Score** : le score de documentation de chaque participant
+    - **Total Score** : le score du panel, le score de documentation, le score total, la performance globale et les motifs d'échec
 
 ---
 

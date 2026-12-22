@@ -22,10 +22,10 @@
 - Find the shipment in the list (look for the shipment code and due date)
 - Click **Enter Response**
 - Fill in the result form:
-  - Select test kits used for each test
-  - Enter results for each sample
-  - Provide final interpretation
-  - Fill in any documentation fields (lot numbers, expiry dates, etc.)
+    - Select test kits used for each test
+    - Enter results for each sample
+    - Provide final interpretation
+    - Fill in any documentation fields (lot numbers, expiry dates, etc.)
 - Click **Submit**
 - If a review page opens, check the answers, then click the green **Confirm Response** button at the bottom. The response is not saved until you confirm.
 
@@ -40,6 +40,7 @@
 ---
 
 ## Trainer Notes
+
 - For step-down participant training, start here — no admin context needed
 - Walk through at least one full result entry live
 - Point out the due date and stress timely submission

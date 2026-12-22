@@ -159,6 +159,7 @@ public function evaluate($shipmentResult, $shipmentId, $reEvaluate = false)
 | `get{Scheme}Samples()` | Retrieve sample data |
 
 **Model Sizes (complexity indicator):**
+
 - Dts.php: 173K (most complex, multiple algorithms)
 - Tb.php: 142K (molecular and microscopy)
 - Vl.php: 140K (Z-score calculations)
@@ -188,6 +189,7 @@ public function responseAction()
 ```
 
 **Common Controller Actions:**
+
 - `responseAction()` - Main response entry (GET: show form, POST: save)
 - `downloadAction()` - Download reference data/reports
 - `deleteAction()` - Delete response (if applicable)
@@ -504,66 +506,66 @@ CREATE TABLE response_result_newscheme (
 
 - **Complexity**: High (multiple algorithms, RTRI support, syphilis testing)
 - **Key Features**:
-  - 2 or 3 test panel configuration
-  - Multiple testing algorithms (Serial, Parallel, etc.)
-  - EIA/WB/Geenius modals for detailed results
-  - Optional syphilis and RTRI testing
-  - Algorithm-based scoring
+    - 2 or 3 test panel configuration
+    - Multiple testing algorithms (Serial, Parallel, etc.)
+    - EIA/WB/Geenius modals for detailed results
+    - Optional syphilis and RTRI testing
+    - Algorithm-based scoring
 
 ### VL (Viral Load)
 
 - **Complexity**: High (quantitative analysis)
 - **Key Features**:
-  - Z-score based evaluation
-  - Assay-specific range calculations
-  - TND (Target Not Detected) handling
-  - Log10 conversion support
-  - File upload for raw data
+    - Z-score based evaluation
+    - Assay-specific range calculations
+    - TND (Target Not Detected) handling
+    - Log10 conversion support
+    - File upload for raw data
 
 ### TB (Tuberculosis)
 
 - **Complexity**: High (multiple assay types)
 - **Key Features**:
-  - Molecular vs Microscopy test types
-  - GeneXpert MTB/RIF and Ultra support
-  - Rif resistance detection
-  - Probe values (A, B, C, D, E)
-  - Instrument tracking
-  - Draft save capability
+    - Molecular vs Microscopy test types
+    - GeneXpert MTB/RIF and Ultra support
+    - Rif resistance detection
+    - Probe values (A, B, C, D, E)
+    - Instrument tracking
+    - Draft save capability
 
 ### EID (Early Infant Diagnosis)
 
 - **Complexity**: Low (simplest scheme)
 - **Key Features**:
-  - Binary result matching
-  - CT/OD value capture
-  - Extraction assay selection
+    - Binary result matching
+    - CT/OD value capture
+    - Extraction assay selection
 
 ### Recency
 
 - **Complexity**: Medium
 - **Key Features**:
-  - RTRI algorithm support
-  - Control/Verification/Longterm line interpretation
-  - Recency classification (Negative/Recent/Long-term)
+    - RTRI algorithm support
+    - Control/Verification/Longterm line interpretation
+    - Recency classification (Negative/Recent/Long-term)
 
 ### COVID-19
 
 - **Complexity**: Medium
 - **Key Features**:
-  - 1-3 test platform support
-  - PCR reagent tracking
-  - Gene type identification
-  - Platform validation
+    - 1-3 test platform support
+    - PCR reagent tracking
+    - Gene type identification
+    - Platform validation
 
 ### Custom Tests
 
 - **Complexity**: Configurable
 - **Key Features**:
-  - Supports qualitative and quantitative tests
-  - Configurable pass/fail thresholds
-  - Dynamic field configuration
-  - Custom test kit management
+    - Supports qualitative and quantitative tests
+    - Configurable pass/fail thresholds
+    - Dynamic field configuration
+    - Custom test kit management
 
 ---
 

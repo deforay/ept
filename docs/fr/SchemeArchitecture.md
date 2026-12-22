@@ -159,6 +159,7 @@ public function evaluate($shipmentResult, $shipmentId, $reEvaluate = false)
 | `get{Scheme}Samples()` | Lecture des données des échantillons |
 
 **Taille des modèles (indicateur de complexité) :**
+
 - Dts.php : 173K (le plus complexe, plusieurs algorithmes)
 - Tb.php : 142K (moléculaire et microscopie)
 - Vl.php : 140K (calculs de Z-score)
@@ -188,6 +189,7 @@ public function responseAction()
 ```
 
 **Actions courantes des contrôleurs :**
+
 - `responseAction()` : saisie principale de la réponse (GET : affiche le formulaire, POST : enregistre)
 - `downloadAction()` : télécharge les données de référence ou les rapports
 - `deleteAction()` : supprime la réponse (le cas échéant)
@@ -504,66 +506,66 @@ CREATE TABLE response_result_newscheme (
 
 - **Complexité** : élevée (plusieurs algorithmes, prise en charge du RTRI, test de la syphilis)
 - **Fonctionnalités principales** :
-  - Configuration du panel à 2 ou 3 tests
-  - Plusieurs algorithmes de test (série, parallèle, etc.)
-  - Fenêtres modales EIA/WB/Geenius pour les résultats détaillés
-  - Tests de la syphilis et RTRI facultatifs
-  - Notation selon l'algorithme
+    - Configuration du panel à 2 ou 3 tests
+    - Plusieurs algorithmes de test (série, parallèle, etc.)
+    - Fenêtres modales EIA/WB/Geenius pour les résultats détaillés
+    - Tests de la syphilis et RTRI facultatifs
+    - Notation selon l'algorithme
 
 ### VL (charge virale) {#vl-viral-load}
 
 - **Complexité** : élevée (analyse quantitative)
 - **Fonctionnalités principales** :
-  - Évaluation fondée sur le Z-score
-  - Calcul des plages par technique
-  - Traitement des résultats TND (Target Not Detected, cible non détectée)
-  - Prise en charge de la conversion en log10
-  - Envoi de fichiers de données brutes
+    - Évaluation fondée sur le Z-score
+    - Calcul des plages par technique
+    - Traitement des résultats TND (Target Not Detected, cible non détectée)
+    - Prise en charge de la conversion en log10
+    - Envoi de fichiers de données brutes
 
 ### TB (tuberculose) {#tb-tuberculosis}
 
 - **Complexité** : élevée (plusieurs types de techniques)
 - **Fonctionnalités principales** :
-  - Types de tests moléculaire ou microscopie
-  - Prise en charge de GeneXpert MTB/RIF et Ultra
-  - Détection de la résistance à la rifampicine
-  - Valeurs des sondes (A, B, C, D, E)
-  - Suivi des instruments
-  - Enregistrement en brouillon
+    - Types de tests moléculaire ou microscopie
+    - Prise en charge de GeneXpert MTB/RIF et Ultra
+    - Détection de la résistance à la rifampicine
+    - Valeurs des sondes (A, B, C, D, E)
+    - Suivi des instruments
+    - Enregistrement en brouillon
 
 ### EID (diagnostic précoce du nourrisson) {#eid-early-infant-diagnosis}
 
 - **Complexité** : faible (le programme le plus simple)
 - **Fonctionnalités principales** :
-  - Correspondance de résultats binaires
-  - Saisie des valeurs CT/OD
-  - Choix de la technique d'extraction
+    - Correspondance de résultats binaires
+    - Saisie des valeurs CT/OD
+    - Choix de la technique d'extraction
 
 ### Recency {#recency}
 
 - **Complexité** : moyenne
 - **Fonctionnalités principales** :
-  - Prise en charge de l'algorithme RTRI
-  - Interprétation des lignes de contrôle, de vérification et long terme
-  - Classification de récence (négatif, récent, long terme)
+    - Prise en charge de l'algorithme RTRI
+    - Interprétation des lignes de contrôle, de vérification et long terme
+    - Classification de récence (négatif, récent, long terme)
 
 ### COVID-19 {#covid-19}
 
 - **Complexité** : moyenne
 - **Fonctionnalités principales** :
-  - Prise en charge de 1 à 3 plateformes de test
-  - Suivi des réactifs PCR
-  - Identification des types de gènes
-  - Validation des plateformes
+    - Prise en charge de 1 à 3 plateformes de test
+    - Suivi des réactifs PCR
+    - Identification des types de gènes
+    - Validation des plateformes
 
 ### Tests personnalisés {#custom-tests}
 
 - **Complexité** : configurable
 - **Fonctionnalités principales** :
-  - Prise en charge des tests qualitatifs et quantitatifs
-  - Seuils de réussite et d'échec configurables
-  - Configuration dynamique des champs
-  - Gestion de kits de test personnalisés
+    - Prise en charge des tests qualitatifs et quantitatifs
+    - Seuils de réussite et d'échec configurables
+    - Configuration dynamique des champs
+    - Gestion de kits de test personnalisés
 
 ---
 

@@ -155,6 +155,7 @@ flowchart TD
 **Add Shipment** opens the shipment list of that survey. Pick the **Scheme Type**, then click **New Shipment**.
 
 For each shipment:
+
 - Set Shipment Code (auto-generated or custom)
 - Set Result Due Date
 - Add reference samples with expected results (qualitative tests)

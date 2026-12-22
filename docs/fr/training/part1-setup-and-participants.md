@@ -13,19 +13,21 @@
 - Ouvrez la page de connexion de l'administration
 - Connectez-vous avec les identifiants d'un administrateur PT ou d'un responsable PT
 - Faites une visite rapide du tableau de bord et de la barre de menus en haut de l'écran :
-  - **Configurer** : paramètres du système, participants, inscriptions
-  - **Gérer** : enquêtes PT et expéditions
-  - **Analyse** : évaluation, rapports, finalisation
-  - **Rapports** : rapports sur les expéditions et les performances
+    - **Configurer** : paramètres du système, participants, inscriptions
+    - **Gérer** : enquêtes PT et expéditions
+    - **Analyse** : évaluation, rapports, finalisation
+    - **Rapports** : rapports sur les expéditions et les performances
 
 ## 1.2 Ajouter des participants {#12-adding-participants}
 
 **Un seul participant :**
+
 - Allez dans **Configurer → Participants au PT → Ajouter un nouveau participant**
 - Remplissez les champs obligatoires (nom, identifiant unique, coordonnées)
 - Enregistrez
 
 **Importation groupée (recommandée pour les grands groupes) :**
+
 - Allez dans **Configurer → Participants au PT → Importation groupée des participants**
 - Téléchargez le modèle Excel (lien sur le côté droit de la page)
 - Remplissez les informations des participants. Les champs à en-tête rouge sont obligatoires.
@@ -53,6 +55,7 @@ Pour un grand nombre de participants, utilisez **Importation en masse d'inscript
 ---
 
 ## Notes pour le formateur {#trainer-notes}
+
 - Préparez les données des participants dans le modèle Excel avant la séance
 - Insistez sur la différence entre l'inscription au programme (configuration unique) et l'inscription à l'expédition (pour chaque enquête)
 - Si le déploiement utilise des gestionnaires de données, expliquez brièvement que chaque participant doit avoir au moins un gestionnaire de données associé (**Configurer → Correspondance participants/identifiants de connexion**)

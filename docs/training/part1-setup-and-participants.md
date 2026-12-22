@@ -13,19 +13,21 @@
 - Navigate to the admin login page
 - Log in with PT Administrator / PT Manager credentials
 - Quick tour of the dashboard and the menu bar across the top:
-  - **Configure** — system settings, participants, enrollments
-  - **Manage** — PT Surveys and shipments
-  - **Analyze** — evaluation, reports, finalization
-  - **Reports** — shipment and performance reports
+    - **Configure** — system settings, participants, enrollments
+    - **Manage** — PT Surveys and shipments
+    - **Analyze** — evaluation, reports, finalization
+    - **Reports** — shipment and performance reports
 
 ## 1.2 Adding Participants
 
 **Single participant:**
+
 - Go to **Configure → PT Participants → Add New Participant**
 - Fill in required fields (name, unique identifier, contact details)
 - Save
 
 **Bulk import (recommended for large groups):**
+
 - Go to **Configure → PT Participants → Bulk Import Participants**
 - Download the Excel template (link on the right side of the page)
 - Fill in participant details — fields with red headings are required
@@ -53,6 +55,7 @@ For many participants, use **Bulk Import Enrollment**. You upload an Excel file,
 ---
 
 ## Trainer Notes
+
 - Have participant data ready in the Excel template before the session
 - Emphasize the difference between scheme enrollment (one-time setup) and shipment enrollment (per-survey)
 - If the deployment uses Data Managers, briefly explain that each participant needs at least one Data Manager assigned (**Configure → Participant Login Map**)
