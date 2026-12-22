@@ -84,6 +84,7 @@
             "@php tests/override-corrective-actions.php",
             "@php tests/exclude-non-responder.php",
             "@php tests/shipment-export-total-score.php",
+            "@php tests/recency-documentation-score.php",
             "@php tests/form-field-values.php",
             "@php tests/restore-late-response.php",
             "@php tests/participation-counts.php",

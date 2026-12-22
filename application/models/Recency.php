@@ -333,15 +333,18 @@ class Application_Model_Recency
             // Only for Dried samples we will do this check
 
             // Testing should be done within 24*($sampleRehydrateDays) hours of rehydration.
-            $sampleRehydrationDate = new DateTime($attributes['sample_rehydration_date']);
-            $testedOnDate = new DateTime($results[0]['shipment_test_date']);
-            $interval = $sampleRehydrationDate->diff($testedOnDate);
+            $rehydratedOn = trim((string) ($attributes['sample_rehydration_date'] ?? ''));
+            $testedOn = trim((string) ($results[0]['shipment_test_date'] ?? ''));
+            // null when either date is missing. A missing date never counts as tested in time.
+            $daysToTest = ($rehydratedOn !== '' && $testedOn !== '')
+                ? (new DateTime($rehydratedOn))->diff(new DateTime($testedOn))->days
+                : null;
 
             $recencySampleRehydrateDays = Pt_Commons_SchemeConfig::get('recency.sampleRehydrateDays') ?? 1;
 
             // we can allow testers to test upto sampleRehydrateDays or sampleRehydrateDays + 1
-            if (empty($attributes['sample_rehydration_date']) || $interval->days < $recencySampleRehydrateDays || $interval->days > ($recencySampleRehydrateDays + 1)) {
-                $failureReason[] = [
+            if ($daysToTest === null || $daysToTest < $recencySampleRehydrateDays || $daysToTest > ($recencySampleRehydrateDays + 1)) {
+                $failureReasonsArray[] = [
                     'warning' => 'Testing not done within specified time of rehydration as per SOP.',
                     'correctiveAction' => 'Review and refer to National SOP for testing. Testing should be done within specified time of rehydration.',
                 ];
