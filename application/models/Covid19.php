@@ -347,15 +347,18 @@ class Application_Model_Covid19
             //D.7
 
             // Testing should be done within 24*($sampleRehydrateDays) hours of rehydration.
-            $sampleRehydrationDate = new DateTime($attributes['sample_rehydration_date']);
-            $testedOnDate = new DateTime($results[0]['shipment_test_date']);
-            $interval = $sampleRehydrationDate->diff($testedOnDate);
+            $rehydratedOn = trim((string) ($attributes['sample_rehydration_date'] ?? ''));
+            $testedOn = trim((string) ($results[0]['shipment_test_date'] ?? ''));
+            // null when either date is missing. A missing date never counts as tested in time.
+            $daysToTest = ($rehydratedOn !== '' && $testedOn !== '')
+                ? (new DateTime($rehydratedOn))->diff(new DateTime($testedOn))->days
+                : null;
 
             $sampleRehydrateDays = $config['sampleRehydrateDays'];
             //$rehydrateHours = $sampleRehydrateDays * 24;
 
             // we can allow testers to test upto sampleRehydrateDays or sampleRehydrateDays + 1
-            if (empty($attributes['sample_rehydration_date']) || $interval->days < $sampleRehydrateDays || $interval->days > ($sampleRehydrateDays + 1)) {
+            if ($daysToTest === null || $daysToTest < $sampleRehydrateDays || $daysToTest > ($sampleRehydrateDays + 1)) {
                 $failureReason[] = [
                     'warning' => 'Testing not done within specified time of rehydration as per SOP.',
                     'correctiveAction' => $correctiveActions[14],
