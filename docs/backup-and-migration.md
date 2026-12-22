@@ -143,64 +143,64 @@ Have all of these ready before you start.
 
 1. Find the folder the website serves:
 
-   ```bash
-   grep -rh DocumentRoot /etc/apache2/sites-enabled/
-   ```
+    ```bash
+    grep -rh DocumentRoot /etc/apache2/sites-enabled/
+    ```
 
-   The installation folder is that path without `/public`. The rest of this guide calls it `OLD`. Replace `OLD` with that folder in every command. A server can hold several old copies of ePT. Only the folder Apache serves is live.
+    The installation folder is that path without `/public`. The rest of this guide calls it `OLD`. Replace `OLD` with that folder in every command. A server can hold several old copies of ePT. Only the folder Apache serves is live.
 
 2. Note the database name, user and password:
 
-   ```bash
-   sudo grep '^resources.db.params' OLD/application/configs/application.ini
-   ```
+    ```bash
+    sudo grep '^resources.db.params' OLD/application/configs/application.ini
+    ```
 
 ### Step 2. Pack everything on the old server
 
 1. Stop the website and scheduled jobs, so nothing changes during the move. They stay stopped after a reboot.
 
-   ```bash
-   sudo systemctl disable --now apache2 cron
-   ```
+    ```bash
+    sudo systemctl disable --now apache2 cron
+    ```
 
 2. Create the folder that holds everything you move:
 
-   ```bash
-   sudo mkdir -p /var/ept-move
-   sudo chmod 700 /var/ept-move
-   ```
+    ```bash
+    sudo mkdir -p /var/ept-move
+    sudo chmod 700 /var/ept-move
+    ```
 
-   The folder holds passwords and the whole database, so only root can read it.
+    The folder holds passwords and the whole database, so only root can read it.
 
 3. Back up the database into that folder. If `OLD/vendor/bin/db-tools` exists, run:
 
-   ```bash
-   cd OLD
-   sudo php vendor/bin/db-tools backup --no-encrypt --compression=gzip --output-dir=/var/ept-move
-   ```
+    ```bash
+    cd OLD
+    sudo php vendor/bin/db-tools backup --no-encrypt --compression=gzip --output-dir=/var/ept-move
+    ```
 
-   Older installs have no `db-tools`, and some older `db-tools` versions reject these options. In either case, run `mysqldump` with the database user from Step 1 instead, and enter its password when asked:
+    Older installs have no `db-tools`, and some older `db-tools` versions reject these options. In either case, run `mysqldump` with the database user from Step 1 instead, and enter its password when asked:
 
-   ```bash
-   mysqldump -u DB_USER -p --single-transaction --no-tablespaces --default-character-set=utf8mb4 DB_NAME | gzip | sudo tee /var/ept-move/ept-database.sql.gz >/dev/null
-   ```
+    ```bash
+    mysqldump -u DB_USER -p --single-transaction --no-tablespaces --default-character-set=utf8mb4 DB_NAME | gzip | sudo tee /var/ept-move/ept-database.sql.gz >/dev/null
+    ```
 
 4. Pack the settings, uploads, reports and certificate templates:
 
-   ```bash
-   cd OLD
-   sudo tar --ignore-failed-read -czf /var/ept-move/ept-files.tar.gz \
-     application/configs/application.ini \
-     application/configs/.env \
-     application/configs/config.ini \
-     public/uploads \
-     downloads \
-     scheduled-jobs/certificate-templates \
-     scheduled-jobs/certificate \
-     scheduled-jobs/certificates
-   ```
+    ```bash
+    cd OLD
+    sudo tar --ignore-failed-read -czf /var/ept-move/ept-files.tar.gz \
+      application/configs/application.ini \
+      application/configs/.env \
+      application/configs/config.ini \
+      public/uploads \
+      downloads \
+      scheduled-jobs/certificate-templates \
+      scheduled-jobs/certificate \
+      scheduled-jobs/certificates
+    ```
 
-   Some of these files do not exist on every install. `tar` skips the missing ones. Older installs keep certificates in `scheduled-jobs/certificate` or `scheduled-jobs/certificates`.
+    Some of these files do not exist on every install. `tar` skips the missing ones. Older installs keep certificates in `scheduled-jobs/certificate` or `scheduled-jobs/certificates`.
 
 Run `ls -lh /var/ept-move`. The folder holds a database backup ending in `.sql.gz` and `ept-files.tar.gz`.
 
@@ -210,18 +210,18 @@ In these commands, replace `NEW` with the new server's IP address.
 
 1. On the old server, let it log in to the new server. Enter the new server's password when asked:
 
-   ```bash
-   sudo test -f /root/.ssh/id_ed25519 || sudo ssh-keygen -t ed25519 -N "" -f /root/.ssh/id_ed25519
-   sudo ssh-copy-id -i /root/.ssh/id_ed25519.pub root@NEW
-   ```
+    ```bash
+    sudo test -f /root/.ssh/id_ed25519 || sudo ssh-keygen -t ed25519 -N "" -f /root/.ssh/id_ed25519
+    sudo ssh-copy-id -i /root/.ssh/id_ed25519.pub root@NEW
+    ```
 
-   If `ssh-copy-id` fails with `Permission denied (publickey)`, the new server accepts only SSH keys. Add the contents of `/root/.ssh/id_ed25519.pub` to `/root/.ssh/authorized_keys` on the new server instead.
+    If `ssh-copy-id` fails with `Permission denied (publickey)`, the new server accepts only SSH keys. Add the contents of `/root/.ssh/id_ed25519.pub` to `/root/.ssh/authorized_keys` on the new server instead.
 
 2. Copy the folder:
 
-   ```bash
-   sudo scp -rp /var/ept-move root@NEW:/root/
-   ```
+    ```bash
+    sudo scp -rp /var/ept-move root@NEW:/root/
+    ```
 
 If the old server cannot reach the new one, copy the folder through your own computer, or use a USB drive. Put it at `/root/ept-move` on the new server. Do not use `/tmp`, because the server clears it when it restarts.
 
@@ -231,56 +231,56 @@ Run these commands on the new server.
 
 1. Download and run setup, without the old database:
 
-   ```bash
-   cd ~
-   wget -O ept-setup.sh https://raw.githubusercontent.com/deforay/ept/master/bin/setup.sh
-   chmod +x ept-setup.sh
-   sudo ./ept-setup.sh
-   ```
+    ```bash
+    cd ~
+    wget -O ept-setup.sh https://raw.githubusercontent.com/deforay/ept/master/bin/setup.sh
+    chmod +x ept-setup.sh
+    sudo ./ept-setup.sh
+    ```
 
 2. Answer the setup questions:
 
-   | Setup asks for | Answer |
-   | --- | --- |
-   | Installation path | Press Enter to accept `/var/www/ept`. |
-   | MySQL root password | Choose a new strong password. Write it down. It also encrypts this server's backups. |
-   | Domain name | Enter the domain the old server used. |
-   | SSL (HTTPS) with Let's Encrypt | Answer no. Step 8 sets up HTTPS. |
-   | First admin account: name, email and password | Enter any details. This account is temporary. The old database replaces it in Step 7. |
+    | Setup asks for | Answer |
+    | --- | --- |
+    | Installation path | Press Enter to accept `/var/www/ept`. |
+    | MySQL root password | Choose a new strong password. Write it down. It also encrypts this server's backups. |
+    | Domain name | Enter the domain the old server used. |
+    | SSL (HTTPS) with Let's Encrypt | Answer no. Step 8 sets up HTTPS. |
+    | First admin account: name, email and password | Enter any details. This account is temporary. The old database replaces it in Step 7. |
 
 3. Confirm the new server works before you bring any data across:
 
-   ```bash
-   php -v | head -1
-   systemctl is-active apache2 mysql
-   ept check
-   ```
+    ```bash
+    php -v | head -1
+    systemctl is-active apache2 mysql
+    ept check
+    ```
 
-   Expect PHP 8.4.27 or later, or 8.5.12 or later, and `active` twice. Ubuntu 26.04's own PHP 8.5.4 also passes, because Ubuntu patched it. `ept check` warns that no database backups exist. That warning is expected until Step 9. If any other check fails, stop here. The old server is unchanged, so you can turn it back on with `sudo systemctl enable --now apache2 cron`.
+    Expect PHP 8.4.27 or later, or 8.5.12 or later, and `active` twice. Ubuntu 26.04's own PHP 8.5.4 also passes, because Ubuntu patched it. `ept check` warns that no database backups exist. That warning is expected until Step 9. If any other check fails, stop here. The old server is unchanged, so you can turn it back on with `sudo systemctl enable --now apache2 cron`.
 
 ### Step 5. Restore the files
 
 1. Stop scheduled jobs on the new server until the move is finished:
 
-   ```bash
-   sudo systemctl stop cron
-   ```
+    ```bash
+    sudo systemctl stop cron
+    ```
 
 2. Unpack the files. Keep the old settings file aside, because setup already wrote a current one:
 
-   ```bash
-   cd /var/www/ept
-   sudo tar -xzf /root/ept-move/ept-files.tar.gz -C /var/www/ept --exclude=application/configs/application.ini
-   sudo tar -xzf /root/ept-move/ept-files.tar.gz -C /root/ept-move application/configs/application.ini
-   ```
+    ```bash
+    cd /var/www/ept
+    sudo tar -xzf /root/ept-move/ept-files.tar.gz -C /var/www/ept --exclude=application/configs/application.ini
+    sudo tar -xzf /root/ept-move/ept-files.tar.gz -C /root/ept-move application/configs/application.ini
+    ```
 
 3. Remove write access for everyone else. Old servers sometimes have files open to everyone (777), and `tar` keeps those modes.
 
-   ```bash
-   sudo chmod -R o-w application/configs public/uploads downloads scheduled-jobs
-   ```
+    ```bash
+    sudo chmod -R o-w application/configs public/uploads downloads scheduled-jobs
+    ```
 
-   Do not reset the files to 755 or 644. Setup grants access through ACLs, and a full `chmod` would take write access away from the app and from sudo users.
+    Do not reset the files to 755 or 644. Setup grants access through ACLs, and a full `chmod` would take write access away from the app and from sudo users.
 
 ### Step 6. Copy the server's own settings
 
@@ -288,15 +288,15 @@ Do not copy the old `application.ini` over the new one. An older file lacks sett
 
 1. Show the old settings to carry across:
 
-   ```bash
-   sudo grep -E '^(email\.|security\.salt|timezone|whatsapp\.)' /root/ept-move/application/configs/application.ini
-   ```
+    ```bash
+    sudo grep -E '^(email\.|security\.salt|timezone|whatsapp\.)' /root/ept-move/application/configs/application.ini
+    ```
 
 2. Open the new settings file:
 
-   ```bash
-   sudo nano /var/www/ept/application/configs/application.ini
-   ```
+    ```bash
+    sudo nano /var/www/ept/application/configs/application.ini
+    ```
 
 3. Set each `email.` line to its old value. This covers the mail server, login, password and sender. Older settings files have no `email.fromEmail` line. If the new `email.fromEmail` is empty, set it to the mail login address. Most mail servers, Microsoft 365 among them, accept only the login address as sender.
 4. If the old file has a `security.salt` line with a value, set the new `security.salt` line to that value. Without the old salt, temporary passwords and download links that ePT already sent stop working.
@@ -308,49 +308,49 @@ Do not copy the old `application.ini` over the new one. An older file lacks sett
 
 1. Replace the empty database that setup created with the old one:
 
-   ```bash
-   DB=$(grep -m1 '^resources.db.params.dbname' /var/www/ept/application/configs/application.ini | sed 's/.*= *//')
-   sudo mysql -e "DROP DATABASE \`$DB\`; CREATE DATABASE \`$DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
-   gunzip -c /root/ept-move/*.sql.gz | sudo mysql "$DB"
-   ```
+    ```bash
+    DB=$(grep -m1 '^resources.db.params.dbname' /var/www/ept/application/configs/application.ini | sed 's/.*= *//')
+    sudo mysql -e "DROP DATABASE \`$DB\`; CREATE DATABASE \`$DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+    gunzip -c /root/ept-move/*.sql.gz | sudo mysql "$DB"
+    ```
 
 2. Upgrade the database to the current version:
 
-   ```bash
-   ept post-update
-   ```
+    ```bash
+    ept post-update
+    ```
 
-   This step repairs and upgrades the database, and moves the old `config.ini` settings into the database. On installs several years old it can take a long time. Old versions stored passwords as plain text, and this step encrypts each one, at about one second per account. Do not interrupt it.
+    This step repairs and upgrades the database, and moves the old `config.ini` settings into the database. On installs several years old it can take a long time. Old versions stored passwords as plain text, and this step encrypts each one, at about one second per account. Do not interrupt it.
 
 3. Check for email that the old server queued but never sent:
 
-   ```bash
-   sudo mysql "$DB" -e "SELECT status, COUNT(*) FROM temp_mail GROUP BY status"
-   sudo mysql "$DB" -e "SELECT subject, COUNT(*) FROM temp_mail WHERE status = 'pending' GROUP BY subject"
-   ```
+    ```bash
+    sudo mysql "$DB" -e "SELECT status, COUNT(*) FROM temp_mail GROUP BY status"
+    sudo mysql "$DB" -e "SELECT subject, COUNT(*) FROM temp_mail WHERE status = 'pending' GROUP BY subject"
+    ```
 
-   When scheduled jobs start, the new server sends `pending` messages that are less than seven days old. On an install upgraded from an older version, the upgrade dates every queued message to the day of the move, so old messages count as new. If the queue holds old messages, such as stale password resets, cancel them:
+    When scheduled jobs start, the new server sends `pending` messages that are less than seven days old. On an install upgraded from an older version, the upgrade dates every queued message to the day of the move, so old messages count as new. If the queue holds old messages, such as stale password resets, cancel them:
 
-   ```bash
-   sudo mysql "$DB" -e "UPDATE temp_mail SET status = 'cancelled' WHERE status = 'pending'"
-   ```
+    ```bash
+    sudo mysql "$DB" -e "UPDATE temp_mail SET status = 'cancelled' WHERE status = 'pending'"
+    ```
 
 4. Check for participant emails that were scheduled to go out during the move. Scheduled jobs send each one whose time has passed:
 
-   ```bash
-   sudo mysql "$DB" -e "SELECT id, subject, scheduled_at FROM email_participants WHERE status = 'scheduled'"
-   ```
+    ```bash
+    sudo mysql "$DB" -e "SELECT id, subject, scheduled_at FROM email_participants WHERE status = 'scheduled'"
+    ```
 
-   Pause or reschedule any you do not want sent, from the admin pages, after the move.
+    Pause or reschedule any you do not want sent, from the admin pages, after the move.
 
 5. Start scheduled jobs, and check the server:
 
-   ```bash
-   sudo systemctl start cron
-   ept check
-   ```
+    ```bash
+    sudo systemctl start cron
+    ept check
+    ```
 
-   Fix each problem `ept check` lists before you continue. The warning about missing backups is expected until Step 9.
+    Fix each problem `ept check` lists before you continue. The warning about missing backups is expected until Step 9.
 
 ### Step 8. Point the domain to the new server
 
@@ -358,22 +358,22 @@ Do not copy the old `application.ini` over the new one. An older file lacks sett
 
 2. Check the domain's own name servers. They answer with the new address within minutes:
 
-   ```bash
-   dig +short NS example.org
-   dig +short your-domain.org @NAME-SERVER
-   ```
+    ```bash
+    dig +short NS example.org
+    dig +short your-domain.org @NAME-SERVER
+    ```
 
-   In the first command, use the domain that holds the DNS records. For `ept.example.org`, that is `example.org`. Replace `NAME-SERVER` with one of the names it returns.
+    In the first command, use the domain that holds the DNS records. For `ept.example.org`, that is `example.org`. Replace `NAME-SERVER` with one of the names it returns.
 
-   Other resolvers keep the old address until the record's TTL runs out, usually up to an hour. If your own computer still reaches the old server, clear its DNS cache.
+    Other resolvers keep the old address until the record's TTL runs out, usually up to an hour. If your own computer still reaches the old server, clear its DNS cache.
 
 3. When the name servers answer with the new address, turn on HTTPS:
 
-   ```bash
-   sudo certbot --apache -d your-domain.org
-   ```
+    ```bash
+    sudo certbot --apache -d your-domain.org
+    ```
 
-   Let's Encrypt asks the domain's own name servers, so this works before every resolver has the new address. Skip this step if the old server did not use HTTPS.
+    Let's Encrypt asks the domain's own name servers, so this works before every resolver has the new address. Skip this step if the old server did not use HTTPS.
 
 4. In `/var/www/ept/application/configs/application.ini`, set every `domain` line to the address users open, for example `domain = https://your-domain.org/`. The file has one in each section.
 
@@ -387,18 +387,18 @@ If users reach ePT by IP address, give them the new address instead.
 4. Generate one new report.
 5. On the participant login page, use **Forgot password** for a data manager account whose mailbox you can read. Confirm the email arrives. If it does not, read the reason the mail server gave:
 
-   ```bash
-   DB=$(grep -m1 '^resources.db.params.dbname' /var/www/ept/application/configs/application.ini | sed 's/.*= *//')
-   sudo mysql "$DB" -e "SELECT subject, failure_reason FROM temp_mail WHERE status IN ('failed', 'skipped') ORDER BY temp_id DESC LIMIT 3"
-   ```
+    ```bash
+    DB=$(grep -m1 '^resources.db.params.dbname' /var/www/ept/application/configs/application.ini | sed 's/.*= *//')
+    sudo mysql "$DB" -e "SELECT subject, failure_reason FROM temp_mail WHERE status IN ('failed', 'skipped') ORDER BY temp_id DESC LIMIT 3"
+    ```
 
-   An empty sender points back to Step 6. A Microsoft 365 reply of `535 5.7.139` means the mailbox is not allowed to sign in over SMTP. The mail administrator must turn on Authenticated SMTP for that mailbox.
+    An empty sender points back to Step 6. A Microsoft 365 reply of `535 5.7.139` means the mailbox is not allowed to sign in over SMTP. The mail administrator must turn on Authenticated SMTP for that mailbox.
 
 6. Take the first backup on the new server:
 
-   ```bash
-   ept backup
-   ```
+    ```bash
+    ept backup
+    ```
 
 If all six work, the move is complete.
 

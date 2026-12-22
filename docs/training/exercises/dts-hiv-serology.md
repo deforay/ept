@@ -7,6 +7,7 @@ This exercise walks through a complete PT cycle for the **Dried Tube Specimen (D
 **Time required:** 20–30 minutes
 
 **Prerequisites:**
+
 - Access to a training/test instance of ePT
 - Admin login credentials (PT Administrator or PT Manager)
 - The participant bulk import Excel template (downloaded in Step 1)
@@ -39,9 +40,9 @@ This exercise walks through a complete PT cycle for the **Dried Tube Specimen (D
 3. Click **Bulk Import Participants**
 4. Download the Excel template by clicking the link on the right side of the page
 5. Open the file and fill in details for **8 new participants**:
-   - Fields with **red headings** are required (Participant ID, Name, etc.)
-   - Use a naming convention you can recognize later, e.g. `TRAIN-001` through `TRAIN-008`
-   - Set a password you will remember for Step 7. A blank password gives the participant the shared default password
+    - Fields with **red headings** are required (Participant ID, Name, etc.)
+    - Use a naming convention you can recognize later, e.g. `TRAIN-001` through `TRAIN-008`
+    - Set a password you will remember for Step 7. A blank password gives the participant the shared default password
 6. Save the Excel file and upload it on the same page
 7. Check the rows on the review screen. Nothing is saved yet.
 8. Click **Import … row(s)**
@@ -77,18 +78,18 @@ Scheme enrollment is a one-time setup. When you enroll participants in a DTS shi
 1. Your new PT Survey should appear in the list. Click **Add Shipment**. The survey's shipment list opens.
 2. Select **Dried Tube Specimen - HIV Serology** in **Scheme Type**, then click **New Shipment**
 3. Scroll down and configure:
-   - **Shipment Code** — keep the default or customize it
-   - **Result Due Date** — set a date at least a few days from now
-   - **Samples** — add **5 samples** using the **+Sample/Control** button
+    - **Shipment Code** — keep the default or customize it
+    - **Result Due Date** — set a date at least a few days from now
+    - **Samples** — add **5 samples** using the **+Sample/Control** button
 4. For each sample, set the **expected reference result**. Use a mix so participants can be properly evaluated:
 
-   | Sample | Suggested Expected Result |
-   |--------|--------------------------|
-   | Sample 1 | HIV Positive |
-   | Sample 2 | HIV Negative |
-   | Sample 3 | HIV Positive |
-   | Sample 4 | HIV Negative |
-   | Sample 5 | HIV Positive |
+    | Sample | Suggested Expected Result |
+    |--------|--------------------------|
+    | Sample 1 | HIV Positive |
+    | Sample 2 | HIV Negative |
+    | Sample 3 | HIV Positive |
+    | Sample 4 | HIV Negative |
+    | Sample 5 | HIV Positive |
 
 5. Click **Add Shipment**
 
@@ -129,10 +130,10 @@ Repeat this for **at least 3 of the 8 participants** you created. To make evalua
 4. Find the shipment you created in Step 4
 5. Click **Enter Response**
 6. Fill in the result form for each sample:
-   - **Test Kit** — select any test kit from the dropdown for Test-1 (and Test-2, Test-3 if applicable)
-   - **Individual test results** — select REACTIVE or NONREACTIVE for each test
-   - **Final Interpretation** — select POSITIVE or NEGATIVE
-   - **Documentation fields** — fill in lot number, expiry date, etc. (these affect the documentation score)
+    - **Test Kit** — select any test kit from the dropdown for Test-1 (and Test-2, Test-3 if applicable)
+    - **Individual test results** — select REACTIVE or NONREACTIVE for each test
+    - **Final Interpretation** — select POSITIVE or NEGATIVE
+    - **Documentation fields** — fill in lot number, expiry date, etc. (these affect the documentation score)
 7. Click **Submit**
 8. If a review page opens, check the answers, then click the green **Confirm Response** button at the bottom
 9. Log out and repeat for the next participant
@@ -162,9 +163,9 @@ Repeat this for **at least 3 of the 8 participants** you created. To make evalua
 3. Find your shipment (use the search box) and click **View**
 4. Scroll to the bottom and click the green **Evaluate** button
 5. Review the results table — you should see:
-   - Participants who submitted correct results marked as **Passed**
-   - Participants who submitted incorrect results marked as **Failed**
-   - A **Response Score** (test accuracy) and **Documentation Score** for each participant
+    - Participants who submitted correct results marked as **Passed**
+    - Participants who submitted incorrect results marked as **Failed**
+    - A **Response Score** (test accuracy) and **Documentation Score** for each participant
 
 > **Note:** Evaluation can be run multiple times and is invisible to participants. Use this to verify results are scored correctly before generating reports.
 
@@ -191,11 +192,11 @@ Repeat this for **at least 3 of the 8 participants** you created. To make evalua
 1. Go to **Reports → Shipments Report**
 2. Find your shipment and click the **green shipment code** link
 3. Open the Excel file that downloads. It has five sheets:
-   - **Participant List**: the code, name and contact details of each participant
-   - **Results Reported**: the test kits and results each participant reported for each sample
-   - **Panel Score**: the correct responses per sample, the count of correct responses and the percentage correct
-   - **Documentation Score**: the documentation score of each participant
-   - **Total Score**: the panel score, documentation score, total score, overall performance and reasons for failure
+    - **Participant List**: the code, name and contact details of each participant
+    - **Results Reported**: the test kits and results each participant reported for each sample
+    - **Panel Score**: the correct responses per sample, the count of correct responses and the percentage correct
+    - **Documentation Score**: the documentation score of each participant
+    - **Total Score**: the panel score, documentation score, total score, overall performance and reasons for failure
 
 ---
 

@@ -155,6 +155,7 @@ flowchart TD
 **Ajouter une expédition** ouvre la liste des expéditions de cette enquête. Choisissez le **Type de programme**, puis cliquez sur **Nouvelle expédition**.
 
 Pour chaque expédition :
+
 - Définissez le code de l'expédition (généré automatiquement ou personnalisé)
 - Définissez la date limite de réponse
 - Ajoutez les échantillons de référence avec les résultats attendus (tests qualitatifs)

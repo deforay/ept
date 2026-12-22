@@ -71,9 +71,9 @@ flowchart TD
 ### Front controller plugin
 
 - `library/Pt/Plugins/PreSetter.php` enforces:
-  - CSRF checks on requests.
-  - Authentication rules for default vs admin/report modules.
-  - Layout switching for admin/report contexts.
+    - CSRF checks on requests.
+    - Authentication rules for default vs admin/report modules.
+    - Layout switching for admin/report contexts.
 
 ## Security
 
@@ -94,12 +94,12 @@ Session-based authentication using `Zend_Session_Namespace`:
 - **Data managers** (participants): `datamanagers` session namespace.
 - **Administrators**: `administrators` session namespace.
 - Features:
-  - Email verification workflow.
-  - Login attempt ban system (configurable temp/permanent bans).
-  - Force password reset capability.
-  - CAPTCHA verification before login.
-  - Session tracking via `UserLoginHistory`.
-  - A 480-minute (8-hour) web inactivity timeout by default. `session.idleMinutes` in `application.ini` sets it, within 10 to 480 minutes. Participant impersonation defaults to a 15-minute idle timeout.
+    - Email verification workflow.
+    - Login attempt ban system (configurable temp/permanent bans).
+    - Force password reset capability.
+    - CAPTCHA verification before login.
+    - Session tracking via `UserLoginHistory`.
+    - A 480-minute (8-hour) web inactivity timeout by default. `session.idleMinutes` in `application.ini` sets it, within 10 to 480 minutes. Participant impersonation defaults to a 15-minute idle timeout.
 
 ### Authorization
 
@@ -115,9 +115,9 @@ Session-based authentication using `Zend_Session_Namespace`:
 ### Input validation
 
 - `Pt_Commons_MiscUtility`: Sanitization utilities.
-  - `sanitizeFilename()`: Regex-based filename sanitization.
-  - `toUtf8()`: Recursive UTF-8 encoding conversion.
-  - `cleanString()`: Removes invisible Unicode characters, BOM, ZWSP.
+    - `sanitizeFilename()`: Regex-based filename sanitization.
+    - `toUtf8()`: Recursive UTF-8 encoding conversion.
+    - `cleanString()`: Removes invisible Unicode characters, BOM, ZWSP.
 - `Application_Service_Common::parseRecipients()`: Email validation with comma/semicolon splitting.
 - Email validation via `filter_var(FILTER_VALIDATE_EMAIL)`.
 
@@ -126,14 +126,14 @@ Session-based authentication using `Zend_Session_Namespace`:
 - Default module controllers live in `application/controllers`.
 - Module controllers live in `application/modules/{admin,api,reports}/controllers`.
 - Common patterns:
-  - Controllers call service layer classes like `Application_Service_Common`, `Application_Service_Shipments`.
-  - Services call `Application_Model_DbTable_*` for persistence.
+    - Controllers call service layer classes like `Application_Service_Common`, `Application_Service_Shipments`.
+    - Services call `Application_Model_DbTable_*` for persistence.
 
 ## Service layer
 
 - Located in `application/services/`.
 - Contains business logic for:
-  - Shipments, participants, evaluations, reports, security, etc.
+    - Shipments, participants, evaluations, reports, security, etc.
 - Encourages reuse across web, API, and scheduled jobs.
 
 ## Data access
@@ -186,11 +186,11 @@ Configured in `application/Bootstrap.php`:
 ## Configuration
 
 - `application/configs/application.ini`:
-  - ZF1 bootstrap settings, DB connection, module paths, mail settings.
+    - ZF1 bootstrap settings, DB connection, module paths, mail settings.
 - Database tables `global_config` and `scheme_config`:
-  - Settings changed from the admin pages: organisation details, locale, and each scheme's evaluation thresholds. `config.ini` is retired.
+    - Settings changed from the admin pages: organisation details, locale, and each scheme's evaluation thresholds. `config.ini` is retired.
 - `constants.php`:
-  - Global paths and version.
+    - Global paths and version.
 
 ## Scheduled jobs
 
@@ -236,7 +236,7 @@ for cleanup scope and [troubleshooting](troubleshooting.md) for execution checks
 - Statuses: `pending` → `processing` → `completed`. `execute-job-queue.php` marks a job `failed` when its command is invalid or its script exits with an error. An admin can cancel a pending job, which sets it to `cancelled` (`Application_Service_Evaluation`).
 - Jobs scheduled via: `scheduleCertificationGeneration()`, `scheduleEvaluation()`, `scheduleCertificateDistribution()`.
 - `execute-job-queue.php` fetches pending jobs (FIFO) and executes via shell.
-  It claims a job only while its status is still `pending`.
+    It claims a job only while its status is still `pending`.
 
 ### One job per shipment
 
@@ -244,20 +244,20 @@ A shipment has at most one evaluation or report job at a time.
 Different shipments run side by side.
 
 - `Application_Service_Evaluation::activeShipmentJob()` finds the
-  queued or running job. It reads `scheduled_jobs` for evaluations
-  and `queue_report_generation` for report and finalize jobs.
+    queued or running job. It reads `scheduled_jobs` for evaluations
+    and `queue_report_generation` for report and finalize jobs.
 - `scheduleEvaluation()` and `queueReportsGeneration()` return a
-  busy answer `{busy, canReplace, message}` instead of queueing.
-  The page asks the admin, then posts again with `replace=1`.
+    busy answer `{busy, canReplace, message}` instead of queueing.
+    The page asks the admin, then posts again with `replace=1`.
 - A running evaluation is never stopped. A report job is stopped
-  by a conditional status update. The worker checks for it between
-  batches and exits without writing anything.
+    by a conditional status update. The worker checks for it between
+    batches and exits without writing anything.
 - `stopShipmentJob()` restores the shipment status. The listing
-  pages and Job Tracking both use it.
+    pages and Job Tracking both use it.
 - A pending job older than 2 hours, or an evaluation that started
-  more than 2 hours ago, no longer blocks the shipment.
-  `reset-stale-jobs.php` fails a report job with no heartbeat for
-  5 minutes.
+    more than 2 hours ago, no longer blocks the shipment.
+    `reset-stale-jobs.php` fails a report job with no heartbeat for
+    5 minutes.
 
 Terminal runs follow the same rule. `evaluate-shipments.php -s <id>`
 and `generate-shipment-reports.php --shipment <id>` refuse a
@@ -361,18 +361,18 @@ authentication guard. See [API boundaries](api-reference.md#integration-boundari
 
 - Custom libraries live under `library/Pt`.
 - Notable areas:
-  - `Pt/Plugins` (request-level hooks)
-  - `Pt/Helper/View` (view helpers)
-  - `Pt/Reports` (report generation helpers)
-  - `Pt/Commons` (utilities: logging, sanitization)
-  - `Pt/Cache` (Redis backend)
+    - `Pt/Plugins` (request-level hooks)
+    - `Pt/Helper/View` (view helpers)
+    - `Pt/Reports` (report generation helpers)
+    - `Pt/Commons` (utilities: logging, sanitization)
+    - `Pt/Cache` (Redis backend)
 
 ## Assets and public files
 
 - Public entry and assets under `public/`.
 - Uploads and temporary files under:
-  - `public/uploads`
-  - `public/temporary`
+    - `public/uploads`
+    - `public/temporary`
 
 ## Directory map
 

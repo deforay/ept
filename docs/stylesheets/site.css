@@ -1,0 +1,301 @@
+/* The look of the docs site, on top of the Material theme. The blue and the
+   Barlow face are those of the ePT admin. Blue marks what can be followed. */
+:root {
+  --step-indent: 1.8rem;
+  --box-radius: 0.2rem;
+}
+
+[data-md-color-scheme="default"] {
+  --brand: #3a5a8a;
+  --brand-dark: #2f4a73;
+  --tint: #eef3f9;
+  --rule: #dfe3e8;
+  --md-default-fg-color: #16202a;
+  --md-default-fg-color--light: #55606b;
+  --md-default-fg-color--lightest: var(--rule);
+  --md-code-bg-color: #f4f6f9;
+  --md-code-fg-color: #16202a;
+  --body: #3a4754;
+  --md-primary-fg-color: #f4f7fb;
+  --md-primary-fg-color--dark: #f4f7fb;
+  --md-primary-bg-color: #16202a;
+  --md-primary-bg-color--light: #55606b;
+  --md-footer-bg-color: #16202a;
+  --md-footer-bg-color--dark: #101820;
+}
+
+[data-md-color-scheme="slate"] {
+  --brand: #9dbbe6;
+  --brand-dark: #c0d4f0;
+  --tint: #1d2a38;
+  --rule: #33404e;
+  --md-default-bg-color: #131a21;
+  --md-default-fg-color: #e6ebf0;
+  --md-default-fg-color--light: #a5b0bb;
+  --md-default-fg-color--lightest: var(--rule);
+  --md-code-bg-color: #1b242e;
+  --md-code-fg-color: #dbe3ea;
+  --body: #c6d0d9;
+  --md-primary-fg-color: #1a232d;
+  --md-primary-fg-color--dark: #1a232d;
+  --md-primary-bg-color: #e6ebf0;
+  --md-primary-bg-color--light: #a5b0bb;
+  --md-footer-bg-color: #0e141a;
+  --md-footer-bg-color--dark: #0a0f14;
+}
+
+[data-md-color-scheme] {
+  --md-typeset-color: var(--body);
+  --md-typeset-a-color: var(--brand);
+  --md-accent-fg-color: var(--brand-dark);
+  --md-accent-fg-color--transparent: var(--tint);
+}
+
+/* Header. The name stands alone: the theme would show its own book icon. */
+.md-logo {
+  display: none !important;
+}
+
+[dir="ltr"] .md-header__title {
+  margin-left: 0.6rem;
+}
+
+.md-header,
+.md-header--shadow {
+  box-shadow: none;
+}
+
+.md-tabs {
+  border-bottom: 0.05rem solid var(--rule);
+}
+
+.md-search__form,
+.md-search__form:hover {
+  border: 0.05rem solid var(--rule);
+  border-radius: 0.3rem;
+  background: var(--md-default-bg-color);
+}
+
+.md-search__input::placeholder,
+.md-search__input + .md-search__icon {
+  color: var(--md-default-fg-color--light);
+}
+
+.md-tabs__link {
+  opacity: 1;
+  color: var(--md-default-fg-color--light);
+  font-weight: 600;
+}
+
+.md-tabs__item--active .md-tabs__link,
+.md-tabs__link:is(:hover, :focus) {
+  color: var(--brand);
+}
+
+.md-tabs__item--active {
+  box-shadow: inset 0 -0.12rem var(--brand);
+}
+
+/* Page: the whole width of a laptop, with the page list in a column of its own. */
+.md-grid {
+  max-width: 74rem;
+}
+
+.md-main__inner {
+  margin-top: 0;
+}
+
+.md-content__inner {
+  padding-top: 0.9rem;
+}
+
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary {
+    width: 13.5rem;
+  }
+
+  .md-sidebar--primary ~ .md-content {
+    min-height: calc(100vh - 4.8rem);
+    border-left: 0.05rem solid var(--rule);
+  }
+
+  .md-content__inner {
+    margin-right: 2rem;
+    margin-left: 2.6rem;
+  }
+
+  /* Home, About and User guide are tabs with one page, so their page list
+     would hold only the page being read. */
+  .md-sidebar--primary:not(:has(.md-nav__item--section.md-nav__item--active)) {
+    display: none;
+  }
+
+  .md-sidebar--primary:not(:has(.md-nav__item--section.md-nav__item--active)) ~ .md-content {
+    border-left: 0;
+  }
+
+  .md-sidebar--primary:not(:has(.md-nav__item--section.md-nav__item--active)) ~ .md-content > .md-content__inner {
+    margin-left: 0.8rem;
+  }
+
+  /* The home page is itself a contents list. This is done here, not with
+     "hide" in the page, because GitHub prints front matter above docs/README.md. */
+  .md-main__inner:has(.grid.cards) > .md-sidebar--secondary {
+    display: none;
+  }
+
+  .md-main__inner:has(.grid.cards) > .md-content > .md-content__inner {
+    margin-right: 0.8rem;
+  }
+}
+
+.md-nav__link--active {
+  font-weight: 700;
+}
+
+.md-path {
+  margin-top: 0;
+}
+
+/* Text */
+.md-typeset {
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.md-typeset :is(strong, th, dt) {
+  color: var(--md-default-fg-color);
+}
+
+/* The opening sentence says what the page is for. The training parts open with
+   their previous and next links instead, which stay at the normal size. */
+.md-typeset h1 + p:not(:has(> a:first-child + a)) {
+  color: var(--md-default-fg-color);
+  font-size: 1.02rem;
+  line-height: 1.45;
+}
+
+/* Headings: dark and firm, so a page can be scanned. */
+.md-typeset :is(h1, h2, h3) {
+  color: var(--md-default-fg-color);
+  font-weight: 700;
+}
+
+.md-typeset h1 {
+  margin-bottom: 0.8rem;
+  font-size: 1.6rem;
+  letter-spacing: -0.01em;
+}
+
+.md-typeset :is(h2, h3) {
+  margin-top: 1.5em;
+}
+
+/* A thin line opens each section. */
+.md-typeset h2 {
+  padding-top: 0.9em;
+  border-top: 0.05rem solid var(--rule);
+  font-size: 1.25rem;
+}
+
+/* The line above a section already separates it, so a rule written in the page
+   just before one would show twice. */
+.md-typeset hr:has(+ h2) {
+  display: none;
+}
+
+/* Steps: the number sits at the left edge, and everything that belongs to the
+   step lines up beside it. counter(list-item) keeps the number the page gives,
+   so steps that continue after a heading go on counting. */
+[dir] .md-typeset ol:not(ol ol, ul ol) {
+  margin-left: 0;
+  list-style: none;
+}
+
+[dir] .md-typeset ol:not(ol ol, ul ol) > li {
+  position: relative;
+  margin-left: 0;
+  margin-bottom: 0.65rem;
+  padding-left: var(--step-indent);
+}
+
+.md-typeset ol:not(ol ol, ul ol) > li::before {
+  content: counter(list-item);
+  position: absolute;
+  top: 0.08rem;
+  left: 0;
+  box-sizing: border-box;
+  min-width: 1.15rem;
+  padding: 0 0.2rem;
+  border-radius: 0.6rem;
+  background: var(--rule);
+  color: var(--md-default-fg-color);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.15rem;
+  text-align: center;
+}
+
+/* Code: a long command wraps, so all of it can be read and checked. The copy
+   button still copies it as one line. */
+.md-typeset pre > code {
+  border-radius: var(--box-radius);
+}
+
+.md-typeset .highlight pre > code {
+  padding-right: 2.6rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.md-code__button {
+  color: var(--md-default-fg-color--light);
+}
+
+/* Tables */
+.md-typeset table:not([class]) {
+  border-radius: var(--box-radius);
+  font-size: 0.75rem;
+}
+
+.md-typeset table:not([class]) th {
+  background: var(--md-code-bg-color);
+}
+
+.md-typeset table:not([class]) :is(th, td) {
+  padding: 0.55em 1em;
+}
+
+/* Home page cards: side by side, each with a tinted title. */
+.md-content .md-typeset .grid.cards > ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  grid-gap: 0.7rem;
+}
+
+.md-typeset .grid.cards > ul > li {
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--box-radius);
+}
+
+.md-typeset .grid.cards > ul > li > :not(hr) {
+  margin: 0.45rem 0.8rem;
+}
+
+.md-typeset .grid.cards > ul > li > :first-child {
+  margin: 0;
+  padding: 0.55rem 0.8rem;
+  background: var(--tint);
+}
+
+.md-typeset .grid.cards > ul > li > hr {
+  margin: 0 0 0.6rem;
+}
+
+.md-typeset .grid.cards > ul > li > :last-child {
+  margin-bottom: 0.8rem;
+}
+
+.md-typeset .grid.cards .twemoji.lg {
+  color: var(--brand);
+}

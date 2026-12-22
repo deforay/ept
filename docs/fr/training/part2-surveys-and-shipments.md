@@ -22,9 +22,9 @@
 - Sélectionnez le programme dans **Type de programme** (par exemple, Échantillon sur tube séché - Sérologie du VIH)
 - Cliquez sur **Nouvelle expédition**
 - Faites défiler la page vers le bas et configurez :
-  - **Code de l'expédition** : généré automatiquement, modifiable
-  - **Date limite de soumission des résultats** : date limite de soumission pour les participants
-  - **Échantillons** : ajoutez 3 à 5 échantillons avec le bouton **+Échantillon/Contrôle**, et définissez le résultat attendu de chacun
+    - **Code de l'expédition** : généré automatiquement, modifiable
+    - **Date limite de soumission des résultats** : date limite de soumission pour les participants
+    - **Échantillons** : ajoutez 3 à 5 échantillons avec le bouton **+Échantillon/Contrôle**, et définissez le résultat attendu de chacun
 - Cliquez sur **Ajouter une expédition**. La liste des expéditions s'ouvre de nouveau avec votre nouvelle expédition.
 
 ## 2.3 Inscrire des participants à l'expédition {#23-enroll-participants-to-the-shipment}
@@ -48,6 +48,7 @@
 ---
 
 ## Notes pour le formateur {#trainer-notes}
+
 - Faites la démonstration d'un cycle complet : créer l'enquête → ajouter l'expédition → inscrire → expédier
 - Soulignez qu'une même enquête PT peut contenir plusieurs expéditions (de programmes différents)
 - Insistez sur le fait que l'expédition est le déclencheur : rien n'est visible pour les participants avant cette étape

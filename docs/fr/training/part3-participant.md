@@ -22,10 +22,10 @@
 - Trouvez l'expédition dans la liste (repérez le code de l'expédition et la date limite)
 - Cliquez sur **Saisir la réponse**
 - Remplissez le formulaire de résultats :
-  - Sélectionnez les kits de test utilisés pour chaque test
-  - Saisissez les résultats de chaque échantillon
-  - Indiquez l'interprétation finale
-  - Remplissez les champs de documentation (numéros de lot, dates d'expiration, etc.)
+    - Sélectionnez les kits de test utilisés pour chaque test
+    - Saisissez les résultats de chaque échantillon
+    - Indiquez l'interprétation finale
+    - Remplissez les champs de documentation (numéros de lot, dates d'expiration, etc.)
 - Cliquez sur **Envoyer**
 - Si une page de vérification s'ouvre, vérifiez les réponses. Cliquez ensuite sur le bouton vert **Confirmer la réponse** en bas de la page. La réponse n'est enregistrée qu'après cette confirmation.
 
@@ -40,6 +40,7 @@
 ---
 
 ## Notes pour le formateur {#trainer-notes}
+
 - Pour une formation en cascade des participants, commencez ici : aucun contexte d'administration n'est nécessaire
 - Montrez en direct au moins une saisie complète de résultats
 - Montrez la date limite et insistez sur une soumission dans les délais

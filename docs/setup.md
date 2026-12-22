@@ -256,13 +256,13 @@ docker compose --profile ssl exec nginx nginx -s reload
 - Download `cacert.pem` from https://curl.se/docs/caextract.html and place in `C:\wamp64\`
 - Switch PHP version to 8.4: WampServer icon > PHP > version > 8.4.x. The release must be 8.4.27 or later. ePT refuses to start on older 8.4 releases. If WampServer offers no such release, install a newer PHP addon from the WampServer site.
 - Open `php.ini` via WampServer icon > PHP > php.ini and modify:
-  - `memory_limit` = `2G` (or higher if available)
-  - `post_max_size` = `500M`
-  - `upload_max_filesize` = `500M`
-  - `max_execution_time` = `1200`
-  - `error_reporting` = `E_ALL & ~E_NOTICE & ~E_STRICT & ~E_DEPRECATED & ~E_WARNING`
-  - `;openssl.cafile=` to `openssl.cafile='C:\wamp64\cacert.pem'`
-  - `;curl.cainfo =` to `curl.cainfo ='C:\wamp64\cacert.pem'`
+    - `memory_limit` = `2G` (or higher if available)
+    - `post_max_size` = `500M`
+    - `upload_max_filesize` = `500M`
+    - `max_execution_time` = `1200`
+    - `error_reporting` = `E_ALL & ~E_NOTICE & ~E_STRICT & ~E_DEPRECATED & ~E_WARNING`
+    - `;openssl.cafile=` to `openssl.cafile='C:\wamp64\cacert.pem'`
+    - `;curl.cainfo =` to `curl.cainfo ='C:\wamp64\cacert.pem'`
 - Repeat these edits in `C:\wamp64\bin\php\php8.4.x\php.ini`
 
 ### 3. Configure MySQL
@@ -271,21 +271,21 @@ Open WampServer icon > MySQL > my.ini and:
 
 - Search for `sql_mode` and comment it out with `;` at line start
 - Add these lines under `[mysqld]`:
-  ```ini
-  sql_mode =
-  innodb_strict_mode = 0
-  ```
+    ```ini
+    sql_mode =
+    innodb_strict_mode = 0
+    ```
 
 **Set MySQL root password:**
 
 - WampServer icon > MySQL > MySQL Console
 - Username: `root`, Password: (blank - press Enter)
 - Execute:
-  ```sql
-  ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY 'YOUR_PASSWORD';
-  FLUSH PRIVILEGES;
-  exit;
-  ```
+    ```sql
+    ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY 'YOUR_PASSWORD';
+    FLUSH PRIVILEGES;
+    exit;
+    ```
 
 Restart all WampServer services. Then download and install [Composer](https://getcomposer.org/download/).
 
@@ -311,40 +311,40 @@ composer dump-autoload -o
 
 - Access phpMyAdmin at http://localhost/phpmyadmin
 - Click SQL tab and execute:
-  ```sql
-  CREATE DATABASE `ept` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-  ```
+    ```sql
+    CREATE DATABASE `ept` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+    ```
 - Import the base SQL file from the [releases page](https://github.com/deforay/ept/releases) into the `ept` database
 
 **Configuration:**
 
 - Rename `application/configs/application.dist.ini` to `application/configs/application.ini`
 - Edit `application.ini` with:
-  - Domain: `domain = http://ept/`
-  - Database credentials (`resources.db.params.*`)
-  - Email SMTP settings (or set them later on **Configure → ePT Global Settings**, see [Keeping email delivery working](email.md))
-  - Security salt (set to a random string)
+    - Domain: `domain = http://ept/`
+    - Database credentials (`resources.db.params.*`)
+    - Email SMTP settings (or set them later on **Configure → ePT Global Settings**, see [Keeping email delivery working](email.md))
+    - Security salt (set to a random string)
 - Set your organization name on **Configure → ePT Global Settings** and the evaluation settings on **Configure → Scheme Config** after you sign in
 
 **Virtual host setup:**
 
 - Open `C:\Windows\System32\drivers\etc\hosts` as administrator and add:
-  ```
-  127.0.0.1 ept
-  ```
+    ```
+    127.0.0.1 ept
+    ```
 - Edit `C:\wamp64\bin\apache\apache2.x.x\conf\extra\httpd-vhosts.conf` and add:
-  ```apache
-  <VirtualHost *:80>
-      ServerName ept
-      DocumentRoot "C:/wamp64/www/ept/public"
-      <Directory "C:/wamp64/www/ept/public/">
-          AddDefaultCharset UTF-8
-          Options -Indexes +FollowSymLinks +MultiViews
-          AllowOverride All
-          Require local
-      </Directory>
-  </VirtualHost>
-  ```
+    ```apache
+    <VirtualHost *:80>
+        ServerName ept
+        DocumentRoot "C:/wamp64/www/ept/public"
+        <Directory "C:/wamp64/www/ept/public/">
+            AddDefaultCharset UTF-8
+            Options -Indexes +FollowSymLinks +MultiViews
+            AllowOverride All
+            Require local
+        </Directory>
+    </VirtualHost>
+    ```
 - Restart all WampServer services
 
 **Run migrations:**
@@ -360,11 +360,11 @@ php bin\migrate.php -yq
 - Open Task Scheduler and create a new task named "ePT Task"
 - Select "Run whether user is logged on or not"
 - Under **Triggers** tab: Create new trigger
-  - Select Daily
-  - Check "Repeat task every" and set to **1 minute** indefinitely
+    - Select Daily
+    - Check "Repeat task every" and set to **1 minute** indefinitely
 - Under **Actions** tab: Create new action
-  - Program: `C:\wamp64\bin\php\php8.4.x\php.exe`
-  - Arguments: `C:\wamp64\www\ept\vendor\bin\crunz schedule:run`
+    - Program: `C:\wamp64\bin\php\php8.4.x\php.exe`
+    - Arguments: `C:\wamp64\www\ept\vendor\bin\crunz schedule:run`
 - Enter Windows user password when prompted
 
 ### Post-Installation (Windows)

@@ -71,9 +71,9 @@ flowchart TD
 ### Plugin du contrôleur frontal {#front-controller-plugin}
 
 - `library/Pt/Plugins/PreSetter.php` applique :
-  - Les contrôles CSRF sur les requêtes.
-  - Les règles d'authentification du module par défaut et des modules admin et reports.
-  - Le changement de layout pour les contextes admin et reports.
+    - Les contrôles CSRF sur les requêtes.
+    - Les règles d'authentification du module par défaut et des modules admin et reports.
+    - Le changement de layout pour les contextes admin et reports.
 
 ## Sécurité {#security}
 
@@ -94,12 +94,12 @@ Authentification par session avec `Zend_Session_Namespace` :
 - **Gestionnaires de données** (participants) : espace de noms de session `datamanagers`.
 - **Administrateurs** : espace de noms de session `administrators`.
 - Fonctionnalités :
-  - Processus de vérification de l'adresse e-mail.
-  - Blocage après des tentatives de connexion répétées (blocages temporaires ou permanents configurables).
-  - Possibilité d'imposer la réinitialisation du mot de passe.
-  - Vérification CAPTCHA avant la connexion.
-  - Suivi des sessions avec `UserLoginHistory`.
-  - Délai d'inactivité web de 480 minutes (8 heures) par défaut. `session.idleMinutes` dans `application.ini` le définit, entre 10 et 480 minutes. L'usurpation d'identité d'un participant a par défaut un délai d'inactivité de 15 minutes.
+    - Processus de vérification de l'adresse e-mail.
+    - Blocage après des tentatives de connexion répétées (blocages temporaires ou permanents configurables).
+    - Possibilité d'imposer la réinitialisation du mot de passe.
+    - Vérification CAPTCHA avant la connexion.
+    - Suivi des sessions avec `UserLoginHistory`.
+    - Délai d'inactivité web de 480 minutes (8 heures) par défaut. `session.idleMinutes` dans `application.ini` le définit, entre 10 et 480 minutes. L'usurpation d'identité d'un participant a par défaut un délai d'inactivité de 15 minutes.
 
 ### Autorisation {#authorization}
 
@@ -115,9 +115,9 @@ Authentification par session avec `Zend_Session_Namespace` :
 ### Validation des saisies {#input-validation}
 
 - `Pt_Commons_MiscUtility` : utilitaires de nettoyage.
-  - `sanitizeFilename()` : nettoyage des noms de fichier par expression régulière.
-  - `toUtf8()` : conversion récursive de l'encodage en UTF-8.
-  - `cleanString()` : supprime les caractères Unicode invisibles, le BOM et les ZWSP.
+    - `sanitizeFilename()` : nettoyage des noms de fichier par expression régulière.
+    - `toUtf8()` : conversion récursive de l'encodage en UTF-8.
+    - `cleanString()` : supprime les caractères Unicode invisibles, le BOM et les ZWSP.
 - `Application_Service_Common::parseRecipients()` : validation des adresses e-mail, séparées par des virgules ou des points-virgules.
 - Validation des adresses e-mail avec `filter_var(FILTER_VALIDATE_EMAIL)`.
 
@@ -126,14 +126,14 @@ Authentification par session avec `Zend_Session_Namespace` :
 - Les contrôleurs du module par défaut se trouvent dans `application/controllers`.
 - Les contrôleurs des modules se trouvent dans `application/modules/{admin,api,reports}/controllers`.
 - Schémas courants :
-  - Les contrôleurs appellent des classes de la couche service comme `Application_Service_Common` et `Application_Service_Shipments`.
-  - Les services appellent `Application_Model_DbTable_*` pour la persistance.
+    - Les contrôleurs appellent des classes de la couche service comme `Application_Service_Common` et `Application_Service_Shipments`.
+    - Les services appellent `Application_Model_DbTable_*` pour la persistance.
 
 ## Couche service {#service-layer}
 
 - Se trouve dans `application/services/`.
 - Contient la logique métier pour :
-  - Les expéditions, les participants, les évaluations, les rapports, la sécurité, etc.
+    - Les expéditions, les participants, les évaluations, les rapports, la sécurité, etc.
 - Favorise la réutilisation entre le web, l'API et les tâches planifiées.
 
 ## Accès aux données {#data-access}
@@ -186,11 +186,11 @@ Configuré dans `application/Bootstrap.php` :
 ## Configuration {#configuration}
 
 - `application/configs/application.ini` :
-  - Paramètres d'amorçage ZF1, connexion à la base de données, chemins des modules, paramètres de messagerie.
+    - Paramètres d'amorçage ZF1, connexion à la base de données, chemins des modules, paramètres de messagerie.
 - Tables de base de données `global_config` et `scheme_config` :
-  - Paramètres modifiés depuis les pages d'administration : coordonnées de l'organisation, langue et seuils d'évaluation de chaque programme. `config.ini` n'est plus utilisé.
+    - Paramètres modifiés depuis les pages d'administration : coordonnées de l'organisation, langue et seuils d'évaluation de chaque programme. `config.ini` n'est plus utilisé.
 - `constants.php` :
-  - Chemins globaux et version.
+    - Chemins globaux et version.
 
 ## Tâches planifiées {#scheduled-jobs}
 
@@ -236,7 +236,7 @@ pour le périmètre du nettoyage et [dépannage](troubleshooting.md) pour les co
 - Statuts : `pending` → `processing` → `completed`. `execute-job-queue.php` marque `failed` une tâche dont la commande est invalide ou dont le script se termine en erreur. Un administrateur peut annuler une tâche en attente, qui passe à `cancelled` (`Application_Service_Evaluation`).
 - Les tâches sont planifiées par : `scheduleCertificationGeneration()`, `scheduleEvaluation()`, `scheduleCertificateDistribution()`.
 - `execute-job-queue.php` récupère les tâches en attente (dans l'ordre d'arrivée) et les exécute par le shell.
-  Il ne prend une tâche que si son statut est encore `pending`.
+    Il ne prend une tâche que si son statut est encore `pending`.
 
 ### Une tâche par expédition
 
@@ -244,23 +244,23 @@ Une expédition a au plus une tâche d'évaluation ou de rapports à la
 fois. Des expéditions différentes tournent en parallèle.
 
 - `Application_Service_Evaluation::activeShipmentJob()` trouve la
-  tâche en attente ou en cours. Il lit `scheduled_jobs` pour les
-  évaluations et `queue_report_generation` pour les tâches de
-  rapports et de finalisation.
+    tâche en attente ou en cours. Il lit `scheduled_jobs` pour les
+    évaluations et `queue_report_generation` pour les tâches de
+    rapports et de finalisation.
 - `scheduleEvaluation()` et `queueReportsGeneration()` renvoient une
-  réponse « occupé » `{busy, canReplace, message}` au lieu de mettre
-  en file d'attente. La page interroge l'administrateur, puis
-  renvoie la demande avec `replace=1`.
+    réponse « occupé » `{busy, canReplace, message}` au lieu de mettre
+    en file d'attente. La page interroge l'administrateur, puis
+    renvoie la demande avec `replace=1`.
 - Une évaluation en cours n'est jamais arrêtée. Une tâche de
-  rapports est arrêtée par une mise à jour conditionnelle du statut.
-  Le worker la détecte entre deux lots et se termine sans rien
-  écrire.
+    rapports est arrêtée par une mise à jour conditionnelle du statut.
+    Le worker la détecte entre deux lots et se termine sans rien
+    écrire.
 - `stopShipmentJob()` rétablit le statut de l'expédition. Les pages
-  de liste et le suivi des tâches l'utilisent tous les deux.
+    de liste et le suivi des tâches l'utilisent tous les deux.
 - Une tâche en attente depuis plus de 2 heures, ou une évaluation
-  commencée depuis plus de 2 heures, ne bloque plus l'expédition.
-  `reset-stale-jobs.php` marque en échec une tâche de rapports sans
-  signal de vie depuis 5 minutes.
+    commencée depuis plus de 2 heures, ne bloque plus l'expédition.
+    `reset-stale-jobs.php` marque en échec une tâche de rapports sans
+    signal de vie depuis 5 minutes.
 
 Les exécutions en terminal suivent la même règle.
 `evaluate-shipments.php -s <id>` et
@@ -365,18 +365,18 @@ d'authentification uniforme. Consultez les [limites de l'API](api-reference.md#i
 
 - Les bibliothèques personnalisées se trouvent dans `library/Pt`.
 - Zones notables :
-  - `Pt/Plugins` (points d'accroche au niveau des requêtes)
-  - `Pt/Helper/View` (assistants de vue)
-  - `Pt/Reports` (utilitaires de génération des rapports)
-  - `Pt/Commons` (utilitaires : journalisation, nettoyage)
-  - `Pt/Cache` (backend Redis)
+    - `Pt/Plugins` (points d'accroche au niveau des requêtes)
+    - `Pt/Helper/View` (assistants de vue)
+    - `Pt/Reports` (utilitaires de génération des rapports)
+    - `Pt/Commons` (utilitaires : journalisation, nettoyage)
+    - `Pt/Cache` (backend Redis)
 
 ## Ressources et fichiers publics {#assets-and-public-files}
 
 - Le point d'entrée public et les ressources se trouvent dans `public/`.
 - Les fichiers téléversés et les fichiers temporaires se trouvent dans :
-  - `public/uploads`
-  - `public/temporary`
+    - `public/uploads`
+    - `public/temporary`
 
 ## Plan des dossiers {#directory-map}
 

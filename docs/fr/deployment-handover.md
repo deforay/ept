@@ -12,9 +12,9 @@ Obtenez les noms du responsable du programme, du responsable de l'hébergement e
 
 1. Exécutez le contrôle de version depuis le répertoire d'installation :
 
-   ```bash
-   php bin/check-version-sync.php
-   ```
+    ```bash
+    php bin/check-version-sync.php
+    ```
 
 2. Relevez l'identifiant de déploiement dans `VERSION.txt`, si ce fichier existe.
 3. Pour une copie Git, relevez `git rev-parse HEAD` et `git status --short`.
