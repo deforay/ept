@@ -842,11 +842,161 @@ php_version="${desired_php_version}"
 configure_php_ini "${php_version}"
 
 
-# Validate Apache config and reload to apply PHP INI changes
+# --- Apache: reload it, and know that it survived ---
+#
+# "systemctl reload apache2" reports success as soon as the signal is sent.
+# When the Apache package was updated and the old process kept running, that
+# process loads the new modules, dies, and every site on the server goes down
+# with the reload still reported as a success.
+
+# True when the running Apache is from a package that has since been replaced.
+apache_is_stale() {
+    local pid
+    pid="$(systemctl show apache2 -p MainPID --value 2>/dev/null)" || return 1
+    [ -n "$pid" ] && [ "$pid" != "0" ] || return 1
+    case "$(readlink "/proc/${pid}/exe" 2>/dev/null)" in
+        *" (deleted)") return 0 ;;
+    esac
+    return 1
+}
+
+# True when apache2 stays active for two seconds. A reload that kills it does
+# so just after systemctl returns.
+apache_stays_up() {
+    local i
+    for i in 1 2 3 4; do
+        systemctl is-active --quiet apache2 || return 1
+        sleep 0.5
+    done
+    systemctl is-active --quiet apache2
+}
+
+# Reload Apache, or restart it when a reload is not enough. Returns 0 only when
+# the service is running afterwards. A broken config is never applied: Apache
+# keeps running on the config it has.
+reload_apache() {
+    local i stray_stopped=false
+    if ! apache2ctl -t; then
+        print error "The Apache config has an error, so Apache was not reloaded. Fix the error shown above, then run: sudo systemctl reload apache2"
+        log_action "Apache not reloaded: config test failed"
+        return 1
+    fi
+    if systemctl is-active --quiet apache2; then
+        if apache_is_stale; then
+            print info "Apache was updated. Restarting it to run the new version..."
+            log_action "Apache runs a replaced binary; restarting instead of reloading"
+        elif systemctl reload apache2 && apache_stays_up; then
+            log_action "Apache reloaded"
+            return 0
+        else
+            print warning "Apache did not survive the reload. Restarting it..."
+            log_action "Apache reload failed; restarting"
+        fi
+    else
+        print warning "The Apache service is not running. Starting it..."
+        log_action "apache2 service not active; starting it"
+    fi
+    # An Apache started outside systemd holds port 80, and the service cannot
+    # start beside it.
+    if ! systemctl is-active --quiet apache2 && apache2ctl -k stop >/dev/null 2>&1; then
+        stray_stopped=true
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+            [ -e /run/apache2/apache2.pid ] || break
+            sleep 0.5
+        done
+    fi
+    if systemctl restart apache2 && apache_stays_up; then
+        print success "Apache is running."
+        log_action "Apache restarted"
+        return 0
+    fi
+    # The service cannot start, but the Apache stopped above was serving the
+    # sites. Put it back, and still report the problem.
+    if [ "$stray_stopped" = true ] && apache2ctl -k start >/dev/null 2>&1; then
+        print error "The Apache service does not start, so Apache was started without it. It may not come back after a reboot. See: sudo systemctl status apache2"
+        log_action "apache2 service could not be started; Apache started outside systemd again"
+        return 1
+    fi
+    print error "Apache is not running, so the sites on this server are down. See: sudo systemctl status apache2"
+    log_action "Apache could not be started"
+    return 1
+}
+
+# The address of the site Apache serves from <public folder>, as
+# "scheme host port ip". HTTPS wins when there is both, because the plain site
+# is then usually only a redirect. Prints nothing when no enabled site has
+# that folder. Usage: apache_site_for <public folder> [sites-enabled folder]
+apache_site_for() {
+    local root dir="${2:-/etc/apache2/sites-enabled}" scheme host port ip docroot
+    root="$(readlink -f "$1" 2>/dev/null)" || root="$1"
+    cat "$dir"/*.conf 2>/dev/null | awk '
+        function clean(v) { gsub(/["\r]/, "", v); return v }
+        { key = tolower($1) }
+        key ~ /^<virtualhost/ {
+            addr = $2; sub(/>.*/, "", addr); name = ""; alias = ""; doc = ""; ssl = 0
+            port = addr; sub(/^.*:/, "", port); if (port !~ /^[0-9]+$/) port = 80
+            ip = addr; sub(/:[0-9*]+$/, "", ip)
+            if (ip !~ /^[0-9.]+$/ && ip !~ /^\[[0-9a-fA-F:.]+\]$/) ip = "127.0.0.1"
+            if (ip == "0.0.0.0") ip = "127.0.0.1"
+            if (ip == "[::]") ip = "[::1]"
+            next
+        }
+        key == "servername" { name = clean($2); sub(/^[a-z]+:\/\//, "", name); sub(/:.*/, "", name) }
+        key == "serveralias" && alias == "" { for (n = 2; n <= NF && alias == ""; n++) if ($n !~ /[*?]/) alias = clean($n) }
+        key == "documentroot" { doc = clean($2) }
+        key == "sslengine" && tolower($2) == "on" { ssl = 1 }
+        key ~ /^<\/virtualhost/ && doc != "" {
+            https = (ssl || port == 443)
+            if (name == "") name = alias
+            print (https ? "https" : "http"), (name == "" ? "localhost" : name), port, ip, doc
+        }' | LC_ALL=C sort -r | while read -r scheme host port ip docroot; do
+        docroot="$(readlink -f "$docroot" 2>/dev/null || printf '%s' "$docroot")"
+        if [ "$docroot" = "$root" ]; then
+            printf '%s %s %s %s\n' "$scheme" "$host" "$port" "$ip"
+            break
+        fi
+    done
+}
+
+# Ask this server's own Apache for the site's home page. Prints
+# "<status> <url>", with status 000 when nothing answered, or nothing when the
+# instance has no enabled site. Returns 1 only for a site that is down: no
+# answer, or a server error (5xx). A redirect or an "access denied" page is
+# still an answer. Usage: check_site <instance folder>
+check_site() {
+    local site scheme host port ip url code="000" try addr addrs
+    site="$(apache_site_for "$1/public")"
+    [ -n "$site" ] || return 0
+    read -r scheme host port ip <<<"$site"
+    url="${scheme}://${host}"
+    case "${scheme}:${port}" in http:80 | https:443) ;; *) url="${url}:${port}" ;; esac
+    # Apache may listen on one address of the server only ("Listen 10.0.0.5:80").
+    addrs="$ip"
+    if [ "$ip" = "127.0.0.1" ]; then
+        addrs="$ip $(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9.]+$' | head -n 5 | tr '\n' ' ')"
+    fi
+    # The first page after an upgrade rebuilds the caches, so a slow or failed
+    # answer gets another try. -k: only whether the site answers matters here.
+    for try in 1 2 3 4 5; do
+        for addr in $addrs; do
+            code="$(curl -sk -o /dev/null --connect-timeout 3 -m 20 --noproxy '*' --resolve "${host}:${port}:${addr}" -w '%{http_code}' "${url}/" 2>/dev/null)" || code="000"
+            [ "$code" = "000" ] || break
+        done
+        case "$code" in
+            [1-4][0-9][0-9]) printf '%s %s/\n' "$code" "$url"; return 0 ;;
+        esac
+        [ "$try" = 5 ] || sleep 2
+    done
+    printf '%s %s/\n' "$code" "$url"
+    return 1
+}
+
+# Validate Apache config and reload to apply PHP INI changes. When Apache
+# cannot run here, the upgrade goes on and the last step tries it again.
 if apache2ctl -t; then
     grep -q '^ServerName localhost$' /etc/apache2/conf-available/servername.conf 2>/dev/null || \
         { echo 'ServerName localhost' >/etc/apache2/conf-available/servername.conf && a2enconf -q servername; }
-    systemctl reload apache2 || systemctl restart apache2
+    reload_apache || true
     # PHP-FPM reads php.ini only when it starts or reloads.
     reload_php_fpm || true
 else
@@ -1438,20 +1588,60 @@ fi
 # Reload Apache, and PHP-FPM where Apache uses it: its OPcache holds the old
 # code (opcache.validate_timestamps=0). A failed reload means the update is
 # not being served yet, so it is reported as such.
-apache2ctl -k graceful || systemctl reload apache2 || systemctl restart apache2
+apache_reload_failed=false
+if ! reload_apache; then
+    apache_reload_failed=true
+fi
 fpm_reload_failed=false
 if ! reload_php_fpm; then
     fpm_reload_failed=true
     log_action "PHP-FPM reload after the update failed"
 fi
 
+# An update counts as a success only when the site answers with the new code.
+declare -a working_instances=()
+declare -a down_instances=()
+declare -A instance_site=()
+if [ ${#updated_instances[@]} -gt 0 ]; then
+    print info "Checking that the updated site(s) answer..."
+fi
+for p in "${updated_instances[@]}"; do
+    # With no Apache, an answer would come from another program on the port.
+    if ! systemctl is-active --quiet apache2 && ! pgrep -x apache2 >/dev/null; then
+        down_instances+=("$p")
+        instance_site[$p]="Apache is not running"
+        continue
+    fi
+    if site_result="$(check_site "$p")"; then
+        working_instances+=("$p")
+    else
+        down_instances+=("$p")
+    fi
+    if [ -n "$site_result" ]; then
+        instance_site[$p]="${site_result#* } answered ${site_result%% *}"
+        [ "${site_result%% *}" = "000" ] && instance_site[$p]="${site_result#* } did not answer"
+    else
+        instance_site[$p]="site not checked: no enabled Apache site uses ${p}/public"
+    fi
+    log_action "Site check for ${p}: ${instance_site[$p]}"
+done
+
 # Print summary
 print header "Upgrade Summary"
-if [ ${#updated_instances[@]} -gt 0 ]; then
-    print success "Successfully updated ${#updated_instances[@]} instance(s):"
-    for p in "${updated_instances[@]}"; do
+if [ ${#working_instances[@]} -gt 0 ]; then
+    print success "Successfully updated ${#working_instances[@]} instance(s):"
+    for p in "${working_instances[@]}"; do
         print info "  ✓ $p  ${instance_commit_change[$p]:-}"
+        print info "      ${instance_site[$p]}"
     done
+fi
+if [ ${#down_instances[@]} -gt 0 ]; then
+    print error "Updated, but the site is not working, for ${#down_instances[@]} instance(s):"
+    for p in "${down_instances[@]}"; do
+        print error "  ✗ $p  ${instance_commit_change[$p]:-}"
+        print error "      ${instance_site[$p]}"
+    done
+    print info "Look for the cause in /var/log/apache2/ and in the logs folder of the instance."
 fi
 if [ ${#failed_instances[@]} -gt 0 ]; then
     print error "Failed to update ${#failed_instances[@]} instance(s):"
@@ -1460,6 +1650,9 @@ if [ ${#failed_instances[@]} -gt 0 ]; then
     done
 fi
 
+if [ "$apache_reload_failed" = true ]; then
+    print error "Apache was not reloaded, or is not running. The messages above say what to do."
+fi
 if [ "$fpm_reload_failed" = true ]; then
     print error "PHP-FPM could not be reloaded, so the sites may still serve the previous code until it restarts. The messages above name the command."
 fi
@@ -1526,7 +1719,7 @@ if [ ${#updated_instances[@]} -gt 0 ]; then
     rm -f "$ept_update_new" 2>/dev/null || true
 fi
 
-log_action "Upgrade complete. Updated: ${#updated_instances[@]}, Failed: ${#failed_instances[@]}"
-if [ "$fpm_reload_failed" = true ]; then
+log_action "Upgrade complete. Updated: ${#updated_instances[@]}, Failed: ${#failed_instances[@]}, Site not working: ${#down_instances[@]}"
+if [ "$apache_reload_failed" = true ] || [ "$fpm_reload_failed" = true ] || [ ${#down_instances[@]} -gt 0 ] || [ ${#failed_instances[@]} -gt 0 ]; then
     exit 1
 fi

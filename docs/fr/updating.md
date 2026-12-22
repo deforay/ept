@@ -124,7 +124,7 @@ Ces exports peuvent servir à une restauration ou à un changement de machine. V
 
 ## Vérifier la mise à jour {#verify-the-update}
 
-L'exécution se termine par un bloc « Upgrade Summary ». Il liste les installations mises à jour avec succès et celles en échec. Vérifiez ensuite le serveur :
+L'exécution se termine par un bloc « Upgrade Summary ». Il liste les installations mises à jour avec succès et celles en échec. Le programme de mise à jour demande la page d'accueil de chaque site mis à jour. Un site qui ne répond pas, ou qui renvoie une erreur serveur, est listé sous « Updated, but the site is not working ». La commande se termine avec le code 1 si une mise à jour a échoué, si un site ne fonctionne pas, ou si Apache ou PHP-FPM n'a pas été rechargé. Vérifiez ensuite le serveur :
 
 ```bash
 ept check
