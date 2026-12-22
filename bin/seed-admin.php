@@ -59,32 +59,62 @@ function readPassword(string $prompt): string
     return readInput($prompt);
 }
 
-// Collect admin details
-$firstName = readInput('First name: ');
-$lastName = readInput('Last name: ');
+// setup.sh asks for the details with its other questions and passes them in
+// these variables, so this script does not stop the install to ask.
+$fromEnv = [
+    'first' => trim((string) getenv('EPT_ADMIN_FIRST_NAME')),
+    'last' => trim((string) getenv('EPT_ADMIN_LAST_NAME')),
+    'email' => trim((string) getenv('EPT_ADMIN_EMAIL')),
+    'password' => (string) getenv('EPT_ADMIN_PASSWORD'),
+];
 
-// Email with validation
-do {
-    $email = readInput('Email (used for login): ');
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        echo "Invalid email format. Please try again.\n";
-        $email = '';
+if ($fromEnv['email'] !== '' || $fromEnv['password'] !== '') {
+    $problems = [];
+    if ($fromEnv['first'] === '' || $fromEnv['last'] === '') {
+        $problems[] = 'EPT_ADMIN_FIRST_NAME and EPT_ADMIN_LAST_NAME are required.';
     }
-} while ($email === '');
+    if (!filter_var($fromEnv['email'], FILTER_VALIDATE_EMAIL)) {
+        $problems[] = 'EPT_ADMIN_EMAIL is not a valid email address.';
+    }
+    if (strlen($fromEnv['password']) < 6) {
+        $problems[] = 'EPT_ADMIN_PASSWORD must be at least 6 characters.';
+    }
+    if ($problems !== []) {
+        fwrite(STDERR, implode("\n", $problems) . "\n");
+        exit(2);
+    }
+    $firstName = $fromEnv['first'];
+    $lastName = $fromEnv['last'];
+    $email = $fromEnv['email'];
+    $password = $fromEnv['password'];
+} else {
+    // Collect admin details
+    $firstName = readInput('First name: ');
+    $lastName = readInput('Last name: ');
 
-// Password with confirmation
-do {
-    $password = readPassword('Password (min 6 characters): ');
-    if (strlen($password) < 6) {
-        echo "Password must be at least 6 characters. Please try again.\n";
-        continue;
-    }
-    $confirmPassword = readPassword('Confirm password: ');
-    if ($password !== $confirmPassword) {
-        echo "Passwords do not match. Please try again.\n";
-        $password = '';
-    }
-} while ($password === '');
+    // Email with validation
+    do {
+        $email = readInput('Email (used for login): ');
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            echo "Invalid email format. Please try again.\n";
+            $email = '';
+        }
+    } while ($email === '');
+
+    // Password with confirmation
+    do {
+        $password = readPassword('Password (min 6 characters): ');
+        if (strlen($password) < 6) {
+            echo "Password must be at least 6 characters. Please try again.\n";
+            continue;
+        }
+        $confirmPassword = readPassword('Confirm password: ');
+        if ($password !== $confirmPassword) {
+            echo "Passwords do not match. Please try again.\n";
+            $password = '';
+        }
+    } while ($password === '');
+}
 
 // All privileges
 $allPrivileges = implode(',', [
