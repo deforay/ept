@@ -363,8 +363,9 @@ if (!empty($resultArray['shipment'])) {
             }
         }
 
-        // Overall score (malawi style): a simple line, not a table. Custom (generic) tests are
-        // scored on testing only - there is no documentation-scoring component.
+        // Overall score (malawi style): a simple line, not a table. It is the testing score plus
+        // the documentation score, which custom (generic) tests get only from a manual override.
+        $overallScore = (float) $result['shipment_score'] + (float) $result['documentation_score'];
         $performanceComment = 'Unsatisfactory';
         if (isset($result['is_excluded']) && $result['is_excluded'] == 'yes') {
             $performanceComment = 'Ungraded';
@@ -372,7 +373,7 @@ if (!empty($resultArray['shipment'])) {
             $performanceComment = 'Satisfactory';
         }
         $surveyMean = isset($resultArray['meanScore']['mean_score']) ? round($resultArray['meanScore']['mean_score'], 2) : '';
-        $totalScoreTxt = '<p style="font-size:11px;"><strong>Overall Score: </strong>' . round($result['shipment_score']) . ' <strong>/ 100</strong><br/>';
+        $totalScoreTxt = '<p style="font-size:11px;"><strong>Overall Score: </strong>' . round($overallScore) . ' <strong>/ 100</strong><br/>';
         if ($surveyMean !== '') {
             $totalScoreTxt .= '<strong>Survey Mean Score: </strong>' . $surveyMean . '<br/>';
         }
@@ -418,8 +419,8 @@ if (!empty($resultArray['shipment'])) {
                 if ($result['is_excluded'] == 'yes') {
                     $wishes = '<p>Your response was not considered for evaluation</p>';
                 } else {
-                    // Custom tests have no documentation score; overall = testing score.
-                    $totalScore = $result['shipment_score'];
+                    // Custom tests get a documentation score only from a manual override.
+                    $totalScore = (float) $result['shipment_score'] + (float) $result['documentation_score'];
                     if ($totalScore >= $passPercentage && $instance != 'philippines') {
                         $wishes = '<p style="font-size:12px;margin-top:-20px;">Congratulations! You have received a satisfactory score of ' . round($totalScore, 2) . '%</p><br><br>';
                     } else {
